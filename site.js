@@ -4,9 +4,9 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
   const stage = $('#stage'), intro = $('#enter'), loop = $('#clip'), rest = $('#rest'); let live = intro;
 
-  // the moving row of tools above the tagline
-  const STACK = ['Node.js','React','Kafka','PostgreSQL','Docker','AWS','Redis','MongoDB','Angular','Jenkins'];
-  for (let k = 0; k < 2; k++) for (const w of STACK) { const i = document.createElement('i'); i.textContent = w; $('.stack span').append(i); }
+  // the moving row of skills above his name, from the label in index.html; four copies, so the row never runs out
+  const skills = $('.stack').getAttribute('aria-label').split(': ')[1].split(', ');
+  for (let k = 0; k < 4; k++) for (const w of skills) { const i = document.createElement('i'); i.textContent = w; $('.stack span').append(i); }
 
   // moments of the entrance, in seconds of its video (studio/js/scene.js): the picture slides to its resting place from LOOSE on,
   // the words come in at WORDS, and SETTLED is where a click or a key skips to
