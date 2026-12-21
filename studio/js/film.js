@@ -10,8 +10,9 @@ const bars = [.9,1.35,1.15,1.95,2.55,3.3];
 // cam / from: need = [width, height] that must fit, y, el = tilt, az = orbit, cx = sideways, f = forward; the camera moves from -> cam over push seconds
 // on: second at which the station wakes; go: where the heart flies, at goAt, returning at back; ev: [second, action, ...]
 export const SHOTS = [
-  {id:'awal', st:0, on:0, dur:4.5, bg:['#E3B482','#15131F'], lum:1, heart:[7.2,.42,3.0],
-    k:(t, port) => port ? [-2.6,0,.9,4.7,0] : [5.6,0,1.2,5.8,-.1], i:[20,.47,.35,3.95,.2], d:(t, port) => port ? [-4.6,10.7,.1,.8,0,1] : [-4.2,5.55,.1,.8,0,1], ev:[[.5,'k','wave']]},
+  // the opening portrait, played as a loop before the story starts
+  {id:'awal', st:0, on:0, full:1, bg:['#D9A67A','#120D18'], lum:.9, cam:{need:[6.2,4.5], y:4.15, el:.0, az:.0, cx:5.2, f:1.4}, port:{need:[3.9,6.9], y:3.35}, look:[.35,.05],
+    k:[5.2,0,1.4,5.8,-.42], i:[20,.47,.35,3.95,.2], d:[-9,0,-3,1,0], lamp:[8.6,5.2,4.6]},
   {id:'hati', st:0, on:0, dur:7, bg:['#D9A077','#1A1220'], lum:.8, cam:{need:[8.6,6.6], y:3.0, el:.07, az:-.2, cx:6.6, f:1.4}, from:{need:[2.7,2.1], y:.62, el:.14, az:-.05, cx:7.2, f:3.0}, hold:2.2, push:2.6, heart:[7.2,.42,3.0], lift:3.4,
     k:[5.0,0,1.7,5.8,.85], i:[20,.47,.35,3.95,.2], d:[10.7,0,.3,1.45,3.5], ev:[[2.6,'k','bow'],[3.4,'beat'],[4.6,'k','heart']]},
   {id:'bengkel', st:1, dur:5, bg:['#A98C86','#120E1C'], lum:.62, cam:{need:[9.2,6.8], cx:-.9}, from:{need:[11.5,8.4], cx:-1.6}, push:4,
@@ -51,6 +52,22 @@ export const SHOTS = [
     swarm:{c:[.6,7.4,-2.4], s:[7.5,2.1,3.6], n:1, then:[1.5,{lantern:1, c:[-1,9.5,-5], s:[15,4.4,6]}]}, k:[-2.7,0,2.4,3.5,.25], i:[-4.6,0,2.0,3.4,.35], d:[3.6,0,1.6,.9,3.7], ev:[[1.5,'pulse',[.6,.2,-1.6],NEON.pink,46],[1.5,'wake'],[1.5,'finale'],[1.55,'shake',.2],[2.4,'k','cheer'],[2.6,'i','cheer'],[2.4,'km','happy'],[2.6,'im','happy'],[5.4,'k','wave'],[5.7,'i','wave']]},
 ];
 export const LAST = SHOTS.length-1;
+
+// how the shots are cut into clips, one clip per swipe, with the seconds each shot stays after the camera arrives
+export const CLIPS = [
+  {id:'hati', shots:[['hati',5.2]]},
+  {id:'kokoro-ai', shots:[['bengkel',1.9],['kokoro-ai',4.9]]},
+  {id:'nusantara-opera', shots:[['panggung',1.2],['nusantara-opera',4.7]]},
+  {id:'nusantara-music', shots:[['nusantara-music',2.8],['gelap',3.0]]},
+  {id:'stronghold', shots:[['kejar',2.2],['stronghold',5.0]]},
+  {id:'natuna', shots:[['natuna',4.8]]},
+  {id:'laga-klenik', shots:[['pocong',2.7],['laga-klenik',4.4]]},
+  {id:'mba-lab', shots:[['mba-lab',5.0]]},
+  {id:'mba-draw', shots:[['mba-draw',4.2]]},
+  {id:'perkembangan-ai', shots:[['perkembangan-ai',4.6]]},
+  {id:'tentang', shots:[['tentang',4.6]]},
+  {id:'kontak', shots:[['menara',2.4],['kontak',7.0]]},
+];
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = u => u*u*(3-2*u), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 

@@ -43,7 +43,7 @@ export function weather(m, dirt = .75, rust = .6, dust = .8, bump = .009) {
       { float hh = wb.g*.5+wc.g*.5-ru*.35*uW.y; vec2 dH = vec2(dFdx(hh), dFdy(hh))*uW.w; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt)*normal-sign(dt)*(dH.x*r1+dH.y*r2)); }`); };
   m.customProgramCacheKey = () => 'weather'; return m; }
 const mat = (color, o = {}) => cache[color+JSON.stringify(o)] ??= weather(new T.MeshStandardMaterial({color, roughness:.52, metalness:.25, ...(({clearcoat, clearcoatRoughness, ...r}) => r)(o)}));
-const matte = c => cache['m'+c] ??= weather(new T.MeshStandardMaterial({color:c, roughness:.88}), .55, .12, .7, .05);
+const matte = c => cache['m'+c] ??= weather(new T.MeshLambertMaterial({color:c}), .55, .12, .7, .03);
 const skin = c => cache['k'+c] ??= weather(new T.MeshStandardMaterial({color:c, roughness:.7}), .35, 0, .25, .008); // living things stay cleaner
 const steel = c => mat(c, {metalness:.7, roughness:.45});
 const emis = (color, day, night, base = color) => { const k = 'e' + NS + color + day + night + base; if (cache[k]) return cache[k]; if (color === '#ffffff') night = Math.min(night, .95); const m = new T.MeshStandardMaterial({color:base, emissive:color, emissiveIntensity:day, roughness:.5}); scope().glow.push([m, day, night]); return cache[k] = m; };
@@ -64,17 +64,17 @@ function batik() { if (cache.batik) return cache.batik; const c = document.creat
 const add = (g, geo, m, p, r, s) => { const o = new T.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); if (s) typeof s === 'number' ? o.scale.setScalar(s) : o.scale.set(...s); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
 const G = (p, ...kids) => { const g = new T.Group(); if (p) g.position.set(...p); kids.forEach(k => g.add(k)); return g; };
 const pop = (o, n) => (o.userData.pop = n, o);
-const rb = (w, h, d, r = .08) => new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w*.49, h*.49, d*.49));
-const sph = (r = 1, a = 40) => new T.SphereGeometry(r, a, Math.round(a*.7));
-const tor = (R, r, arc = PI*2) => new T.TorusGeometry(R, r, 20, 90, arc);
-const lathe = (a, n = 72) => new T.LatheGeometry(a.map(p => new T.Vector2(Math.max(p[0], .0001), p[1])), n);
-const disc = (r, h, b = .08) => { const p = [[0,0]]; for (let i = 0; i <= 6; i++) { const a = i/6*PI/2; p.push([r-b+b*Math.sin(a), b-b*Math.cos(a)]); } for (let i = 0; i <= 6; i++) { const a = i/6*PI/2; p.push([r-b+b*Math.cos(a), h-b+b*Math.sin(a)]); } p.push([0,h]); return lathe(p, 96); };
-const taper = (pts, rf, seg = 44, rad = 16, e = .05, fl = [1,1]) => { const c = new T.CatmullRomCurve3(pts.map(p => V(...p))), geo = new T.TubeGeometry(c, seg, 1, rad), P = geo.attributes.position, v = V(0,0,0);
+const rb = (w, h, d, r = .08) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w*.49, h*.49, d*.49));
+const sph = (r = 1, a = 26) => new T.SphereGeometry(r, a, Math.round(a*.7));
+const tor = (R, r, arc = PI*2) => new T.TorusGeometry(R, r, 10, 56, arc);
+const lathe = (a, n = 44) => new T.LatheGeometry(a.map(p => new T.Vector2(Math.max(p[0], .0001), p[1])), n);
+const disc = (r, h, b = .08) => { const p = [[0,0]]; for (let i = 0; i <= 6; i++) { const a = i/6*PI/2; p.push([r-b+b*Math.sin(a), b-b*Math.cos(a)]); } for (let i = 0; i <= 6; i++) { const a = i/6*PI/2; p.push([r-b+b*Math.cos(a), h-b+b*Math.sin(a)]); } p.push([0,h]); return lathe(p, 56); };
+const taper = (pts, rf, seg = 26, rad = 10, e = .05, fl = [1,1]) => { const c = new T.CatmullRomCurve3(pts.map(p => V(...p))), geo = new T.TubeGeometry(c, seg, 1, rad), P = geo.attributes.position, v = V(0,0,0);
   const f = typeof rf === 'function' ? rf : u => rf[0] + (rf[1]-rf[0])*u;
   for (let i = 0; i <= seg; i++) { const u = i/seg, o = c.getPointAt(u), k = f(u)*(u < e ? Math.sqrt(1-(1-u/e)**2) : u > 1-e ? Math.sqrt(Math.max(0, 1-((u-1+e)/e)**2)) : 1); for (let j = 0; j <= rad; j++) { const n = i*(rad+1)+j; v.fromBufferAttribute(P, n).sub(o).multiplyScalar(Math.max(k, .0005)); v.y *= fl[0]; v.z *= fl[1]; v.add(o); P.setXYZ(n, v.x, v.y, v.z); } }
   geo.computeVertexNormals(); return geo; };
 const parse = d => new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`).paths;
-const ext = (d, s, depth, bevel = .04, center = true, off = 0) => { const sh = parse(d).flatMap(p => SVGLoader.createShapes(p)); const g = new T.ExtrudeGeometry(sh, {depth:depth/s, bevelEnabled:bevel > 0, bevelThickness:bevel/s, bevelSize:bevel*.7/s, bevelOffset:off/s, bevelSegments:6, curveSegments:18}); g.rotateX(PI); g.scale(s, s, s); if (center) g.center(); return g; };
+const ext = (d, s, depth, bevel = .04, center = true, off = 0) => { const sh = parse(d).flatMap(p => SVGLoader.createShapes(p)); const g = new T.ExtrudeGeometry(sh, {depth:depth/s, bevelEnabled:bevel > 0, bevelThickness:bevel/s, bevelSize:bevel*.7/s, bevelOffset:off/s, bevelSegments:3, curveSegments:10}); g.rotateX(PI); g.scale(s, s, s); if (center) g.center(); return g; };
 const lines = (g, d, s, r, m, p = [0,0,0]) => { for (const q of parse(d)) for (const sp of q.subPaths) { const pt = sp.getPoints(14).map(a => V(a.x*s + p[0], -a.y*s + p[1], p[2])).filter((a, i, A) => !i || a.distanceTo(A[i-1]) > 1e-4); if (pt.length > 1) add(g, new T.TubeGeometry(new T.CatmullRomCurve3(pt), pt.length*3, r, 8), m).castShadow = false; } };
 const HEART = 'M0 30C-52 -4 -36 -46 -12 -38C-4 -35 0 -27 0 -22C0 -27 4 -35 12 -38C36 -46 52 -4 0 30Z';
 const NOTE = 'M-6 -40L34 -50V22C34 36 8 40 8 25C8 14 22 11 26 14V-28L2 -22V32C2 46 -24 50 -24 35C-24 24 -10 21 -6 24Z';
@@ -86,6 +86,7 @@ const plinth = (g, c, r = 3.1) => { // salvaged steel deck with hazard edge, lam
 
 // ---------- the wasteland: sky, broken moon, ruined skyline, dunes, debris, ash ----------
 export function wasteland(sc, len) {
+  const chunked = q => { const by = {}, m = new T.Matrix4(); for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, m); (by[Math.floor(m.elements[12]/14)] ??= []).push(m.clone()); } for (const k in by) { const c = new T.InstancedMesh(q.geometry, q.material, by[k].length); by[k].forEach((a, i) => c.setMatrixAt(i, a)); c.castShadow = q.castShadow; c.receiveShadow = q.receiveShadow; c.computeBoundingSphere(); sc.add(c); } };
   const X0 = -34, X1 = len+34, L = X1-X0, o = new T.Object3D(), pick = a => a[Math.floor(rnd()*a.length)], tint = (g, k) => { const n = g.attributes.position.count, c = new Float32Array(n*3).fill(k); g.setAttribute('color', new T.BufferAttribute(c, 3)); return g; };
   // sky dome
   const su = {uH:{value:new T.Color()}, uT:{value:new T.Color()}, uN:U.night, uS:{value:new T.Color()}}, sky = new T.Mesh(new T.SphereGeometry(110, 32, 20), new T.ShaderMaterial({side:T.BackSide, depthWrite:false, fog:false, uniforms:su, vertexShader:'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -96,18 +97,18 @@ export function wasteland(sc, len) {
   const moon = new T.Group(), mm = new T.MeshLambertMaterial({color:'#cfd8dc', emissive:'#8fa6b0', emissiveIntensity:.35, transparent:true, fog:false, depthWrite:true}); { const g = new T.IcosahedronGeometry(5.4, 18), P = g.attributes.position, v = V(0,0,0), cut = V(.72,.34,.6).normalize(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const q = v.dot(cut)/5.4, n = Math.sin(v.x*1.7+v.y*2.3)*.5+Math.sin(v.y*3.1-v.z*2.2)*.5; if (q > .42+n*.13) v.multiplyScalar(.5+.06*n); else v.multiplyScalar(1+.008*n); P.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); moon.add(new T.Mesh(g, mm));
     for (let i = 0; i < 26; i++) { const u = rnd(), m = new T.Mesh(new T.DodecahedronGeometry(.16+rnd()*rnd()*1.05, 0), mm); m.position.set(3.4+u*9+rnd()*1.6, 1.6+u*3.2+(rnd()-.5)*4.4, 2+rnd()*2); m.rotation.set(rnd()*6, rnd()*6, 0); m.scale.set(1, .7+rnd()*.4, .8); moon.add(m); } } sc.add(moon);
   // dunes
-  const gg = new T.PlaneGeometry(L, 150, 460, 108); gg.rotateX(-PI/2); { const P = gg.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i)+9, k = z < -7 ? Math.min(1, (-z-7)/12) : z > 7 ? Math.min(1, (z-7)/8)*.5 : 0; P.setY(i, (.05+k*1.15)*(Math.sin(x*.21+z*.13)*.5+Math.sin(x*.083-z*.21+1.7)*.6+Math.sin(x*.6+z*.45)*.16)-(k ? .1 : .045)); } gg.computeVertexNormals(); }
-  const gm = weather(new T.MeshStandardMaterial({color:'#A98757', roughness:.97}), .55, .1, 0, .085), ground = new T.Mesh(gg, gm); ground.position.set((X0+X1)/2, 0, 9); ground.receiveShadow = true; sc.add(ground);
+  const gg = new T.PlaneGeometry(L, 150, 336, 80); gg.rotateX(-PI/2); { const P = gg.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i)+9, k = z < -7 ? Math.min(1, (-z-7)/12) : z > 7 ? Math.min(1, (z-7)/8)*.5 : 0; P.setY(i, (.05+k*1.15)*(Math.sin(x*.21+z*.13)*.5+Math.sin(x*.083-z*.21+1.7)*.6+Math.sin(x*.6+z*.45)*.16)-(k ? .1 : .045)); } gg.computeVertexNormals(); }
+  const gm = weather(new T.MeshLambertMaterial({color:'#A98757'}), .55, .1, 0, .05), ground = new T.Mesh(gg, gm); ground.position.set((X0+X1)/2, 0, 9); ground.receiveShadow = true; { const ix = gg.index.array, P = gg.attributes.position, by = {}; for (let i = 0; i < ix.length; i += 3) (by[Math.floor(P.getX(ix[i])/16)] ??= []).push(ix[i], ix[i+1], ix[i+2]); for (const k in by) { const g = new T.BufferGeometry(); for (const n of ['position','normal','uv']) g.setAttribute(n, gg.attributes[n]); g.setIndex(by[k]); const lo = +k*16; g.boundingSphere = new T.Sphere(V(lo+8, 0, 0), 78); const c = new T.Mesh(g, gm); c.position.copy(ground.position); c.receiveShadow = true; sc.add(c); } }
   // ruined towers
-  const bm = weather(new T.MeshStandardMaterial({color:'#8E867A', roughness:.92, vertexColors:true}), .8, .35, .5, .02), towers = [];
+  const bm = weather(new T.MeshLambertMaterial({color:'#8E867A', vertexColors:true}), .8, .35, .5, .02), towers = [];
   for (let v = 0; v < 6; v++) { const ps = [], nx = 3+v%3, nz = 3, H = 7+v*2.6, cw = 1.25, bx = (w, h, d, x, y, z, k) => { const g = tint(new T.BoxGeometry(w, h, d), k); g.translate(x, y, z); ps.push(g); }; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const e = Math.abs(i-(nx-1)/2)/nx, h = H*Math.max(.18, (1-e*.5)*(.55+rnd()*.5)-(rnd() > .78 ? .4 : 0)), x = (i-(nx-1)/2)*cw, z = (j-1)*cw, fl = 1.15; bx(cw*.8, h-.3, cw*.8, x, (h-.3)/2, z, .34); for (let y = 0; y < h; y += fl) bx(cw*(1.02+rnd()*.04), .17, cw*1.03, x, y+.1, z, .95); for (const a of [-1,1]) bx(.13, h*(.92+rnd()*.12), .13, x+a*cw*.46, h/2, z+cw*.48, .8); if (rnd() > .6) bx(.04, 1.2+rnd(), .04, x+(rnd()-.5)*.8, h+.5, z, .3); } const g = mergeGeometries(ps); towers.push(g); }
-  const spots = []; towers.forEach((g, v) => { const n = Math.round(L/25), m = new T.InstancedMesh(g, bm, n); for (let i = 0; i < n; i++) { const far = rnd(); o.position.set(X0+(i+rnd())*L/n+v*2, -.5-rnd(), -22-far*30-v*.8); o.rotation.set((rnd()-.5)*.08, rnd()*6, (rnd()-.5)*(rnd() > .75 ? .42 : .1)); o.scale.setScalar(.75+rnd()*.7); if (far < .55) spots.push([o.position.x, o.position.z, o.scale.x, (7+v*2.6)*o.scale.x, (3+v%3)*.6*o.scale.x]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.frustumCulled = false; sc.add(m); });
+  const spots = []; towers.forEach((g, v) => { const n = Math.round(L/25), m = new T.InstancedMesh(g, bm, n); for (let i = 0; i < n; i++) { const far = rnd(); o.position.set(X0+(i+rnd())*L/n+v*2, -.5-rnd(), -22-far*30-v*.8); o.rotation.set((rnd()-.5)*.08, rnd()*6, (rnd()-.5)*(rnd() > .75 ? .42 : .1)); o.scale.setScalar(.75+rnd()*.7); if (far < .55) spots.push([o.position.x, o.position.z, o.scale.x, (7+v*2.6)*o.scale.x, (3+v%3)*.6*o.scale.x]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } chunked(m); });
   // a few lit windows far away
 const NW = 620, lm = emis('#FFB45A', 1.5, 3), lw = new T.InstancedMesh(new T.PlaneGeometry(.17,.25), lm, NW); for (let i = 0; i < NW; i++) { const [tx, tz, ts, th, tw] = pick(spots); o.position.set(tx+(rnd()*2-1)*tw, .9+Math.floor(rnd()*th*.62/1.15)*1.15*ts, tz+2.3*ts); o.rotation.set(0,0,0); o.scale.setScalar(.8+rnd()*.7); o.updateMatrix(); lw.setMatrixAt(i, o.matrix); } lw.frustumCulled = false; sc.add(lw);
   // leaning power poles with slack cables
   { const ps = [], cb = []; let prev = null; for (let x = X0+4; x < X1; x += 13) { const lean = (rnd()-.5)*.36, h = 6.4+rnd(), z = -9.6-rnd()*1.6, t = V(x+Math.sin(lean)*h*-1, Math.cos(lean)*h, z), g = new T.CylinderGeometry(.08, .13, h, 8); g.rotateZ(lean); g.translate((x+t.x)/2, t.y/2-.2, z); ps.push(g); for (const y of [.5,1.1]) { const b = new T.BoxGeometry(1.7, .09, .1); b.rotateZ(lean); b.translate(t.x+Math.sin(lean)*y, t.y-y, z); ps.push(b); } if (prev) for (const q of [-.7,.7]) { const a = V(prev.x+q, prev.y-.45, prev.z), b = rnd() > .3 ? V(t.x+q, t.y-.45, z) : V(prev.x+5+rnd()*3, 0, z+1), m = a.clone().lerp(b, .5); m.y -= 1.1+rnd(); cb.push(new T.TubeGeometry(new T.CatmullRomCurve3([a, m, b]), 14, .022, 5)); } prev = t; } const nz = a => mergeGeometries(a.map(g => g.index ? g.toNonIndexed() : g)); const p = new T.Mesh(nz(ps), steel('#5A5048')); p.castShadow = true; sc.add(p, new T.Mesh(nz(cb), matte('#26241F'))); }
   // debris
-  const scatter = (geo, m, n, f) => { const q = new T.InstancedMesh(geo, m, n); for (let i = 0; i < n; i++) { f(i); o.updateMatrix(); q.setMatrixAt(i, o.matrix); } q.castShadow = q.receiveShadow = true; q.frustumCulled = false; sc.add(q); }, sx = () => { let x = X0+rnd()*L; const m = ((x%20)+20)%20; if (m > 10.2 && m < 17.4) x += 7.4; return x; }, lane = () => rnd() > .3 ? -4.8-rnd()*rnd()*8 : 5.2+rnd()*2.6;
+  const scatter = (geo, m, n, f) => { const q = new T.InstancedMesh(geo, m, n); for (let i = 0; i < n; i++) { f(i); o.updateMatrix(); q.setMatrixAt(i, o.matrix); } q.castShadow = q.receiveShadow = true; chunked(q); }, sx = () => { let x = X0+rnd()*L; const m = ((x%20)+20)%20; if (m > 10.2 && m < 17.4) x += 7.4; return x; }, lane = () => rnd() > .3 ? -4.8-rnd()*rnd()*8 : 5.2+rnd()*2.6;
   scatter(new T.DodecahedronGeometry(1, 0), matte('#8B8071'), 300, () => { const s = .07+rnd()*rnd()*.55; o.position.set(sx(), s*.2, lane()); o.rotation.set(rnd()*6, rnd()*6, 0); o.scale.set(s*1.3, s*.8, s); });
   scatter(rb(1.6,.16,1.1,.03), matte('#968C7C'), 60, () => { o.position.set(sx(), .08+rnd()*.2, -5.4-rnd()*5); o.rotation.set((rnd()-.5)*.8, rnd()*6, (rnd()-.5)*.7); o.scale.setScalar(.5+rnd()*1.1); });
   scatter(roundCan, steel('#8A4B2C'), 34, () => { const up = rnd() > .5; o.position.set(sx(), up ? 0 : .3, -5-rnd()*3.4); o.rotation.set(up ? 0 : PI/2, 0, rnd()*6); o.scale.setScalar(.9+rnd()*.25); });
@@ -176,20 +177,14 @@ function petals(g, tick, n, w, h, d, z = 0) {
 }
 
 export function hero(A) {
-  const g = new T.Group(), nm = G(0), H = 2.05, s = H/69, W = 9.6, X0 = -2.6, tick = [], hits = []; g.add(nm);
-  const row = (word, y, mats, o) => { const w = [...word].map(c => GLYPH[c][1]-GLYPH[c][0]), sum = w.reduce((a, b) => a+b, 0)*s, gap = (W-sum)/(word.length-1); let x = X0-W/2; [...word].forEach((c, i) => { const m = add(new T.Group(), ext(GLYPH[c][3], s, .72, .06, true, -.03), mats[i]), L = G([x+w[i]*s/2, y+H/2, [0,.12,-.08,.1,-.05,.06][(i+o)%6]], m); m.rotation.y = [-.05,.07,-.03,.05,-.07,.04][(i+o)%6]; pop(L, i*1.1+o*2); nm.add(L); L.userData.v = 0; L.userData.o = 0; const n = i+o*6; hits.push([L, () => { L.userData.v = 7; A.gong(n); }]); tick.push((t, dt) => { const u = L.userData; u.v += (-u.o*160-u.v*7)*dt; u.o += u.v*dt; m.position.y = Math.max(-.02, u.o); m.rotation.x = u.o*-.35; }); x += w[i]*s+gap; }); };
-  const bone = mat('#DDD6C7', {metalness:.4}), gun = weather(new T.MeshStandardMaterial({color:'#959BA2', metalness:.55, roughness:.45, emissive:'#8FA3B4', emissiveIntensity:0})); scope().glow.push([gun, 0, .2]);
-  row('MUGHNI', -.05, [gun, gun, mat(C.yel, {metalness:.35}), gun, gun, batik()], 0);
-  row('KRISNA', H+.1, [bone, bone, neon(NEON.pink), bone, mat(C.red, {metalness:.35}), bone], 1);
-  const top = H*2+.2;
-  // neon heart sign on a bent pole, plus the colossal wreck of a companion robot
-  const ht = G([X0+3.05,top+1.15,-.1]); lines(ht, HEART, .021, .06, neon(NEON.pink)); lines(ht, HEART, .0135, .03, neon(NEON.cyan), [0,-.04,.02]); add(ht, taper([[0,-.75,-.1],[.06,-1.1,-.15],[0,-1.6,-.2]], () => .045), steel('#3A3C42')); pop(ht, 10); nm.add(ht); hits.push([ht, () => A.chirp()]); tick.push(t => { ht.rotation.z = Math.sin(t*.9)*.05; });
+  const g = new T.Group(), X0 = -2.6, tick = [], hits = [];
+  // the colossal wreck of a companion robot
   const cz = colossus(tick); cz.position.set(3.3,2.6,-9.5); cz.rotation.set(-.2,.16,-.14); g.add(cz); hits.push([cz, () => A.gong(-8)]);
   const ps = [[X0-4.1,0,2.2,.72],[X0-2.6,0,2.7,.55],[X0-5.5,0,1.3,.56]].map(([x,y,z,q], i) => { const p = pop(pot(g, [x,y,z], q), 8+i); hits.push([p, () => A.gong(3+i*2)]); return p; });
   const bs = [[X0-.4,0,2.7,.5],[X0+2.1,.24,2.9,.42],[X0-6.2,0,.2,.7],[X0+4.5,0,2.0,.62]].map(([x,y,z,r], i) => pop(add(g, i === 1 ? new T.DodecahedronGeometry(1, 0) : roundCan, i === 1 ? matte('#8B8071') : steel(['#8A4B2C','','#4E6A66','#A9791F'][i]), [x,y,z], i === 1 ? [.4,.6,0] : [0,rnd()*6,0], r), 11));
   // portrait screens: the name floats above and the host stands under it
   const st = {g, tick, hits, first:true}, P0 = [[ps[0],X0-3.3,0,2.0],[ps[1],X0-2.4,0,3.4],[ps[2],X0+3.1,0,2.4],[bs[0],X0+1.7,0,3.5],[bs[1],X0+3.9,.24,3.2],[bs[2],X0-4.2,0,3.2],[bs[3],X0+4.3,0,1.2],[cz,X0+.6,2.4,-10]].map(([o,x,y,z]) => [o, o.position.clone(), V(x,y,z)]);
-  st.lay = port => { nm.position.y = port ? 5.1 : 0; P0.forEach(([o, a, b]) => o.position.copy(port ? b : a)); Object.assign(st, port ? {need:[10.6, 12.6], y:5.0, el:.1, az:-.04, cx:X0} : {need:[16.8, 7.6], y:2.8, el:.12, az:-.05, cx:-.55}); }; st.lay(false);
+  st.lay = port => { P0.forEach(([o, a, b]) => o.position.copy(port ? b : a)); Object.assign(st, port ? {need:[10.6, 12.6], y:5.0, el:.1, az:-.04, cx:X0} : {need:[16.8, 7.6], y:2.8, el:.12, az:-.05, cx:-.55}); }; st.lay(false);
   return st;
 }
 export function lab(A) {
@@ -329,4 +324,16 @@ export function kontak(A) {
   const cz = colossus(tick, 4.7, true); g.add(cz); hits.push([cz, () => A.gong(-8)]);
   pop(add(g, roundCan, steel('#4E6A66'), [-5.2,0,.6], 0, .95), 5); pop(add(g, roundCan, steel('#8A4B2C'), [-5.75,0,1.3], 0, .8), 5); pop(add(g, rb(1.0,.7,.8,.05), hazard(), [5.3,.35,.2], [0,.4,0]), 5);
   return {late:6, gap:.1, cz, g, tick, hits, need:[13.0, 8.4], y:3.3, el:.1, az:.0, cx:-.6};
+}
+export function screens() {
+  const g = new T.Group(), out = [], glyph = [
+    b => b.add(new T.Mesh(ext(HEART,.0095,.08,.02), neon(NEON.pink))),
+    b => { const m = neon(NEON.amber); [.3,.5,.42,.74,.95].forEach((h, i) => add(b, rb(.15,h,.06,.02), m, [-.44+i*.22,-.46+h/2,0])); },
+    b => b.add(new T.Mesh(ext(NOTE,.0098,.08,.02), neon(NEON.cyan))),
+    b => { const m = neon(NEON.pink); add(b, rb(.44,.26,.06,.03), m, [-.36,.22,0]); add(b, rb(.44,.26,.06,.03), m, [.36,-.24,0]); add(b, taper([[-.1,.22,0],[.1,.22,0],[.36,.18,0],[.36,-.08,0]], () => .024), m); },
+    b => { const m = neon(NEON.cyan); for (let i = 0; i < 4; i++) add(b, rb(.86-i*.08,.13,.07,.02), m, [(i%2-.5)*.08,-.33+i*.21,0]); },
+    b => { const m = neon(NEON.amber); for (const q of [-1,1]) for (const u of [-1,1]) add(b, new T.CapsuleGeometry(.05,.3,6,12), m, [q*.36,u*.12,0], [0,0,q*u*.86]); add(b, new T.CapsuleGeometry(.05,.54,6,12), m, [0,0,0], [0,0,-.3]); },
+    b => { const m = neon(NEON.pink); const p = [[-.62,0,0],[-.34,0,0],[-.24,.3,0],[-.1,-.38,0],[.04,.16,0],[.16,0,0],[.62,0,0]]; for (let i = 1; i < p.length; i++) { const a = V(...p[i-1]), c = V(...p[i]), v = c.clone().sub(a), o = add(b, new T.CylinderGeometry(.026,.026,v.length(),8), m, a.clone().add(c).multiplyScalar(.5).toArray()); o.quaternion.setFromUnitVectors(V(0,1,0), v.normalize()); } }];
+  glyph.forEach((f, i) => { const s = new T.Group(), c = [NEON.cyan,NEON.pink,NEON.cyan,NEON.cyan,NEON.pink,NEON.cyan,NEON.cyan][i]; const p = add(s, rb(1.7,1.24,.05,.05), holo(c,.62)); p.castShadow = false; const e = neon(c); for (const [x,y,a,l] of [[0,.62,PI/2,1.7],[0,-.62,PI/2,1.7],[.85,0,0,1.24],[-.85,0,0,1.24]]) add(s, new T.CylinderGeometry(.011,.011,l,6), e, [x,y,0], [0,0,a]).castShadow = false; const b = new T.Group(); b.position.z = .06; f(b); b.traverse(o => o.castShadow = false); s.add(b); g.add(s); out.push(s); });
+  return {g, out};
 }

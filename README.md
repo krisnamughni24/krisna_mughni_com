@@ -1,56 +1,63 @@
 # krisnamughni.com
 
-Personal site of Krisna Mughni, told as a short 3D film. One swipe (or scroll, or arrow key) moves to the next shot; the play button runs the whole film by itself. Built with [three.js](https://threejs.org) and the [Kokoro.AI](https://github.com/krisnamughni24/kokoro.ai) avatars.
+Personal site of Krisna Mughni, told as a short 3D film. One swipe or scroll plays the next scene; the play button runs the whole film.
 
-## Story
-
-A ruined city has lost its pulse. Krisna finds one small heart still beating in the sand, wakes Irelin with it, and carries it from project to project. Each place comes back to life, the noise wakes something in the dark, and the last beat has to restart the whole city.
+The film is **rendered in advance**. Visitors download small video clips instead of a 3D engine, so the page stays light on phones. Everything the browser runs is plain HTML, CSS and about 24 KB of JavaScript.
 
 ## Structure
 
 | Path | What it holds |
 | --- | --- |
-| `index.html` | Subtitles, titles and links (Indonesian), plus all CSS. One `<section>` per shot |
-| `js/film.js` | **The script.** `SHOTS` lists the 19 shots: camera, cast positions, events and timing. Also the heart, the shockwave and the drone swarm |
-| `js/world.js` | Materials, geometry helpers, the wasteland and the 12 stations (one function each) |
-| `js/buddy.js` | Avatar engine: gestures, expressions, lip-sync, running, sitting, sleeping |
-| `js/app.js` | Film clock, camera, light, sound, autoplay, input and the scripted chat |
-| `models/*.glb` | Krisna and Irelin avatars, slimmed from the Kokoro.AI VRM files (about 3.4 MB each) |
+| `index.html` | Subtitles, project lines, links, FAQ and footer (Indonesian) |
+| `style.css` | All styles: the film stage (night and day) and the white pages after it |
+| `site.js` | Player, scroll, dot transitions, sound toggle and the project cards |
+| `cast/` | Square portraits for the cast marquee |
+| `film/<variant>/` | 13 clips (`.mp4`, 720p) and their last frames in high resolution (`.webp`) |
+| `studio/` | Source of the film: three.js scenes, avatars, render and build scripts. Not deployed |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
+| `vercel.json`, `.vercelignore` | Cache time for the clips, and what stays off the public site |
 
-three.js 0.170.0 and @pixiv/three-vrm 3.5.5 load from jsDelivr through the import map in `index.html`. Fonts come from Google Fonts. Everything except the two avatars is generated from code.
+There are four variants: `wide` or `tall` screen, `dark` or `light` theme. A visitor only downloads the one that fits, one clip ahead of where they are.
 
 ## Run locally
-
-There is no build step. ES modules need a web server, so opening the file directly will not work:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000. There is no build step for the site itself.
 
 ## Deploy to Vercel
 
-Import the repository, keep **Framework Preset** on **Other**, and leave the build command and output directory empty. Then add `krisnamughni.com` under **Settings > Domains**.
+Import the repository, keep **Framework Preset** on **Other**, and leave the build command and output directory empty. Then add `krisnamughni.com` under **Settings > Domains**. `.vercelignore` keeps `studio/` off the public site.
 
 ## Common edits
 
-- **Subtitle, title or link:** edit the matching `<section>` in `index.html`.
-- **Timing:** in `SHOTS`, `dur` is the autoplay length in seconds, `ev` lists events as `[second, action, ...]`, and `on` is the second a station wakes up.
-- **Camera:** `cam` is where a shot ends and `from` is where it starts. `need` is the `[width, height]` that must fit on screen, so framing adapts to any screen. `port` overrides values on portrait screens.
-- **Cast:** `k` (Krisna), `i` (Irelin) and `d` (robot mouse-deer) are `[x, y, z, height, turn]`.
-- **Add a shot:** add an entry to `SHOTS` and a `<section>` with the same `id` at the same position in `index.html`.
-- **Chat answers:** the `QA` list in `js/app.js`. Answers are written in advance; no AI service is called.
+- **Subtitles and links:** the `<article data-clip="...">` blocks in `index.html`.
+- **Project cards:** the `WORKS` list in `site.js`.
+- **When a subtitle changes:** the `CLIPS` table in `site.js` holds `[id, name, second line, project line, length]` in seconds.
+- **Glass cards over a scene:** the `PINS` table in `site.js`, in percent of the picture's width and height. `studio/build.py` holds the same table and writes it back on every build, so change both.
+
+## Changing the film
+
+Scenes, camera, cast and timing are in `studio/js/film.js` (`SHOTS` and `CLIPS`). After an edit, render again from the repository root:
+
+```bash
+pip install playwright pillow && playwright install chromium   # ffmpeg is also needed
+python3 studio/render.py plan
+python3 studio/render.py frames wide-dark        # and wide-light, tall-dark, tall-light
+rm film/wide-dark/*                              # clear the clips you want to rebuild
+python3 studio/build.py .
+```
+
+One variant takes roughly 30 minutes on a single CPU core. Rendering is deterministic and can be stopped and resumed. The score is synthesised in the same step and mixed into the clips.
 
 ## Behaviour notes
 
-- Day/night follows the system setting until the visitor uses the toggle; the choice is kept in `localStorage`.
-- Sound is synthesised with WebAudio and starts only after the first tap or key press.
-- Bloom and rendering resolution step down when frames are slow.
-- `prefers-reduced-motion` jumps between shots without camera moves or shake. Without WebGL the story, titles and links show as a normal page.
-- `?test` stops the render loop and exposes `shot(index, night, seconds)` for stills, and `go(from, to)` with `step(seconds)` for playing a transition frame by frame.
+- The film opens at night. The toggle in the header (or in the menu, on phones) switches it to day; the choice is kept in `localStorage`.
+- Clips start muted. Sound needs a tap, as browsers require.
+- `prefers-reduced-motion` and data saver show the last frame of each scene instead of video.
 
 ## Avatars
 
-The Krisna and Irelin models are made by Krisna Mughni for Kokoro.AI. They are not licensed for reuse or redistribution outside these projects.
+The Krisna and Irelin models in `studio/models/` are made by Krisna Mughni for Kokoro.AI. They are not licensed for reuse or redistribution outside these projects.
