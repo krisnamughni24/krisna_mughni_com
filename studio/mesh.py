@@ -15,8 +15,9 @@ from playwright.sync_api import sync_playwright
 from shapely.geometry import Polygon
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# selector, weight, largest triangle and shortest curve step in thousandths of the font size
-PARTS = {'name': ('h1', 600, 5200, 42), 'role': ('.role', 500, 30000, 120)}
+# selector, weight, largest triangle and shortest curve step in thousandths of the font size, and the window to measure in:
+# the name has two lines on a wide screen and one on a phone
+PARTS = {'name': ('h1', 600, 5200, 42, (1440, 900)), 'line': ('h1', 600, 5200, 42, (390, 844)), 'role': ('.role', 500, 30000, 120, (1440, 900))}
 WHERE = '''sel => { const box = document.querySelector(sel), text = box.querySelector('span'), out = [];
   box.style.cssText += ';font-size:1000px!important;margin:0!important;position:absolute;left:0;top:0;white-space:nowrap'; const at = box.getBoundingClientRect();
   const walk = document.createTreeWalker(text, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode; for (let i = 0; i < n.length; i++) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i+1); const b = r.getBoundingClientRect(); out.push([n.data[i], b.left-at.left, b.top-at.top, b.height]); } }
@@ -88,7 +89,8 @@ def main():
         text = re.sub(r'<svg.*?</svg>', '', re.search(r'<h1>.*?</h1>\s*<p class="role">.*?</p>', html, re.S).group(0), flags=re.S) # without the meshes of the last run
         page.set_content(f"<style>{faces}{css}*{{animation:none!important;transition:none!important;transform:none!important}}</style><div class='lead'>{text}</div>")
         page.evaluate("Promise.all(['600 90px \"Host Grotesk\"','500 90px \"Host Grotesk\"'].map(f => document.fonts.load(f)))")
-        for name, (sel, weight, area, step) in PARTS.items():
+        for name, (sel, weight, area, step, window) in PARTS.items():
+            page.set_viewport_size({'width': window[0], 'height': window[1]})
             font = TTFont(files[weight]); up, hhea = 1000/font['head'].unitsPerEm, font['hhea']; ascent, descent = hhea.ascent*up, -hhea.descent*up
             spot = page.evaluate(WHERE, sel); lines = set()
             for ch, x, top, tall in spot['letters']:

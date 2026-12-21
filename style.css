@@ -26,7 +26,7 @@ article{position:absolute;inset:0}.lead{--name:clamp(52px,6.3vw,122px);position:
 /* ---------- entrance: the loading screen leaves on .start, the words arrive on .open; his name is made the way he is: a line draws it as a mesh, becomes the full stop, and the letters fill from there ---------- */
 header,.shade{transition:opacity .9s}html:not(.open) :is(header,.shade){opacity:0}html:not(.open) header *{pointer-events:none}
 .stack,.go{transition:opacity .7s,transform .9s cubic-bezier(.16,.84,.24,1),filter .7s,background .2s}.stack{transition-delay:.1s}.go{transition-delay:1.5s,1.5s,1.5s,0s}html:not(.open) :is(.stack,.go){opacity:0;transform:translateY(22px);filter:blur(8px)}html:not(.open) :is(h1,.role){opacity:0}
-.mesh{position:absolute;left:0;top:0;overflow:visible;fill:none;stroke:#A6A6B4;stroke-width:.8;stroke-linejoin:round;opacity:0;pointer-events:none}.mesh path{vector-effect:non-scaling-stroke}.role .mesh{stroke-width:.6}
+.mesh[data-part=line]{display:none}.mesh{position:absolute;left:0;top:0;overflow:visible;fill:none;stroke:#A6A6B4;stroke-width:.8;stroke-linejoin:round;opacity:0;pointer-events:none}.mesh path{vector-effect:non-scaling-stroke}.role .mesh{stroke-width:.6}
 h1::after{content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;background:#FF9DBE;box-shadow:0 0 18px 3px var(--pink);opacity:0;transform-origin:97% 50%;pointer-events:none}
 /* the glowing edge that runs ahead of the letters as they fill */
 h1::before,.role::before{content:"Krisna\A Mughni" / "";position:absolute;left:0;top:0;white-space:pre;color:var(--pink);opacity:0}.role::before{content:"Full Cycle Developer." / "";color:#FFD3E0}
@@ -43,10 +43,11 @@ h1::before,.role::before{content:"Krisna\A Mughni" / "";position:absolute;left:0
 #intro svg{--w:.243;width:calc(var(--w)*max(100vw,177.78svh));height:auto;overflow:visible;fill:#F32D74}#intro polyline{fill:none;stroke:#fff;stroke-width:19;stroke-linejoin:round;stroke-dasharray:0 200}
 #intro .ghost,#intro .ring{fill:none;stroke:#fff;stroke-opacity:.13;stroke-width:.7}#intro .ring{opacity:0}.whole #intro .ring{animation:ring .75s cubic-bezier(.2,.7,.3,1)}.whole #intro .ring+.ring{animation-delay:.1s}@keyframes ring{0%{opacity:1;stroke-opacity:.5}to{opacity:0;transform:scale(1.9)}}.whole #intro svg{animation:beat .42s}@keyframes beat{35%{transform:scale(1.09)}}
 
+/* phones, upright or on their side: his name stays on one line */
+@media(max-aspect-ratio:9/10),(max-height:520px){h1 br,.mesh[data-part=name]{display:none}.mesh[data-part=line]{display:block}.lead h1{line-height:.95;--at:102.5% 79%;--far:6em}h1::before{content:"Krisna Mughni" / ""}.lead .stack{width:calc(var(--name)*5.72)}.lead .role{margin-top:clamp(6px,2.4vw,16px)}.open .role{--at:152% -1.1em;--far:15em}}
 @media(max-width:1000px){.note{display:none}}
 @media(max-aspect-ratio:9/10){#intro svg{--w:.443;width:calc(var(--w)*max(100vw,56.25svh))}#enter,#clip,#rest{object-position:50% 50%}.shade{background:linear-gradient(to top,color-mix(in srgb,var(--bg) 92%,transparent) 20%,color-mix(in srgb,var(--bg) 60%,transparent) 37%,transparent 53%),linear-gradient(to bottom,color-mix(in srgb,var(--bg) 60%,transparent),transparent 18%)}
-.lead{--name:min(15.4vw,96px);top:auto;bottom:calc(var(--y) + 78px)}.stack{margin-bottom:19px}.role{margin-top:22px;font-size:clamp(20px,6vw,36px)}}
+.lead{--name:min(15.2vw,96px);top:auto;bottom:calc(var(--y) + 78px)}.stack{margin-bottom:14px}.role{font-size:clamp(20px,6.4vw,40px)}}
 @media(max-width:480px){header{gap:6px}.pill{font-size:15px;padding:0 14px}.pill.dot{width:46px}}
-@media(max-aspect-ratio:9/10) and (max-height:640px){.lead{bottom:calc(var(--y) + 62px)}.stack{margin-bottom:9px}.role{margin-top:15px}}
-@media(max-height:520px) and (min-aspect-ratio:9/10){.lead{--name:44px;top:74px}.stack{margin-bottom:14px}.role{margin-top:16px;font-size:18px}}
+@media(max-height:520px) and (min-aspect-ratio:9/10){.lead{--name:46px;top:84px}.stack{margin-bottom:12px}.role{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
