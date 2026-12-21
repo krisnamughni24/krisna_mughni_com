@@ -1,18 +1,24 @@
 """Make the sound of the page: every cue of the entrance and the quiet loop under the landing page.
 
-Everything is synthesised here, without samples. The times are those of the picture: CUES below, `shots()` in js/scene.js for the
-entrance, and the headline animations in ../style.css. Key: D. Until he lets go the harmony stays open (D, A, E); then it turns to D major 9.
+Played by recorded instruments: string sections, harp, horns, timpani, bass drum, cymbals, glockenspiel and an upright piano,
+from the Versilian Studios Chamber Orchestra 2 Community Edition (VSCO 2 CE, public domain under CC0; its upright piano was
+sampled by Simon Dalzell of Ivy Audio). The samples are not kept in this repository: the first run fetches the ones it needs
+into studio/.samples with git (about 1 GB), later runs reuse them.
+
+The times are those of the picture: CUES below, `shots()` in js/scene.js for the entrance, and the headline animations in
+../style.css. Key: D. Until he lets go the strings hold an open chord (D, A, E); then the orchestra lands on D major.
 
 Run from the repository root:  python3 studio/sound.py
-Needs: pip install numpy scipy, plus ffmpeg.
+Needs: pip install numpy scipy soundfile, plus git and ffmpeg.
 """
-import os, subprocess
+import fnmatch, functools, glob, os, re, subprocess
 import numpy as np
-from scipy.signal import butter, istft, sosfilt, stft
-from scipy.signal import fftconvolve
+import soundfile as sf
+from scipy.signal import butter, fftconvolve, istft, resample, sosfilt, stft
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SR, TAU = 48000, 2*np.pi
+LIB, SOURCE = os.path.join(ROOT, 'studio', '.samples', 'VSCO-2-CE'), 'https://github.com/sgossner/VSCO-2-CE'
+SR = 48000
 rng = np.random.default_rng(24)
 
 # where each cue sits in media/sound.mp3, in seconds: start and length (the same numbers are in site.js)
@@ -20,187 +26,230 @@ CUES = {'draw': (0, 1.6), 'beat': (2, 2.6), 'enter': (5, 10.5), 'words': (16, 4.
 LOOP = 24        # media/ambient.mp3: four rounds of the looping portrait
 EDGE = .5        # the loop file carries on for this long past its end, so the player can jump back anywhere inside
 
+# notes: the file name pattern with {n} for the note, and how many octaves the names sit below the real pitch
+KIT = {
+    'violins':  ('Strings/Violin Section/susVib/VlnEns_susVib_{n}_v1.wav', 1),
+    'violins+': ('Strings/Violin Section/susVib/VlnEns_susVib_{n}_v2.wav', 1),
+    'violas':   ('Strings/Viola Section/susvib/ViolaEns_susvib_{n}_v1_1.wav', 1),
+    'violas+':  ('Strings/Viola Section/susvib/ViolaEns_susvib_{n}_v2_1.wav', 1),
+    'celli':    ('Strings/Cello Section/susvib/susvib_{n}_v1_1.wav', 1),
+    'celli+':   ('Strings/Cello Section/susvib/susvib_{n}_v3_1.wav', 1),
+    'tremolo':  ('Strings/Violin Section/Trem/VlnEns_Trem_{n}_v1.wav', 1),
+    'bass':     ('Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_{n}_v1_rr1.wav', 1),
+    'harp':     ('Strings/Harp/KSHarp_{n}_mf.wav', 0),
+    'horns':    ('Brass/F Horn/sus/MOHorn_sus_{n}_v2_1.wav', 1),
+    'glock':    ('Percussion/Glock/glock_medium_{n}.wav', 1),
+}
+WRONG = {'harp': {'B6', 'E1', 'D2', 'B1'}}           # recordings whose name does not match what they play
+PIANO = 'Keys/Upright Piano/Player_dyn{}_rr1_*.wav'  # numbered: key 21 + 2 × number; dyn 1 soft, 2 louder
+KICK = 'Percussion/BDrumNewhit_v{}_rr1_Sum.wav'      # 1 soft … 7 loud; played three semitones lower, where its body sits on D
+TIMP = 'Percussion/Timpani/Timpani3_Hit_v{}_rr1_Sum.wav'   # tuned half a semitone up, to D
+ROLL = 'Percussion/Timpani/Rolls/Timpani3_Roll_v5_rr1_Sum.wav'   # on D
+SWELL = 'Percussion/susCymb1-cresc-Median_v1.wav'   # a suspended cymbal that grows to its loudest 3.58 s in
+BOWED = 'Percussion/susCymb1-bow-1.wav'
+CRASH = 'Percussion/cymbal-crash1_ff_rr1.wav'
+WANT = [p.replace('{n}', '*') for p, _ in KIT.values()]+[PIANO.format(1), PIANO.format(2), KICK.format('*'), ROLL, SWELL, BOWED, CRASH, TIMP.format('*')]
 
-def hz(note):
-    """'D4' or 'F#5' as a frequency."""
-    return 440*2**(({'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}[note[0]]+note.count('#')-note.count('b')+12*(int(note[-1])+1)-69)/12)
+
+# ---------- the library ----------
+def fetch():
+    """Only the recordings named above, the first time."""
+    if not os.path.isdir(os.path.join(LIB, '.git')): subprocess.run(['git', 'clone', '-q', '--filter=blob:none', '--no-checkout', '--depth', '1', SOURCE, LIB], check=True)
+    names = subprocess.run(['git', '-C', LIB, 'ls-tree', '-r', '--name-only', 'HEAD'], capture_output=True, text=True, check=True).stdout.splitlines()
+    missing = [f for f in names if any(fnmatch.fnmatchcase(f, w) for w in WANT) and not os.path.exists(os.path.join(LIB, f))]
+    if missing: print('fetching', len(missing), 'samples'); subprocess.run(['git', '-C', LIB, 'checkout', 'HEAD', '--pathspec-from-file=-', '--pathspec-file-nul'], input='\0'.join(missing).encode(), check=True)
 
 
-def time(sec): return np.arange(round(sec*SR))/SR
-def curve(t, *pts): return np.interp(t, *zip(*pts))
+def midi(note):
+    """'D4' or 'F#5' as a key number."""
+    return {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}[note[0]]+note.count('#')-note.count('b')+12*(int(note[-1])+1)
+
+
+def files(pattern): return sorted(os.path.relpath(f, LIB) for f in glob.glob(os.path.join(LIB, glob.escape(pattern).replace('[*]', '*'))))
+
+
+@functools.lru_cache(None)
+def bank(inst):
+    """Every recorded note of an instrument, as {key number: file}."""
+    if inst.startswith('piano'): return {21+2*int(f[-7:-4]): f for f in files(PIANO.format(2 if inst.endswith('+') else 1))}
+    pat, octave = KIT[inst]; head, tail = pat.split('{n}'); out = {}
+    for f in files(pat.replace('{n}', '*')):
+        n = f[len(head):len(f)-len(tail)]
+        if re.fullmatch(r'[A-G]#?\d', n) and n not in WRONG.get(inst, ()): out[midi(n)+12*octave] = f
+    return out
+
+
+def read(path, shift=0., most=14.):
+    """A recording at the output rate, from just before its first sound, louder parts at 1; shift in semitones."""
+    x, sr = sf.read(os.path.join(LIB, path), always_2d=True, dtype='float32'); x = x.T[:2] if x.shape[1] > 1 else np.vstack([x.T, x.T])
+    e = np.abs(x).max(0); on = max(0, int(np.argmax(e > e.max()*.02))-int(.004*sr)); x = x[:, on:on+int(most*sr*2**(shift/12))]
+    x = x*np.sqrt((x**2).mean()/((x**2).mean(1, keepdims=True)+1e-12))   # both sides equally loud: the sections were recorded where they sit in an orchestra, and spread() places them
+    return (resample(x, round(x.shape[1]*SR/sr/2**(shift/12)), axis=1)/(e.max()+1e-9)).astype(np.float32)
+
+
+@functools.lru_cache(None)
+def tone(inst, note, cents=0):
+    """One note of an instrument, shifted from the nearest recorded one."""
+    m = midi(note); b = bank(inst); k = min(b, key=lambda r: (abs(r-m), r < m))
+    return read(b[k], m-k+cents/100)
+
+
+@functools.lru_cache(None)
+def hit(path, shift=0.): return read(path, shift)
+
+
+def kick(v): return hit(KICK.format(v), -3.)
+def timp(v): return hit(TIMP.format(v), .5)
+
+
+# ---------- mixing ----------
 def smooth(t, a, b): k = np.clip((t-a)/(b-a), 0, 1); return k*k*(3-2*k)
-def pan(x, p): a = (np.clip(p, -1, 1)+1)*np.pi/4; return np.stack([x*np.cos(a), x*np.sin(a)])*np.sqrt(2)
+
+
+def spread(x, p=0., width=1.):
+    """Place a stereo recording: p from -1 (left) to 1 (right), width 0 (a point) to 1 (as recorded); p may change over time."""
+    m, s = (x[0]+x[1])/2, (x[0]-x[1])/2*width; a = (np.clip(p, -1, 1)+1)*np.pi/4
+    return np.stack([(m+s)*np.cos(a), (m-s)*np.sin(a)])*np.sqrt(2)
 
 
 class Bus:
-    """A stretch of stereo sound with a dry half and a half that goes to the reverb."""
-    def __init__(self, sec): self.dry = np.zeros((2, round(sec*SR))); self.wet = np.zeros_like(self.dry)
+    """A stretch of stereo sound with a dry half and a half that goes to the hall. A round bus wraps what runs past its end to its start."""
+    def __init__(self, sec, round_=False): self.dry = np.zeros((2, round(sec*SR))); self.wet = np.zeros_like(self.dry); self.round = round_
 
-    def add(self, x, at=0, gain=1, p=0, wet=.3):
-        x = pan(x, p) if x.ndim == 1 else x; i = round(at*SR)
+    def add(self, x, at=0., gain=1., wet=.3):
+        i = round(at*SR); n = self.dry.shape[1]
+        if self.round:
+            i %= n
+            while x.shape[1]:
+                k = min(x.shape[1], n-i); self.dry[:, i:i+k] += x[:, :k]*gain*(1-wet*.5); self.wet[:, i:i+k] += x[:, :k]*gain*wet; x = x[:, k:]; i = 0
+            return
         if i < 0: x = x[:, -i:]; i = 0
-        n = min(x.shape[1], self.dry.shape[1]-i)
-        if n > 0: self.dry[:, i:i+n] += x[:, :n]*gain*(1-wet*.5); self.wet[:, i:i+n] += x[:, :n]*gain*wet
+        k = min(x.shape[1], n-i)
+        if k > 0: self.dry[:, i:i+k] += x[:, :k]*gain*(1-wet*.5); self.wet[:, i:i+k] += x[:, :k]*gain*wet
 
-    def mix(self, room, loud=1): return self.dry+np.stack([fftconvolve(w, r)[:w.size] for w, r in zip(self.wet, room)])*loud
-
-
-# ---------- sources ----------
-def shaped(sec, mask, stereo=False):
-    """Noise painted in time and pitch: mask(f, t) gives the loudness of every frequency at every moment."""
-    n = round(sec*SR); out = []
-    for _ in range(2 if stereo else 1):
-        f, t, z = stft(rng.standard_normal(n+4096), SR, nperseg=2048, noverlap=1536); y = istft(z*mask(f[:, None]+1, t[None, :]), SR, nperseg=2048, noverlap=1536)[1][:n]; out.append(np.pad(y, (0, n-y.size)))
-    y = np.array(out); y /= np.abs(y).max()+1e-9
-    return y if stereo else y[0]
+    def mix(self, loud=1.):
+        if self.round: n = self.wet.shape[1]; return self.dry+np.stack([np.fft.irfft(np.fft.rfft(w)*np.fft.rfft(r, n), n) for w, r in zip(self.wet, HALL)])*loud
+        return self.dry+np.stack([fftconvolve(w, r)[:w.size] for w, r in zip(self.wet, HALL)])*loud
 
 
-def band(center, width):
-    """A band of noise around center(t) Hz, width octaves wide."""
-    return lambda f, t: np.exp(-.5*(np.log2(f/center(t))/width)**2)
+def play(bus, x, at, sec=None, gain=1., p=0., width=1., wet=.3, attack=0., release=.4, shape=None, skip=0.):
+    """A recording from at, for sec seconds and a release; attack fades its start in, shape(t) shapes its volume (t counts from at)."""
+    x = x[:, round(skip*SR):]
+    if sec is not None: x = x[:, :round((sec+release)*SR)]
+    t = np.arange(x.shape[1])/SR; env = np.ones_like(t)
+    if attack: env *= np.minimum(1, t/attack)
+    if sec is not None and release: env *= np.clip((sec+release-t)/release, 0, 1)
+    if shape: env *= shape(t)
+    bus.add(spread(x*env, p(t+at) if callable(p) else p, width), at, gain, wet)
 
 
-def bell(f, sec, ratio=3.5, index=2.2, bright=.12):
-    """Glass: two-operator FM whose edge fades before its body."""
-    t = time(sec); body = np.exp(-t*4.2/sec)*np.minimum(1, t/.002)
-    return body*np.sin(TAU*f*t+index*np.exp(-t/(bright*sec))*np.sin(TAU*f*ratio*t))*.8+.2*body**2*np.sin(TAU*f*2.004*t)
+def note(bus, inst, n, at, sec, **k): play(bus, tone(inst, n), at, sec, **k)
+def chord(bus, inst, notes, at, sec, gain=1., p=0., **k):
+    for i, n in enumerate(notes): note(bus, inst, n, at, sec, gain=gain/np.sqrt(len(notes)), p=p if callable(p) else p+.25*(i-(len(notes)-1)/2), **k)
 
 
-def boom(top, low, sec, drive=1.6):
-    """A falling sine, driven a little so small speakers show it too."""
-    t = time(sec); f = low+(top-low)*np.exp(-t*14); x = np.sin(TAU*np.cumsum(f)/SR)*np.exp(-t*4.6/sec)*np.minimum(1, t/.003)
-    return np.tanh(x*drive)/np.tanh(drive)
-
-
-def heart(big):
-    """Lub-dub, .16 s apart."""
-    x = np.zeros(round(.9*SR))
-    for at, g in ((0, 1), (.16, .66)): b = boom(118, 47, .5, 2.4); i = round(at*SR); x[i:i+b.size] += b*g
-    t = time(.9); x += .16*np.sin(TAU*146.8*t)*np.exp(-t*13); return x*big
-
-
-def pad(notes, sec, open_, loud, voices=5, cents=7, partials=26, period=None):
-    """A slow choir of detuned saws; open_(t) is the filter in Hz, loud(t) the volume. With a period every part repeats exactly."""
-    t = time(sec); slow = np.arange(0, sec+.02, .01); out = np.zeros((2, t.size)); cut = open_(slow); vol = np.interp(t, slow, loud(slow))
-    grid = (lambda f: round(f*period)/period) if period else (lambda f: f)
-    for f0 in notes:
-        for v in range(voices):
-            f = grid(f0*2**(np.linspace(-cents, cents, voices)[v]/1200)); side = np.linspace(-.8, .8, voices)[rng.permutation(voices)[0]]; x = np.zeros(t.size)
-            for n in range(1, partials+1):
-                if f*n > 11000: break
-                a = n**-1.15/(1+(f*n/cut)**3); x += np.interp(t, slow, a)*np.sin(TAU*((f*n*t) % 1)+rng.uniform(0, TAU))
-            out += pan(x, side)
-    out *= vol/np.sqrt(len(notes)*voices)
-    return out
-
-
-def ticks(sec, times, pitch, size, side):
-    """Data: tiny pure blips, one per moment in times."""
-    out = np.zeros((2, round(sec*SR)))
-    for at in times:
-        d = rng.uniform(.012, .04); t = time(d); f = pitch(at)*rng.choice([1, 1, 1.5, 2]); b = pan(np.sin(TAU*f*t)*np.exp(-t*5.5/d)*np.minimum(1, t/.0008), side(at)); i = round(at*SR); n = min(b.shape[1], out.shape[1]-i)
-        if i >= 0 and n > 0: out[:, i:i+n] += b[:, :n]*size(at)*rng.uniform(.4, 1)
-    return out
-
-
-SCALE = [hz(n) for n in ('D6', 'E6', 'F#6', 'A6', 'B6', 'D7', 'E7', 'A7')]
-near = lambda f: min(SCALE, key=lambda s: abs(np.log(s/f)))
+def run(bus, inst, notes, a, b, gain=1., p=(0, 0), **k):
+    """A harp or glockenspiel run: notes spread evenly from a to b, and across the room from p[0] to p[1]."""
+    for i, n in enumerate(notes): u = i/max(1, len(notes)-1); note(bus, inst, n, a+(b-a)*u, None, gain=gain, p=p[0]+(p[1]-p[0])*u, **k)
 
 
 def room(sec, low, high, size):
-    """An empty space: noise that dies away, the bright part first."""
+    """A hall: noise that dies away, the bright part first."""
     n = round(size*SR); f, t, z = stft(rng.standard_normal((2, n)), SR, nperseg=1024); rt = high+(low-high)/(1+(f/1800)**1.2)
-    y = istft(z*np.exp(-6.9*t[None, None, :]/rt[None, :, None])*(1/(1+(f/9000)**2))[None, :, None], SR, nperseg=1024)[1][:, :n]; y[:, :round(sec*SR)] *= np.linspace(0, 1, round(sec*SR))
+    y = istft(z*np.exp(-6.9*t[None, None, :]/rt[None, :, None])*(1/(1+(f/8000)**2))[None, :, None], SR, nperseg=1024)[1][:, :n]; y[:, :round(sec*SR)] *= np.linspace(0, 1, round(sec*SR))
     return y/np.sqrt((y**2).sum(1, keepdims=True))
 
 
-SPACE = room(.03, 4.6, 1.5, 4.5)
+HALL = room(.025, 2.9, 1.2, 3.6)
 
 
 # ---------- the cues ----------
 def draw():
-    """The heart is drawn in one stroke."""
-    b = Bus(CUES['draw'][1]); t = time(1.3); k = smooth(t, 0, .95); f = 293.66*2**(k*1.585); a = np.sin(np.pi*np.clip(t/1.12, 0, 1))**.7*(.35+.65*k)
-    ph = TAU*np.cumsum(f)/SR; b.add((np.sin(ph)+.35*np.sin(2.01*ph)+.18*np.sin(3.02*ph+1.4*np.sin(ph*.5)))*a, 0, .15, -.4+.9*k, .55)
-    b.add(shaped(1.3, band(lambda t: 900+3600*smooth(t, 0, .95), .28))*a, 0, .1, .5-.9*k, .5)
-    b.add(ticks(1.3, np.sort(rng.uniform(.05, 1, 26)), lambda u: near(1200+1700*u), lambda u: .5, lambda u: rng.uniform(-.8, .8)), 0, .05, wet=.5)
-    return b.mix(SPACE, .9)
+    """The curl is drawn in one stroke (0 to .95 s): a harp climbs with the pen."""
+    b = Bus(1.6); u = np.linspace(0, .95, 400); h = smooth(u, 0, .95)
+    for k, q in enumerate(('D4', 'F#4', 'A4', 'D5', 'E5', 'F#5', 'A5')): note(b, 'harp', q, float(np.interp((k+.4)/7, h, u)), None, gain=.3+.03*k, p=-.45+.15*k, wet=.4)
+    note(b, 'violins', 'A5', 0, 1.3, gain=.1, attack=.7, release=.3, wet=.6)
+    return b.mix()
 
 
 def beat():
-    """The heart is whole and beats once."""
-    b = Bus(CUES['beat'][1]); b.add(heart(1), .02, .34, wet=.12)
-    for i, n in enumerate(('D5', 'A5', 'D6')): b.add(bell(hz(n), 1.9, 2.01, 1.1), .03+i*.035, .085, (-.5, .5, 0)[i], .7)
-    return b.mix(SPACE, .9)
+    """The heart is whole and beats once: lub-dub on the bass drum, a soft timpani under it, and a low harp."""
+    b = Bus(2.6)
+    play(b, kick(5), 0, gain=1.25, wet=.25); play(b, kick(3), .17, gain=.95, wet=.25)
+    play(b, timp(3), 0, gain=.45, wet=.35); note(b, 'harp', 'D3', .01, None, gain=.4, wet=.4)
+    return b.mix()
 
 
 def enter():
-    """From the heart to the first frame of the loop. 0 is the first frame of the entrance."""
-    L = CUES['enter'][1]; T = 2.8; b, z = Bus(L), Bus(L)                               # T: he lets go; b holds what comes before, z the rest
-    # the line runs down and draws the wireframe
-    t = time(.95); f = 1750*(150/1750)**smooth(t, .08, .82); a = curve(t, (0, 0), (.1, .25), (.2, 1), (.72, .8), (.9, 0)); ph = TAU*np.cumsum(f)/SR
-    b.add(np.sin(ph+1.8*np.sin(ph*1.5))*a*(.75+.25*np.sin(TAU*38*t)), .02, .085, 0, .45); b.add(np.sin(ph*.5)*a, .02, .12, 0, .2)
-    b.add(shaped(.95, band(lambda t: 5200*(420/5200)**smooth(t, .08, .82), .3), True)*a, .02, .16, wet=.4)
-    b.add(ticks(1.1, np.sort(np.r_[rng.uniform(.14, .8, 85), rng.uniform(.5, 1.05, 22)]), lambda u: near(3400*(1150/3400)**smooth(np.array(u), .1, .85)), lambda u: 1, lambda u: rng.uniform(-1, 1)), 0, .055, wet=.35)
-    # curled up in empty space: an open fifth that slowly brightens, and the light he gathers
-    b.add(pad([hz(n) for n in ('D3', 'A3', 'D4', 'E4', 'A4')], 3.1, lambda u: curve(u, (0, 180), (1.1, 380), (2, 1700), (2.7, 3600), (3.1, 3600)), lambda u: curve(u, (0, 0), (.5, .25), (1.3, .5), (2.2, .85), (2.8, 1.05), (3.1, 1.05))), 0, .2, wet=.45)
-    for i, (at, g) in enumerate(((1.12, .5), (1.52, .62), (1.92, .76), (2.32, .92))): b.add(heart(1), at-.015, .36*g, wet=.12)
-    S = rng.uniform(0, 1, 90)**.75
-    for s in S:                                                                           # sparks that rush in, each one played backwards
-        d = rng.uniform(.18, .42); end = .9+1.75*s; u = time(d); f = near(rng.uniform(1100, 3400)); x = np.sin(TAU*np.cumsum(f*(.94+.06*u/d))/SR)*np.exp((u-d)*9/d)*np.minimum(1, (d-u)/.004); b.add(x, end-d, .026+.03*s, rng.uniform(-1, 1)*(1-s*.5), .5)
-    # life spreads: clay, then colour
-    b.add(shaped(1.1, band(lambda t: 260+2600*smooth(t, 0, .9), .5), True)*np.sin(np.pi*np.clip(time(1.1)/1.1, 0, 1))**2, 1.05, .12, wet=.5)
-    for i, n in enumerate(('D4', 'A4', 'E5', 'A5')): b.add(bell(hz(n), 1.6, 2.0, .9), 1.16+i*.17, .07, (-.4, .4, -.2, .2)[i], .65)
-    # his eyes open
-    b.add(shaped(.5, band(lambda t: 1500+5200*smooth(t, 0, .4), .35), True)*curve(time(.5), (0, 0), (.3, .5), (.38, 1), (.5, 0)), 2.02, .12, wet=.4)
-    for n, p in (('A6', -.35), ('E7', .35)): b.add(bell(hz(n), 1.1, 3.5, 1.3), 2.4, .1, p, .7)
-    # the air is drawn in, and for a moment there is nothing
-    r = time(.86); b.add(shaped(.86, band(lambda t: 380*(7200/380)**np.clip(t/.8, 0, 1)**1.4, .45), True)*np.clip(r/.8, 0, 1)**2.4*(r < .79), 1.95, .3, wet=.12)
-    f = 146.8*2**(np.clip(r/.8, 0, 1)**1.6*2); b.add(np.sin(TAU*np.cumsum(f)/SR+.9*np.sin(TAU*np.cumsum(f*2)/SR))*np.clip(r/.8, 0, 1)**2*(r < .79)*(.7+.3*np.sin(TAU*np.cumsum(6+22*np.clip(r/.8, 0, 1))/SR)), 1.95, .1, wet=.15)
-    # he lets go
-    z.add(boom(165, 36, 2.2, 2.2), T-.012, .46, wet=.06); z.add(boom(460, 92, .8, 3), T-.012, .3, wet=.3)
-    z.add(shaped(1.5, lambda f, t: 1/(1+(f/(500+12000*np.exp(-t*5)))**4), True)*np.exp(-time(1.5)*4.4), T-.012, .85, wet=.5)
-    for _ in range(64): d = rng.uniform(.25, 1.3); z.add(bell(rng.uniform(1900, 8200), d, rng.uniform(1.4, 5), rng.uniform(.3, 1.6)), T+rng.exponential(.16), rng.uniform(.015, .06), rng.uniform(-1, 1), .55)
-    z.add(pad([hz(n) for n in ('D2', 'D3', 'A3', 'C#4', 'E4', 'F#4', 'A4', 'F#5')], L-T, lambda u: 700+7800*np.exp(-u*.9), lambda u: curve(u, (0, 0), (.03, 1), (.5, .72), (2.4, .42), (4.8, .24), (6.4, 0), (20, 0))), T-.01, .3, wet=.5)
-    # nine cards fly out, then the camera circles him once: the sound goes round with it, loudest where it turns fastest
-    for i in range(9): c = rng.uniform(700, 2400); z.add(shaped(.42, band(lambda t, c=c: c*(1+1.6*np.sin(np.pi*np.clip(t/.4, 0, 1))), .3))*np.sin(np.pi*np.clip(time(.42)/.42, 0, 1))**2, T+.02+i*.06, .15, (-1)**i*rng.uniform(.3, 1), .35)
-    u = time(2.75); az = curve(u, (0, 0), (.25, .5), (.75, 2.35), (1.3, 4.45), (1.85, 5.8), (2.45, TAU), (2.75, TAU)); speed = np.gradient(az)*SR; k = np.ones(4800)/4800; speed = np.convolve(speed, k, 'same')/4
-    z.add(pan(shaped(2.75, band(lambda t: 420+900*np.interp(t, u[::480], speed[::480]), .6)), .9*np.sin(np.convolve(az, k, 'same')))*speed**1.5, T, .4, wet=.3)
-    # everything comes to rest
-    for i, n in enumerate(('A4', 'D5', 'F#5')): z.add(bell(hz(n), 2.6, 2.0, .8), 5.0+i*.09, .05, (-.5, .1, .5)[i], .75)
-    u = time(L); return b.mix(SPACE, .9)*curve(u, (0, 1), (2.7, 1), (2.775, .06), (2.8, .06), (2.95, 0), (L, 0))+z.mix(SPACE, .9)*.78
+    """Seconds of the entrance video: .1 to .8 a line draws his wireframe, he gathers light while his heart beats at 1.12, 1.52, 1.92
+    and 2.32, opens his eyes at 2.46, everything holds its breath at 2.76 and he lets go at 2.8; cards fly out and the camera circles
+    him until 5.3, then he floats."""
+    b, a = Bus(10.5), Bus(10.5)          # before and after he lets go
+    up = lambda t: .2+.8*smooth(t, 0, 1.96)**1.6
+    # the line: high violins tremble in, a harp runs up with it
+    for q, side in (('D5', -.55), ('A5', .55)): note(b, 'tremolo', q, .05, 2.71, gain=.17, attack=.75, release=.03, p=side, wet=.5, shape=lambda t: .5+.5*smooth(t, .7, 2.7))
+    run(b, 'harp', ('D4', 'E4', 'F#4', 'A4', 'B4', 'D5', 'E5', 'F#5', 'A5', 'B5', 'D6'), .1, .78, gain=.3, p=(-.5, .5), wet=.45)
+    # he gathers light: an open chord grows in the strings, a timpani roll and a cymbal swell with it, all to 2.76
+    for inst, q, g, side in (('celli', 'D3', .5, -.3), ('violas', 'A3', .42, .25), ('violins', 'E4', .36, -.15), ('violins', 'A4', .3, .4), ('bass', 'D2', .45, 0)):
+        note(b, inst, q, .8, 1.96, gain=g, attack=.45, release=.02, p=side, wet=.35, shape=lambda t: up(t))
+    play(b, hit(ROLL), 1.0, 1.76, gain=.5, attack=.3, release=.01, wet=.3, shape=lambda t: .15+.85*smooth(t, 0, 1.76)**2)
+    s = hit(SWELL); top = int(np.argmax(np.convolve(np.abs(s).max(0), np.ones(2400), 'same')))/SR          # the cymbal is at its loudest as he holds his breath
+    play(b, s, 0, 2.74, gain=.5, release=.02, skip=top-2.74, wet=.3)
+    # his heart, faster and louder as the light grows
+    for at, v, g in ((1.12, 3, .5), (1.52, 4, .6), (1.92, 5, .72), (2.32, 6, .86)): play(b, kick(v), at, gain=g, wet=.22)
+    for at, g in ((1.92, .22), (2.32, .32)): play(b, timp(3), at, gain=g, wet=.3)
+    # he opens his eyes
+    note(b, 'glock', 'A6', 2.46, None, gain=.3, p=.15, wet=.55); note(b, 'harp', 'E6', 2.47, None, gain=.18, p=-.2, wet=.55)
+    x = b.mix(); t = np.arange(x.shape[1])/SR; x *= np.clip((2.765-t)/.025, 0, 1)   # held breath: nothing at all from 2.765 to 2.8, not even the hall
+    # he lets go: bass drum, timpani and a crash under the whole orchestra on D major
+    G = 2.8
+    play(a, kick(7), G, gain=1, wet=.3); play(a, timp(4), G, gain=.75, wet=.35); play(a, hit(CRASH), G, gain=.42, wet=.45, p=.1)
+    orbit = lambda t: -.45+.9*smooth(t, G, 5.3)                                       # the camera circles him from left to right
+    fade = lambda t0: (lambda t: np.interp(t+t0, (G, G+.25, 4.0, 5.3, 7.5, 9.6), (1, .9, .62, .46, .22, 0)))
+    for inst, notes, g, p_ in (('bass', ('D2',), .55, 0), ('celli+', ('D3', 'A3'), .62, lambda t: -orbit(t)*.5), ('violas+', ('D4', 'F#4'), .5, -.2),
+                               ('violins+', ('A4', 'D5', 'F#5'), .58, orbit), ('horns', ('D3', 'A3', 'F#3'), .4, .15)):
+        chord(a, inst, notes, G, 1.4, gain=g, p=p_, attack=.02 if inst != 'horns' else .18, release=.5, wet=.38, shape=fade(G))
+    # the cards fly out: a harp falls from the top
+    run(a, 'harp', ('D7', 'A6', 'F#6', 'E6', 'D6', 'B5', 'A5', 'F#5', 'E5', 'D5', 'A4'), G+.04, G+.55, gain=.36, p=(.6, -.6), wet=.45)
+    # the camera keeps circling: G over D, then he rests on D with an added E
+    for inst, notes, g, p_ in (('celli', ('D3', 'G3'), .5, lambda t: -orbit(t)*.5), ('violas', ('B3', 'D4'), .42, -.2), ('violins', ('G4', 'B4', 'D5'), .5, orbit)):
+        chord(a, inst, notes, 4.0, 1.3, gain=g, p=p_, attack=.45, release=.6, wet=.42, shape=fade(4.0))
+    for inst, notes, g, p_ in (('bass', ('D2',), .4, 0), ('celli', ('D3', 'A3'), .5, -.3), ('violas', ('F#4',), .38, .2), ('violins', ('A4', 'E5'), .45, .35)):
+        chord(a, inst, notes, 5.15, 3.2, gain=g, p=p_, attack=.7, release=1.6, wet=.48, shape=fade(5.15))
+    x[:, round(G*SR):] += a.mix()[:, round(G*SR):]
+    return x
 
 
 def words():
-    """His name: the line draws its mesh, becomes the full stop, and the letters fill from there. 0 is the moment .open is set."""
-    b = Bus(CUES['words'][1]); t = time(.8); f = 2100*(320/2100)**smooth(t, .1, .68); a = curve(t, (0, 0), (.1, 1), (.62, .7), (.8, 0)); ph = TAU*np.cumsum(f)/SR
-    b.add(np.sin(ph+1.4*np.sin(ph*1.5))*a*(.75+.25*np.sin(TAU*44*t)), 0, .05, -.45, .45); b.add(shaped(.8, band(lambda t: 5600*(900/5600)**smooth(t, .1, .68), .28))*a, 0, .06, -.45, .4)
-    b.add(ticks(1, np.sort(rng.uniform(.12, .72, 46)), lambda u: near(3300-2300*u), lambda u: 1, lambda u: rng.uniform(-.9, .1)), 0, .05, wet=.4)
-    b.add(boom(210, 73, .6, 2), .98, .2, -.2, .2); b.add(bell(hz('D6'), 1.7, 2.0, 1.4), 1.0, .12, -.15, .6); b.add(bell(hz('D5'), 1.7, 1.0, .7), 1.0, .07, -.15, .6)
-    for i, n in enumerate(('A6', 'F#6', 'E6', 'C#6', 'A5', 'F#5', 'D5')): b.add(bell(hz(n), 1.5, 3.5, .9), 1.24+i*.095, .05, -.1-i*.12, .6)   # right to left, as the letters fill
-    b.add(shaped(.95, band(lambda t: 1200+3800*smooth(t, 0, .8), .4), True)*np.sin(np.pi*np.clip(time(.95)/.95, 0, 1))**2, 1.18, .07, wet=.5)
-    for n, p in (('D5', -.3), ('A5', .3)): b.add(bell(hz(n), 2.2, 2.0, .6), 2.05, .045, p, .75)
-    return b.mix(SPACE, .9)*1.9
+    """His name: a line runs over it (.1 to .68 s), the full stop lands at 1.0, the letters fill from right to left (1.22 to 2.02)."""
+    b = Bus(4.5)
+    note(b, 'tremolo', 'D6', .06, .7, gain=.08, attack=.3, release=.25, wet=.55, p=lambda t: -.4+.8*smooth(t, .1, .68))
+    run(b, 'harp', ('A4', 'D5', 'E5', 'F#5', 'A5', 'D6'), .1, .64, gain=.2, p=(-.35, .35), wet=.45)
+    note(b, 'glock', 'D6', 1.0, None, gain=.42, p=.45, wet=.5); note(b, 'piano', 'D6', 1.0, None, gain=.4, p=.45, wet=.45)
+    run(b, 'piano', ('A5', 'F#5', 'E5', 'D5', 'B4', 'A4'), 1.22, 2.0, gain=.46, p=(.5, -.5), wet=.45)
+    for q, side in (('D4', -.2), ('A4', .2)): note(b, 'piano', q, 2.08, None, gain=.34, p=side, wet=.5)
+    for q in ('F#5', 'A4'): note(b, 'violins', q, .95, 3.0, gain=.1, attack=1.0, release=.5, wet=.6)
+    return b.mix()
 
 
 def ambient():
-    """The quiet space under the landing page. Every part repeats exactly after LOOP seconds, so there is no seam."""
-    n = LOOP*SR; t = time(LOOP); turn = lambda u, k, p=0: np.sin(TAU*k*u/LOOP+p); out = np.zeros((2, n)); wet = np.zeros((2, n))
-    a, c = (lambda u: .5+.5*turn(u, 1, np.pi/2)), (lambda u: .5-.5*turn(u, 1, np.pi/2))                  # two chords that breathe into each other
-    for notes, vol in ((('D3', 'A3', 'C#4', 'E4', 'F#4'), a), (('D3', 'G3', 'B3', 'F#4', 'A4'), c)): x = pad([hz(q) for q in notes], LOOP, lambda u: 620+260*turn(u, 2), lambda u: vol(u)*(.86+.14*turn(u, 3)), period=LOOP); out += x*.2; wet += x*.16
-    for f, g in ((hz('D2'), .06), (hz('A2'), .045)): f = round(f*LOOP)/LOOP; out += np.stack([np.sin(TAU*f*t+.3*turn(t, 1)), np.sin(TAU*f*t+.3*turn(t, 1, 1))])*g*(.8+.2*turn(t, 2))
-    F = np.fft.rfftfreq(n, 1/SR); spec = np.exp(-.5*(np.log2((F+1)/520)/.9)**2)
-    for s in (0, 1): w = np.fft.irfft(np.fft.rfft(rng.standard_normal(n))*spec, n); w /= np.abs(w).max(); out[s] += w*.045*(.6+.4*turn(t, 2, s*1.6)); wet[s] += w*.02
-    for at, q, p in ((1.4, 'A5', -.6), (4.1, 'E6', .5), (7.6, 'D6', .1), (10.3, 'F#6', -.4), (13.7, 'B5', .6), (16.2, 'D6', -.2), (19.1, 'A6', .4), (21.8, 'F#5', -.5)):
-        x = pan(bell(hz(q), 3, 3.5, .7), p)*.03; i = (round(at*SR)+np.arange(x.shape[1])) % n; out[:, i] += x*.35; wet[:, i] += x
-        for e, g in ((.75, .5), (1.5, .28)): j = (i+round(e*SR)) % n; wet[::-1, j] += x*g
-    out += np.stack([np.fft.irfft(np.fft.rfft(w)*np.fft.rfft(r, n), n) for w, r in zip(wet, SPACE)])
+    """The quiet space under the landing page: strings change chord every six seconds and a piano answers now and then.
+    The bus is round, so every sound that runs past 24 s comes back at the start, and the loop has no seam."""
+    b = Bus(LOOP, round_=True)
+    for at, voices in ((0, (('celli', 'D3'), ('violas', 'A3'), ('violins', 'E4'), ('violins', 'F#4'))), (6, (('celli', 'B2'), ('violas', 'F#3'), ('violins', 'D4'), ('violins', 'A4'))),
+                       (12, (('celli', 'G2'), ('violas', 'D4'), ('violins', 'F#4'), ('violins', 'B4'))), (18, (('celli', 'A2'), ('violas', 'E4'), ('violins', 'A4'), ('violins', 'C#5')))):
+        for i, (inst, q) in enumerate(voices): note(b, inst, q, at-1.6, 6.4, gain=.26, attack=2.2, release=2.2, skip=.4, p=(-.45, .35, -.2, .45)[i], wet=.5)
+    for at, q, side in ((1.4, 'A5', -.5), (4.1, 'E6', .45), (7.6, 'D6', .1), (10.3, 'F#6', -.35), (13.7, 'B5', .55), (16.2, 'D6', -.15), (19.1, 'A6', .35), (21.8, 'E5', -.45)):
+        note(b, 'piano', q, at, 4.5, gain=.26, p=side, wet=.6, release=1.2)
+    for at in (2.5, 14.5): play(b, hit(BOWED), at, 9, gain=.05, attack=3, release=3, wet=.6, width=.8)
+    out = b.mix()
     return np.concatenate([out, out[:, :round(EDGE*SR)]], 1)
 
 
 # ---------- finish ----------
-def finish(x, top):
-    x = sosfilt(butter(2, 28, 'highpass', fs=SR, output='sos'), x) if top > .3 else x; k = .82
+def finish(x, top, drive=1.):
+    """Clean the deep rumble away and round off the loudest peaks; drive above 1 pushes the hits into that rounding."""
+    x = sosfilt(butter(2, 30, 'highpass', fs=SR, output='sos'), x); x = x/(np.abs(x).max()+1e-9)*drive; k = .8
     y = np.where(np.abs(x) < k, x, np.sign(x)*(k+(1-k)*np.tanh((np.abs(x)-k)/(1-k)))); return y*top
 
 
@@ -209,10 +258,11 @@ def save(x, name, rate):
 
 
 def main():
+    fetch()
     sheet = np.zeros((2, round((CUES['words'][0]+CUES['words'][1]+.5)*SR)))
     for name, make in (('draw', draw), ('beat', beat), ('enter', enter), ('words', words)):
-        at, sec = CUES[name]; x = make(); n = x.shape[1]; x[:, -round(.25*SR):] *= np.linspace(1, 0, round(.25*SR)); print(' ', name, 'raw peak', round(float(np.abs(x).max()), 2)); sheet[:, round(at*SR):round(at*SR)+n] += x
-    save(finish(sheet, .84), 'sound', '128k'); save(finish(ambient(), .3), 'ambient', '96k')
+        at, sec = CUES[name]; x = make(); x[:, -round(.25*SR):] *= np.linspace(1, 0, round(.25*SR)); print(' ', name, 'raw peak', round(float(np.abs(x).max()), 2)); sheet[:, round(at*SR):round(at*SR)+x.shape[1]] += x; tone.cache_clear()
+    save(finish(sheet, .76, 1.4), 'sound', '160k'); save(finish(ambient(), .3), 'ambient', '128k')
 
 
 if __name__ == '__main__':

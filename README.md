@@ -52,7 +52,9 @@ The moments live in two places that must agree: `LOOSE`, `WORDS` and `SETTLED` i
 
 Browsers keep a page silent until someone touches it; no code can change that. So the whole heart waits: a click anywhere, Enter or the space bar starts the entrance with sound, and **Enter without sound** starts it silently. Where the browser already allows sound, for example on a second visit, the entrance starts by itself, unless the sound was switched off last time. The button in the header is an on/off switch; after a silent entrance it reads **Play with sound** and plays the entrance again. People who ask their device for less motion or less data go straight to the landing page, in silence.
 
-`python3 studio/sound.py` synthesises everything (needs `numpy`, `scipy` and ffmpeg). To use your own recordings instead, keep the file names and put each cue at the same place in `media/sound.mp3`:
+`python3 studio/sound.py` makes both files from recordings of real instruments: string sections, harp, horns, timpani, bass drum, cymbals, glockenspiel and an upright piano. They come from the [Versilian Studios Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (public domain under CC0; the upright piano was sampled by Simon Dalzell of Ivy Audio). The script fetches only the samples it needs into `studio/.samples` (about 1 GB, not in this repository) the first time, then reuses them. It needs `numpy`, `scipy`, `soundfile`, git and ffmpeg.
+
+To use your own recordings instead, keep the file names and put each cue at the same place in `media/sound.mp3`:
 
 | Cue | Starts in the file | Plays when | Moments, in seconds from its start |
 | --- | --- | --- | --- |
@@ -61,7 +63,7 @@ Browsers keep a page silent until someone touches it; no code can change that. S
 | `enter` | 5 s | the video starts | 0.1 to 0.8 line, 1.12 / 1.52 / 1.92 / 2.32 pulses, 2.46 eyes open, 2.8 he lets go, 2.8 to 5.3 camera circles |
 | `words` | 16 s | the name appears | 0.1 to 0.68 line, 1.0 full stop, 1.22 to 2.02 letters fill |
 
-`media/ambient.mp3` loops from 0.25 s to 24.25 s. The same numbers are in `CUES` in `site.js` and `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change.
+`media/ambient.mp3` loops from 0.25 s to 24.25 s. The same numbers are in `CUES` in `site.js` and `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=2`).
 
 ## Re-render the videos
 

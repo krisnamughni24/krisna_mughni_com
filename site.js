@@ -49,7 +49,7 @@
     // fresh: the entrance has not been heard yet, so the button offers to play it again
     const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
     const make = () => { if (ctx) return; ctx = new Ctx(); const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -5; cap.knee.value = 4; cap.ratio.value = 12; cap.attack.value = .002; cap.release.value = .16; out = ctx.createGain(); out.gain.value = LEVEL; out.connect(cap).connect(ctx.destination); ctx.onstatechange = show; };
-    const file = async n => { const r = await fetch(`media/${n}.mp3?v=1`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
+    const file = async n => { const r = await fetch(`media/${n}.mp3?v=2`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
     // the cues first; the loop is not needed until he is out, so it may arrive later
     const load = () => loading ??= (async () => { make(); file('ambient').then(f => { space = f; if (late) rise(Math.max(0, late[0]-ctx.currentTime), late[1]); }, () => {}); cues = await file('sound'); })().catch(() => { btn.hidden = true; });
     const node = (file, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = file; g.gain.value = vol; s.connect(g).connect(out); return {s, g}; };
