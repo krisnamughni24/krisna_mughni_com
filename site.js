@@ -15,7 +15,8 @@
   // ---------- files: the entrance, the loop and a still of each, per screen shape ----------
   const kind = () => innerWidth/innerHeight < .9 ? 'tall' : 'wide', cache = new Map();
   const load = k => { if (!cache.has(k)) cache.set(k, fetch(k).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
-  const slide = () => kind() === 'wide' ? .62 : .5; // which part of the picture stays in view when the window is narrower than it (also object-position in style.css)
+  // which part of the picture stays in view when the window is narrower than it: the middle at first, a little to the right once the cards are out (also object-position in style.css)
+  const REST = .62; let pan = .5; const slide = () => kind() === 'wide' ? pan : .5, aim = t => { const k = clamp((t-TO)/(SETTLED-TO)); pan = .5+(REST-.5)*k*k*(3-2*k); stage.style.setProperty('--pan', pan*100+'%'); };
 
   // ---------- dot matrix: one shader on one quad, for the loading screen, the entrance and the pointer trail ----------
   const fx = (() => {
@@ -41,7 +42,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0);
     const u = {}; for (const n of ['uR','uS','uO','uC','uP','uM','uK','uT']) u[n] = gl.getUniformLocation(p, n); const tex = [0,1].map(i => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, i ? gl.NEAREST : gl.LINEAR); return t; });
     let W, H, q = 1, cell = 16, busy = true; const size = () => { q = Math.min(devicePixelRatio || 1, 1.5); W = c.width = Math.round(innerWidth*q); H = c.height = Math.round(stage.offsetHeight*q); cell = Math.max(13, innerWidth/72)*q; gl.viewport(0, 0, W, H); };
-    const draw = (mode, k = 0, lit = 1) => { gl.uniform2f(u.uR, W, H); gl.uniform1f(u.uC, mode ? cell*.75 : Math.max(5.6, innerWidth/140)*q); gl.uniform1f(u.uP, k); gl.uniform1f(u.uM, mode); gl.uniform1f(u.uK, lit); gl.uniform1f(u.uT, performance.now()/1000%600); gl.drawArrays(gl.TRIANGLES, 0, 3); }, clear = () => { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
+    const draw = (mode, k = 0, lit = 1) => { gl.uniform2f(u.uR, W, H); gl.uniform1f(u.uC, mode ? cell*.75 : Math.max(5, innerWidth/180)*q); gl.uniform1f(u.uP, k); gl.uniform1f(u.uM, mode); gl.uniform1f(u.uK, lit); gl.uniform1f(u.uT, performance.now()/1000%600); gl.drawArrays(gl.TRIANGLES, 0, 3); }, clear = () => { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
     const snap = src => { const sw = src.videoWidth || src.naturalWidth, s2 = src.videoHeight || src.naturalHeight; if (!sw) return false; gl.bindTexture(gl.TEXTURE_2D, tex[0]); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src); } catch { return false; } const a = sw/s2, b = W/H; gl.uniform2f(u.uS, a > b ? b/a : 1, a > b ? 1 : a/b); gl.uniform2f(u.uO, slide(), .5); return true; };
     // the matrix runs from the first still until the picture is through; f gives {src, k, lit} for each frame, or null to stop
     const matrix = f => { busy = true; (function go() { const s = f(); if (!s) { clear(); busy = false; return; } if (s.src) snap(s.src); clear(); gl.bindTexture(gl.TEXTURE_2D, tex[0]); draw(0, s.k, s.lit); requestAnimationFrame(go); })(); };
@@ -57,13 +58,13 @@
   const words = () => root.classList.add('open'), quit = () => { state = 'still'; rest.src = file('', 'webp'); rest.classList.add('on'); root.classList.add('start'); words(); };
   const frame = v => new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(r) : v.addEventListener('timeupdate', r, {once:true}));
   // the loop takes over once its first frame is really on screen, so there is no gap
-  const settle = async () => { if (state === 'loop') return; state = 'loop'; words(); try { const k = shape, src = await load(file('', 'mp4')); if (k !== shape) return; loop.src = src; loop.poster = file('', 'webp'); const seen = frame(loop); await loop.play(); await Promise.race([seen, wait(400)]); if (k !== shape) return; loop.classList.add('on'); live = loop; rest.classList.remove('on'); intro.classList.remove('on'); intro.pause(); } catch { quit(); } };
+  const settle = async () => { if (state === 'loop') return; state = 'loop'; pan = REST; words(); try { const k = shape, src = await load(file('', 'mp4')); if (k !== shape) return; loop.src = src; loop.poster = file('', 'webp'); const seen = frame(loop); await loop.play(); await Promise.race([seen, wait(400)]); if (k !== shape) return; loop.classList.add('on'); live = loop; rest.classList.remove('on'); intro.classList.remove('on'); intro.pause(); } catch { quit(); } };
   const enter = async () => {
     let src; try { src = await load(file('-intro', 'mp4')); load(file('', 'mp4')).catch(() => {}); intro.src = src; await new Promise((ok, no) => { intro.addEventListener('canplay', ok, {once:true}); intro.addEventListener('error', no, {once:true}); }); } catch { return quit(); }
     await wait(Math.max(0, 1150-(performance.now()-t0))); // long enough for every dot to light up
     try { const seen = frame(intro); await intro.play(); await Promise.race([seen, wait(400)]); } catch { return quit(); }
     if (state !== 'load') return; state = 'intro'; intro.classList.add('on'); root.classList.add('start');
-    (function watch() { if (state !== 'intro') return; if (intro.currentTime >= WORDS) words(); if (intro.ended) return settle(); requestAnimationFrame(watch); })();
+    (function watch() { if (state !== 'intro') return; aim(intro.currentTime); if (intro.currentTime >= WORDS) words(); if (intro.ended) return settle(); requestAnimationFrame(watch); })();
   };
   const skip = e => { if (state !== 'intro' || intro.currentTime >= SETTLED || e.target.closest?.('a')) return; intro.currentTime = SETTLED; }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() === shape) return; shape = kind(); if (state === 'still' || calm) return quit(); state = 'turn'; root.classList.add('start'); settle(); }, 200); });

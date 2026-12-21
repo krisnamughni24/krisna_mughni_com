@@ -56,8 +56,8 @@ const WORKS = [['kokoro-ai','Kokoro.AI','AI companion'],['nusantara-opera','Nusa
 // front view with closed eyes, eyes open, he gathers himself, then opens his arms: the cards fly out and the camera circles him once
 const BURST = 1.3;
 const shots = () => ({
-  dist:track(pick([[0,3.05],[.6,2.9],[1.2,1.72],[1.62,4.5],[2.2,5.5],[3,5.6],[3.75,5.5]], [[0,6.1],[.6,5.8],[1.2,3.7],[1.62,6.9],[2.2,7.9],[3,7.5],[3.75,7.1]])),
-  y:track([[0,2.14],[.75,2.14],[1.2,2.04],[1.7,1.72],[2.3,1.66],[3,1.86],[3.75,pick(1.98, 1.93)]]), x:track([[0,0],[2.4,0],[3.75,pick(-.18, 0)]]),
+  dist:track(pick([[0,4.75],[.6,4.55],[1.2,1.72],[1.62,4.5],[2.2,5.5],[3,5.6],[3.75,5.5]], [[0,6.1],[.6,5.8],[1.2,3.7],[1.62,6.9],[2.2,7.9],[3,7.5],[3.75,7.1]])),
+  y:track([[0,2.12],[.75,2.12],[1.2,2.04],[1.7,1.72],[2.3,1.66],[3,1.86],[3.75,pick(1.98, 1.93)]]), x:track([[0,0],[2.4,0],[3.75,pick(-.18, 0)]]),
   az:track([[0,0],[1.22,0],[1.55,.5],[2.05,2.35],[2.6,4.45],[3.15,5.8],[3.75,TAU]]), el:track([[0,0],[.7,0],[1.25,-.06],[1.6,-.2],[2.3,.26],[3,.08],[3.75,0]]), roll:track([[0,0],[1.1,0],[1.55,-.15],[2.35,.09],[3.2,.01],[3.75,0]]), fov:track([[0,26],[.9,26],[1.18,23],[1.55,37],[2.2,32],[3.2,26.5],[3.75,26]]),
   follow:track([[0,1],[1.25,1],[1.75,0]]), lids:track([[0,1],[.56,1],[.7,0]]), nod:track([[0,-.5],[.5,-.5],[.8,.15],[1.15,.8],[1.4,0],[3,0],[3.6,.02]]), px:track([[0,0],[2.7,0],[3.5,-.25]]), face:track([[0,0],[2.5,0],[3.6,-.34]]),
   hop:track([[0,0],[.85,0],[1.15,-.16],[1.55,.34],[1.95,0],[2.1,-.07],[2.35,0]]), knee:track([[0,0],[.85,0],[1.15,.3],[1.45,.05],[1.7,.16],[1.98,.1],[2.1,.2],[2.4,0]]), flash:track([[0,0],[BURST-.08,0],[BURST+.06,1],[BURST+.75,0]]),
@@ -85,11 +85,11 @@ let S, dust; const setup = () => {
 // ---------- frames ----------
 const comp = new EffectComposer(R, new T.WebGLRenderTarget(4, 4, {type:T.HalfFloatType, samples:0})), bloom = new UnrealBloomPass(new T.Vector2(4, 4), .14, .5, .82), smaa = new SMAAPass(4, 4);
 comp.addPass(new RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(smaa);
-let now = 0, rest = 0; const spot = new T.Vector3(), headY = () => boy.vrm.humanoid.getRawBoneNode('head').getWorldPosition(spot).y;
+let now = 0, rest = 0; const spot = new T.Vector3(), head = () => boy.vrm.humanoid.getRawBoneNode('head').getWorldPosition(spot);
 const frame = (dt, draw = true) => {
   const was = now+INTRO; now += dt; const u = now+INTRO; for (const [at, name] of EVENTS) if (was < at && u >= at) boy.gesture(name);
   step(now); boy.g.position.set(0, S.hop(u), 0); boy.g.rotation.y = S.face(u)+wave(now)*.025; boy.g.scale.setScalar(HIGH/boy.h); boy.update(dt, {px:S.px(u)+wave(now, 1, 1)*.06, py:S.nod(u), lids:S.lids(u), sit:S.knee(u)}); if (!draw) return;
-  const d = S.dist(u), a = S.az(u), e = S.el(u), x = S.x(u), y = S.y(u)+(headY()-rest)*S.follow(u); cam.fov = S.fov(u); cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(S.roll(u));
+  const d = S.dist(u), a = S.az(u), e = S.el(u), at = head(), x = S.x(u)+at.x*S.follow(u), y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(S.roll(u));
   { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); back.quaternion.copy(cam.quaternion); back.position.set(0, 0, -far).applyQuaternion(cam.quaternion).add(cam.position); back.scale.set(q, q, 1); }
   comp.render();
 };
@@ -101,7 +101,7 @@ window.studio = {
     boy = await loadBuddy('models/krisna.glb', true); sc.add(boy.g); shadeAvatar();
   },
   // back to the first frame of the entrance, after the breathing and the hair have settled
-  open() { stage.clear(); seed = 7; setup(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = headY(); },
+  open() { stage.clear(); seed = 7; setup(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
   next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };
