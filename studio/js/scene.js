@@ -1,5 +1,5 @@
-// Studio for the moving portrait on the landing page. It runs offline, frame by frame;
-// visitors only get the finished loop. The cards show the pictures in cards/.
+// Studio for the landing page: an entrance of about five seconds that runs straight into a looping portrait.
+// It runs offline, frame by frame; visitors only get the finished videos. The cards show the pictures in cards/.
 import * as T from 'three';
 import {loadBuddy} from './buddy.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -8,9 +8,12 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 
-export const LOOP = 6; // seconds; everything except the breathing repeats exactly after this
+export const LOOP = 6, INTRO = 110/24; // seconds. Time 0 is the first frame of the loop; the entrance runs from -INTRO to 0
 let seed = 7; Math.random = () => (seed = seed*16807%2147483647)/2147483647;
 const TAU = Math.PI*2, wave = (t, n = 1, p = 0) => Math.sin(TAU*n*t/LOOP+p);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a+(b-a)*k;
+// a smooth curve through [second, value] points that never overshoots them
+const track = pts => { const n = pts.length, d = pts.slice(1).map((p, i) => (p[1]-pts[i][1])/(p[0]-pts[i][0])), m = pts.map((_, i) => !i || i === n-1 || d[i-1]*d[i] <= 0 ? 0 : 2*d[i-1]*d[i]/(d[i-1]+d[i])); return u => { if (u <= pts[0][0]) return pts[0][1]; if (u >= pts[n-1][0]) return pts[n-1][1]; let i = 0; while (u > pts[i+1][0]) i++; const h = pts[i+1][0]-pts[i][0], k = (u-pts[i][0])/h, a = k*k*(3-2*k), b = k*(1-k)*(1-k), c = k*k*(k-1); return pts[i][1]+(pts[i+1][1]-pts[i][1])*a+h*(m[i]*b+m[i+1]*c); }; };
 
 const R = new T.WebGLRenderer({canvas:document.querySelector('#c'), antialias:false, preserveDrawingBuffer:true});
 R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1;
@@ -43,43 +46,62 @@ const back = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({dept
 const backdrop = (base, light, at, tint = 0) => canvas(960, 960, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); const g = x.createRadialGradient(w*at[0], h*at[1], 0, w*at[0], h*at[1], w*at[2]); g.addColorStop(0, light); g.addColorStop(1, light+'00'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
 
 // ---------- him ----------
-let boy, port = false, W = 1, H = 1; const HIGH = 3, him = {x:0, y:0, z:0, face:0, px:0, py:0};
+let boy, port = false; const HIGH = 3;
 const shadeAvatar = () => boy.vrm.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMToonMaterial && !m.isOutline) { m.shadeColorFactor.copy(m.color).multiply(new T.Color('#3C3A42')); m.shadingToonyFactor = .25; m.shadingShiftFactor = -.1; m.parametricRimColorFactor.set('#C9D2E6').multiplyScalar(.42); m.parametricRimFresnelPowerFactor = 4; m.parametricRimLiftFactor = .02; m.rimLightingMixFactor = 0; m.giEqualizationFactor = .6; } });
 
 // ---------- the picture: [wide, tall] values side by side ----------
-const pick = (a, b) => port ? b : a, stage = new T.Group(); sc.add(stage); let step = () => {};
-const view = (x, y, d) => { cam.position.set(x, y, d); cam.lookAt(x, y, 0); };
+const pick = (a, b) => port ? b : a, stage = new T.Group(); sc.add(stage); let step;
 const WORKS = [['kokoro-ai','Kokoro.AI','AI companion'],['nusantara-opera','Nusantara Opera','Music toy'],['stronghold','Stronghold: Nusantara','Strategy game'],['nusantara-music','Nusantara Music','Music game'],['mba-lab','MBA Lab','Business simulations'],['mba-draw','MBA Draw','Diagram editor'],['natuna','Kampung Nusantara','Story game'],['laga-klenik','Laga Klenik','Battle game'],['perkembangan-ai','Perkembangan AI','Book series']];
-const SET = {
-  // his portrait with every project floating around him
-  portrait() {
-    view(pick(-.18, 0), pick(1.98, 1.93), pick(5.5, 7.1)); Object.assign(him, {x:0, y:0, z:0, face:-.34, px:-.25, py:.02});
-    // [angle from the front, height, size]
-    const at = pick([[.7,2.6,.94],[-.78,2.24,.94],[.6,1.42,.96],[-.7,1.32,.86],[1.4,2.02,1],[1.75,1.22,.94],[-1.66,1.72,.94],[-2.2,2.74,.94],[2.25,2.86,.94]], [[.6,2.72,.66],[-.86,2.3,.66],[.5,1.44,.7],[-.62,1.5,.66],[1.5,2.1,.7],[1.8,1.5,.7],[-1.6,1.86,.7],[-2.3,2.95,.72],[2.3,3.05,.72]]), rx = pick(1.72, .98), rz = pick(1.2, 1.05);
-    const cards = WORKS.map(([id, n, k], i) => { const c = card(pictures[id], n, k); c.scale.setScalar(at[i][2]); stage.add(c); return c; });
-    step = t => cards.forEach((c, i) => { const u = at[i][0]+wave(t, 1, i*.2)*.13; c.position.set(Math.sin(u)*rx, at[i][1]+wave(t, 1, i*1.7)*.045, Math.cos(u)*rz); c.rotation.set(wave(t, 1, i)*.03, Math.sin(u)*.72, Math.sin(i*2.1)*.1+.05); });
-    key.position.set(-5, 4, 4.2); key.intensity = 3; rim.position.set(5, 3.4, -4); rim.intensity = 2.2; hemi.intensity = .22;
-    back.material.map = backdrop('#313131', '#4C4C4D', [.62, .3, .55]);
-  },
+// ---------- the entrance, in seconds from its first frame ----------
+// front view with closed eyes, eyes open, he gathers himself, then opens his arms: the cards fly out and the camera circles him once
+const BURST = 1.3;
+const shots = () => ({
+  dist:track(pick([[0,3.05],[.6,2.9],[1.2,1.72],[1.62,4.5],[2.2,5.5],[3,5.6],[3.75,5.5]], [[0,6.1],[.6,5.8],[1.2,3.7],[1.62,6.9],[2.2,7.9],[3,7.5],[3.75,7.1]])),
+  y:track([[0,2.14],[.75,2.14],[1.2,2.04],[1.7,1.72],[2.3,1.66],[3,1.86],[3.75,pick(1.98, 1.93)]]), x:track([[0,0],[2.4,0],[3.75,pick(-.18, 0)]]),
+  az:track([[0,0],[1.22,0],[1.55,.5],[2.05,2.35],[2.6,4.45],[3.15,5.8],[3.75,TAU]]), el:track([[0,0],[.7,0],[1.25,-.06],[1.6,-.2],[2.3,.26],[3,.08],[3.75,0]]), roll:track([[0,0],[1.1,0],[1.55,-.15],[2.35,.09],[3.2,.01],[3.75,0]]), fov:track([[0,26],[.9,26],[1.18,23],[1.55,37],[2.2,32],[3.2,26.5],[3.75,26]]),
+  follow:track([[0,1],[1.25,1],[1.75,0]]), lids:track([[0,1],[.56,1],[.7,0]]), nod:track([[0,-.5],[.5,-.5],[.8,.15],[1.15,.8],[1.4,0],[3,0],[3.6,.02]]), px:track([[0,0],[2.7,0],[3.5,-.25]]), face:track([[0,0],[2.5,0],[3.6,-.34]]),
+  hop:track([[0,0],[.85,0],[1.15,-.16],[1.55,.34],[1.95,0],[2.1,-.07],[2.35,0]]), knee:track([[0,0],[.85,0],[1.15,.3],[1.45,.05],[1.7,.16],[1.98,.1],[2.1,.2],[2.4,0]]), flash:track([[0,0],[BURST-.08,0],[BURST+.06,1],[BURST+.75,0]]),
+});
+const EVENTS = [[.82,'curl'],[BURST-.06,'open']];
+
+// ---------- the scene: his portrait with every project floating around him ----------
+let S, dust; const setup = () => {
+  S = shots();
+  // [angle from the front, height, size]
+  const at = pick([[.7,2.6,.94],[-.78,2.24,.94],[.6,1.42,.96],[-.7,1.32,.86],[1.4,2.02,1],[1.75,1.22,.94],[-1.66,1.72,.94],[-2.2,2.74,.94],[2.25,2.86,.94]], [[.6,2.72,.66],[-.86,2.3,.66],[.5,1.44,.7],[-.62,1.5,.66],[1.5,2.1,.7],[1.8,1.5,.7],[-1.6,1.86,.7],[-2.3,2.95,.72],[2.3,3.05,.72]]), rx = pick(1.72, .98), rz = pick(1.2, 1.05);
+  const cards = WORKS.map(([id, n, k], i) => { const c = card(pictures[id], n, k); stage.add(c); return c; });
+  // his outline breaks into specks of light when the cards leave
+  const N = 900, home = new Float32Array(N*3), go = new Float32Array(N*3); for (let i = 0; i < N; i++) { const a = Math.random()*TAU, y = Math.random(), w = y > .5 ? .72 : .4, up = (Math.random()-.35)*1.5, v = .5+Math.random()**2*3.2; home.set([Math.sin(a)*w, .3+y*2.6, Math.cos(a)*w*.8], i*3); go.set([Math.sin(a)*v, up, Math.cos(a)*v], i*3); }
+  dust = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({color:'#FFFFFF', map:canvas(32, 32, x => { x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 16, 14, 0, TAU); x.fill(); }), alphaTest:.3, size:.042, transparent:true, depthWrite:false})); dust.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(N*3), 3)); dust.frustumCulled = false; stage.add(dust);
+  step = t => {
+    const u = t+INTRO, az = S.az(u);
+    cards.forEach((c, i) => { const k = clamp((u-BURST-i*.045)/1.75), e = 1-(1-k)**4, over = 1+Math.sin(k*Math.PI)*.32*(1-k), a = at[i][0]+wave(t, 1, i*.2)*.13-(1-e)*2.7, y = mix(1.5, at[i][1], e)+wave(t, 1, i*1.7)*.045; c.visible = k > 0; c.scale.setScalar(Math.max(.001, at[i][2]*Math.min(1, e*1.12))); c.position.set(Math.sin(a)*rx*e*over, y, Math.cos(a)*rz*e*over); c.rotation.set(wave(t, 1, i)*.03, az+Math.sin(at[i][0]+wave(t, 1, i*.2)*.13)*.72, Math.sin(i*2.1)*.1+.05+(1-e)*(i%2 ? 1.1 : -1.1)); });
+    const q = u-BURST+.03; dust.visible = q > 0 && q < 1.5; if (dust.visible) { const p = dust.geometry.attributes.position, m = (1-Math.exp(-q*2.6))/2.6*2.2; for (let i = 0; i < N*3; i++) p.array[i] = home[i]+go[i]*m-(i%3 === 1 ? q*q*.25 : 0); p.needsUpdate = true; dust.material.opacity = (1-q/1.5)**1.5; }
+    const f = S.flash(u); key.position.set(-5, 4, 4.2); key.intensity = 3+f*3; rim.position.set(5, 3.4, -4); rim.intensity = 2.2+f*4; hemi.intensity = .22+f*.5; bloom.strength = .14+f*.5;
+  };
+  back.material.map = backdrop('#313131', '#4C4C4D', [.62, .3, .55]);
 };
 
 // ---------- frames ----------
 const comp = new EffectComposer(R, new T.WebGLRenderTarget(4, 4, {type:T.HalfFloatType, samples:0})), bloom = new UnrealBloomPass(new T.Vector2(4, 4), .14, .5, .82), smaa = new SMAAPass(4, 4);
 comp.addPass(new RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(smaa);
-let now = 0;
+let now = 0, rest = 0; const spot = new T.Vector3(), headY = () => boy.vrm.humanoid.getRawBoneNode('head').getWorldPosition(spot).y;
 const frame = (dt, draw = true) => {
-  now += dt; step(now); boy.g.position.set(him.x, him.y, him.z); boy.g.rotation.y = him.face+wave(now)*.025; boy.g.scale.setScalar(HIGH/boy.h); boy.update(dt, {px:him.px+wave(now, 1, 1)*.06, py:him.py}); if (!draw) return;
-  const far = 9, h = 2*far*Math.tan(cam.fov*Math.PI/360)*1.1; back.position.set(cam.position.x, cam.position.y, cam.position.z-far-cam.position.z*.6); { const d = cam.position.z-back.position.z, q = 2*d*Math.tan(cam.fov*Math.PI/360); back.scale.set(Math.max(q*cam.aspect, q), Math.max(q*cam.aspect, q), 1); }
+  const was = now+INTRO; now += dt; const u = now+INTRO; for (const [at, name] of EVENTS) if (was < at && u >= at) boy.gesture(name);
+  step(now); boy.g.position.set(0, S.hop(u), 0); boy.g.rotation.y = S.face(u)+wave(now)*.025; boy.g.scale.setScalar(HIGH/boy.h); boy.update(dt, {px:S.px(u)+wave(now, 1, 1)*.06, py:S.nod(u), lids:S.lids(u), sit:S.knee(u)}); if (!draw) return;
+  const d = S.dist(u), a = S.az(u), e = S.el(u), x = S.x(u), y = S.y(u)+(headY()-rest)*S.follow(u); cam.fov = S.fov(u); cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(S.roll(u));
+  { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); back.quaternion.copy(cam.quaternion); back.position.set(0, 0, -far).applyQuaternion(cam.quaternion).add(cam.position); back.scale.set(q, q, 1); }
   comp.render();
 };
 window.studio = {
-  LOOP,
+  LOOP, INTRO,
   async load(w, h, ratio) {
-    W = w; H = h; port = w < h; R.setPixelRatio(ratio); R.setSize(w, h, false); comp.setPixelRatio(ratio); comp.setSize(w, h); cam.aspect = w/h; cam.updateProjectionMatrix(); sc.environmentIntensity = .55;
+    port = w < h; R.setPixelRatio(ratio); R.setSize(w, h, false); comp.setPixelRatio(ratio); comp.setSize(w, h); cam.aspect = w/h; cam.updateProjectionMatrix(); sc.environmentIntensity = .55;
     await Promise.all(WORKS.map(q => load(q[0]))); await Promise.all(['400','500'].map(q => document.fonts.load(q+' 40px "Host Grotesk"').catch(() => {})));
     boy = await loadBuddy('models/krisna.glb', true); sc.add(boy.g); shadeAvatar();
   },
-  // sets the picture up and lets the breathing settle
-  open(n = 'portrait') { stage.clear(); seed = 7; now = 0; SET[n](); for (let i = 0; i < 36; i++) frame(1/24, false); now = 0; },
-  next(dt = 1/24) { frame(dt/2, false); frame(dt/2, true); }, shot:q => R.domElement.toDataURL('image/jpeg', q || .94), him, cam, sc
+  // back to the first frame of the entrance, after the breathing and the hair have settled
+  open() { stage.clear(); seed = 7; setup(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = headY(); },
+  // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
+  next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };

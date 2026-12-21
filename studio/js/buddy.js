@@ -21,6 +21,8 @@ export const GESTURES = {
   welcome: {dur:2.8, fn(P, p, w) { both(P, {down:.75, fwd:.4, tw:-.9, el:.35, hx:-.25, curl:.4}, w); P['chest.x'] -= .05*w; P['head.x'] -= .05*w; }},
   bow: {dur:2.4, fn(P, p, w) { const k = Math.sin(Math.min(1, p*1.6)*Math.PI); P['spine.x'] += .35*k*w; P['chest.x'] += .1*k*w; P['head.x'] += .15*k*w; both(P, {down:1.25, fwd:.35, tw:.7, el:.7, curl:.9}, w); }},
   shock: {dur:1.8, fn(P, p, w) { both(P, {down:1.15, fwd:.65, tw:.3, el:1.8, hx:-.4, curl:.3, sh:.12}, w); P['spine.x'] -= .08*w; P['head.x'] -= .08*w; }},
+  open: {dur:2.4, fn(P, p, w) { both(P, {down:.18, fwd:-.12, tw:-.5, el:.22, hx:-.2, curl:.15, sh:.05}, w); P['chest.x'] -= .14*w; P['head.x'] -= .1*w; }},
+  curl: {dur:1.6, fn(P, p, w) { both(P, {down:1.05, fwd:.95, tw:.35, el:2.05, hx:.2, curl:1.8, sh:.04}, w); P['spine.x'] += .16*w; P['chest.x'] += .1*w; P['head.x'] -= .08*w; }},
   point: {dur:3.2, fn(P, p, w, t) { arm(P, 'L', {down:.12, fwd:.35, tw:-.2, el:.12, hx:0, hz:0, curl:.35}, w); P['head.y'] += .32*w; P['spine.y'] += .1*w; P['L.hz'] += Math.sin(t*5)*.06*w; }},
 };
 const EXPR = {happy:.7, sad:.75, surprised:.7, relaxed:.75, angry:.7};
@@ -52,8 +54,8 @@ export class Buddy {
   feel(mood, sec = 5) { this.mood = mood; this.moodUntil = this.t+sec; }
   say(text, sec) { this.text = text; this.sayStart = this.t; this.sayEnd = this.t+(sec ?? Math.min(9, .6+text.length*.058)); }
   hush() { this.sayEnd = 0; }
-  // in: px, py = pointer -1..1; run = -1..1 travel speed; sleep, sit = 0..1
-  update(dt, {px = 0, py = 0, run = 0, still = false, sleep = 0, sit = 0} = {}) {
+  // in: px, py = pointer -1..1; run = -1..1 travel speed; sleep, sit = 0..1; lids = 1 closes the eyes
+  update(dt, {px = 0, py = 0, run = 0, still = false, sleep = 0, sit = 0, lids = 0} = {}) {
     this.t += dt; const t = this.t, P = {}, boy = this.boy, talking = t < this.sayEnd; for (const k of KEYS) P[k] = 0;
     for (const s of ['L','R']) Object.assign(P, {[s+'.down']:1.22, [s+'.fwd']:.14, [s+'.el']:.3, [s+'.hx']:.05, [s+'.hz']:.12, [s+'.curl']:1, [s+'.sh']:-.04});
     // idle
@@ -80,7 +82,7 @@ export class Buddy {
     // face
     const em = this.vrm.expressionManager, E = this.ex, set = (k, v, q) => { E[k] = still ? v : (E[k] || 0)+(v-(E[k] || 0))*Math.min(1, dt*q); em.setValue(k, E[k]); }; if (em) {
       const mood = sleep > .5 ? 'none' : t < this.moodUntil ? this.mood : 'relaxed', tg = {happy:0, sad:0, surprised:0, angry:0, relaxed:0}; tg[mood] = t < this.moodUntil ? EXPR[mood] || 0 : .25; if (talking && tg.happy) { tg.relaxed = tg.happy*.55; tg.happy *= .4; } for (const k in tg) set(k, tg[k], 6);
-      this.nextBlink -= dt; if (this.nextBlink <= 0) { this.blink = 1; this.nextBlink = 2+Math.random()*3.5; } this.blink = Math.max(0, this.blink-dt*7); em.setValue('blink', sleep > .5 ? 1 : E.happy > .5 || E.relaxed > .5 ? 0 : Math.sin(this.blink*Math.PI));
+      this.nextBlink -= dt; if (this.nextBlink <= 0) { this.blink = 1; this.nextBlink = 2+Math.random()*3.5; } this.blink = Math.max(0, this.blink-dt*7); em.setValue('blink', sleep > .5 ? 1 : E.happy > .5 || E.relaxed > .5 ? 0 : Math.max(lids, Math.sin(this.blink*Math.PI)));
       const m = {aa:0, ih:0, ou:0, ee:0, oh:0}; if (talking) { const i = Math.floor((t-this.sayStart)/.058), ch = (this.text.slice(i, i+3).match(/[aiueo]/i) || [''])[0].toLowerCase(), v = {a:'aa', i:'ih', u:'ou', e:'ee', o:'oh'}[ch]; if (v) m[v] = .62+.2*Math.sin(t*23); } for (const k in m) set(k, m[k], 18); }
     this.vrm.update(still ? .016 : dt);
   }

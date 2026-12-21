@@ -1,8 +1,8 @@
 # krisnamughni.com
 
-Personal site of Krisna Mughni, built step by step. It currently has two parts: the loading screen and the landing page. The site is in English and has one theme, dark.
+Personal site of Krisna Mughni, built step by step. It currently has three parts: the loading screen, the entrance and the landing page. The site is in English and has one theme, dark.
 
-It is a static site: no build step, no framework and no 3D engine in the browser. The moving portrait is a short looping video rendered in advance.
+It is a static site: no build step, no framework and no 3D engine in the browser. The entrance and the portrait are short videos rendered in advance; the dot matrix is drawn live over them by a small WebGL shader.
 
 ## Run it
 
@@ -21,19 +21,30 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 | Path | What it is |
 | --- | --- |
 | `index.html` | Header, landing text and loading screen |
-| `site.js` | Loading screen, portrait video and pointer trail |
+| `site.js` | Dot matrix, the order of loading screen, entrance and loop, and the pointer trail |
 | `style.css` | All styles |
-| `media/` | The portrait for wide and tall screens (`.mp4`), each with its first frame (`.webp`) |
+| `media/` | For wide and tall screens: the entrance (`-intro.mp4`), the loop (`.mp4`), and a still of each (`.webp`) |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
 | `vercel.json`, `.vercelignore` | Cache time for the videos, and what stays off the public site |
-| `studio/` | Source of the portrait: a three.js scene, the pictures on its cards, and the script that renders it. Not deployed |
+| `studio/` | Source of both videos: a three.js scene, the pictures on its cards, and the script that renders it. Not deployed |
 
 ## Common edits
 
 - **Text and links:** `index.html`. The tagline appears twice, on the landing page and on the loading screen.
 - **Moving row of tools:** `STACK` in `site.js`.
 
-## Re-render the portrait
+## The entrance
+
+1. **Loading:** the first frame of the entrance (7 KB) appears as a dot matrix, one dot at a time, while the videos load.
+2. **Matrix to model:** the video starts under the dots. He opens his eyes, and the dots grow, take their colour and let the picture through from the middle outwards.
+3. **Camera:** a push-in to his glasses, then a burst. He opens his arms, the project cards fly out, and the camera circles him once.
+4. **Landing:** everything stops exactly on the first frame of the loop, and the words come in.
+
+A click, a tap or a key skips to the end. Visitors who ask for reduced motion or less data get a still picture at once.
+
+The moments live in two places that must agree: `FROM`, `TO`, `WORDS` and `SETTLED` in `site.js`, and the tracks in `shots()` in `studio/js/scene.js`. Each track is a list of `[second, value]` points for the camera or the body.
+
+## Re-render the videos
 
 Needed only when a card picture or the scene itself changes.
 
