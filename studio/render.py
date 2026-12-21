@@ -1,6 +1,6 @@
-"""Render the four moving pictures and save them as small looping videos in ../media.
+"""Render the moving portrait and save it as small looping videos in ../media.
 
-Run from the repository root:  python3 studio/render.py [variant ...] [--only=awal,ai]
+Run from the repository root:  python3 studio/render.py [variant ...]
 Needs: pip install playwright opencv-python-headless && playwright install chromium, plus ffmpeg.
 """
 import base64, functools, http.server, os, subprocess, sys, threading
@@ -39,18 +39,16 @@ def encode(frames, size, out, dark):
 
 
 def main(prepare=lambda page: None):
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    only = next((a.split('=')[1].split(',') for a in sys.argv if a.startswith('--only=')), None)
     port = serve()
     with sync_playwright() as p:
-        for v in args or VARIANTS:
+        for v in sys.argv[1:] or VARIANTS:
             w, h, dark = VARIANTS[v]
             browser = p.chromium.launch(args=FLAGS)
             page = browser.new_page(viewport={'width': w, 'height': h}); page.set_default_timeout(0); prepare(page)
             page.goto(f'http://127.0.0.1:{port}/studio/index.html'); page.wait_for_function('!!window.studio')
             page.evaluate(f'studio.load({w}, {h}, 1, {str(dark).lower()})')
             os.makedirs(f'{ROOT}/media/{v}', exist_ok=True)
-            for name in only or page.evaluate('studio.names'):
+            for name in page.evaluate('studio.names'):
                 page.evaluate('n => studio.open(n)', name); frames = []
                 for _ in range(int(page.evaluate('studio.LOOP')*FPS)+FADE):
                     data = base64.b64decode(page.evaluate('(studio.next(), studio.shot())').split(',')[1])

@@ -1,8 +1,8 @@
 # krisnamughni.com
 
-Personal portfolio of Krisna Mughni. The page opens with a portrait surrounded by the projects, shows three groups of work (one per swipe), then goes on to the about section, the full project list, skills and pinned repositories.
+Personal site of Krisna Mughni, built step by step. It currently has two parts: the loading screen and the landing page.
 
-It is a static site: no build step, no framework and no 3D engine in the browser. The moving pictures at the top are short looping videos rendered in advance.
+It is a static site: no build step, no framework and no 3D engine in the browser. The moving portrait is a short looping video rendered in advance.
 
 ## Run it
 
@@ -10,7 +10,7 @@ It is a static site: no build step, no framework and no 3D engine in the browser
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. Opening `index.html` straight from disk does not work, because the page fetches its videos.
+Then open http://localhost:8000. Opening `index.html` straight from disk does not work, because the page fetches its video.
 
 ## Deploy
 
@@ -20,35 +20,34 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | All fixed text: opening, three steps, about, skills, pinned repositories, contact |
-| `site.js` | Project list, looping videos, dotted transitions, theme and scrolling (about 18 KB) |
-| `style.css` | All styles: the opening (dark and light) and the white pages after it |
-| `karya/` | Real screenshots of the projects; `karya/kecil/` holds the square thumbnails |
-| `media/<variant>/` | Loops (`.mp4`) and their first frames (`.webp`), for wide and tall screens, dark and light |
-| `media/penutup-*.webp` | Closing picture |
+| `index.html` | Header, landing text and loading screen |
+| `site.js` | Loading screen, portrait video, theme and pointer trail |
+| `style.css` | All styles, dark and light |
+| `media/<variant>/` | The portrait (`awal.mp4`) and its first frame (`awal.webp`), for wide and tall screens, dark and light |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
-| `vercel.json`, `.vercelignore` | Cache time for pictures and videos, and what stays off the public site |
-| `studio/` | Source of the loops: a three.js scene and the script that renders it. Not deployed |
+| `vercel.json`, `.vercelignore` | Cache time for the videos, and what stays off the public site |
+| `studio/` | Source of the portrait: a three.js scene, the pictures on its cards, and the script that renders it. Not deployed |
 
 ## Common edits
 
-- **Add or change a project:** edit the `WORKS` table in `site.js` and put a 1280 px wide screenshot in `karya/`. The figure in the `.sums` section of `index.html` is typed by hand.
-- **Change the about text, skills or repositories:** edit `index.html`. The content follows the GitHub profile README.
-- **Move a glass card in the opening:** the `PINS` table in `site.js`, in percent of the picture's width and height.
-- **Theme:** the page opens dark. The toggle in the header (or in the menu, on phones) switches to light and is remembered in `localStorage`.
+- **Text and links:** `index.html`. The tagline appears twice, on the landing page and on the loading screen.
+- **Moving row of tools:** `STACK` in `site.js`.
+- **Theme:** the page opens dark. The toggle in the header switches to light and is remembered in `localStorage`.
 
-## Re-render the loops
+## Re-render the portrait
 
-Needed only when a screenshot or the scene itself changes.
+Needed only when a card picture or the scene itself changes.
 
 ```sh
 pip install playwright opencv-python-headless && playwright install chromium   # plus ffmpeg
-python3 studio/render.py                        # every version
-python3 studio/render.py wide-dark --only=ai    # one loop in one version
+python3 studio/render.py              # every version
+python3 studio/render.py wide-dark    # one version
 ```
 
-The scene is in `studio/js/scene.js`: `WORKS` lists the floating cards, and `SET` holds the four pictures `awal`, `ai`, `game` and `alat`.
+`WORKS` in `studio/js/scene.js` lists the floating cards; their pictures are in `studio/karya/`.
+
+Earlier versions with the project, about and contact sections are in the Git history (`9907d5e`).
 
 ## Credits
 
-The avatars come from [Kokoro.AI](https://github.com/krisnamughni24/kokoro.ai). Typeface: Host Grotesk. The page structure is inspired by launch.joinautopilot.com; all pictures and text are original.
+The avatar comes from [Kokoro.AI](https://github.com/krisnamughni24/kokoro.ai). Typeface: Host Grotesk. The layout is inspired by launch.joinautopilot.com; all pictures and text are original.

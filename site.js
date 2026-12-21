@@ -1,51 +1,24 @@
-// krisnamughni.com: four short looping videos at the top, one per screen of scroll, then the portfolio.
+// krisnamughni.com: loading screen and landing page. The portrait is a short looping video; no 3D runs in the browser.
 (() => {
-  const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], root = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms));
+  const $ = q => document.querySelector(q), root = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
+  const stage = $('#stage'), live = $('#clip'), rest = $('#rest');
 
-  // ---------- content that repeats ----------
-  const STEPS = [['awal','Beranda'],['ai','Kokoro.AI'],['game','Game'],['alat','Alat belajar']], N = STEPS.length;
+  // the moving row of tools above the tagline
   const STACK = ['Node.js','React','Kafka','PostgreSQL','Docker','AWS','Redis','MongoDB','Angular','Jenkins'];
-  const gh = 'https://github.com/krisnamughni24/';
-  // [picture, name, text, kind, form, link, link text]
-  const WORKS = [
-    ['kokoro-ai','Kokoro.AI','Teman AI dengan wajah, suara, dan bahasa tubuh. Avatarnya bisa mengobrol, menemani belajar, dan memandu latihan napas.','Teman AI','Aplikasi web',gh+'kokoro.ai','Lihat kodenya'],
-    ['mba-lab','MBA Lab','Simulasi bisnis singkat. Ubah angkanya, ambil keputusan, lalu lihat akibatnya.','Alat belajar','Aplikasi web','https://mba-lab.online','Buka MBA Lab'],
-    ['nusantara-opera','Nusantara Opera','Paduan suara satwa Indonesia. Pilih penyanyi, lagu, dan panggungnya, lalu arahkan mereka bernyanyi bersama.','Mainan musik','Game peramban',gh+'Nusantara-Opera','Lihat kodenya'],
-    ['mba-draw','MBA Draw','Editor diagram untuk bagan alur, SWOT, fishbone, dan Business Model Canvas, lengkap dengan templat siap pakai.','Alat kerja','Aplikasi web','https://mba-draw.online','Buka MBA Draw'],
-    ['stronghold','Stronghold: Nusantara','Bangun benteng di zaman Majapahit, hidupi rakyatnya, dan bertahan dari serbuan.','Game strategi','Game peramban',gh+'Stronghold-Nusantara','Lihat kodenya'],
-    ['nusantara-music','Nusantara Music','Gamelan yang dimainkan seperti piano. Ikuti lagunya, atau masukkan berkas MIDI Anda sendiri.','Game musik','Game peramban',gh+'Tabuh','Lihat kodenya'],
-    ['natuna','Kampung Nusantara: Natuna','Cerita tentang kehidupan, laut, dan kekayaan Natuna, dari studio Kancil Putih.','Game cerita','Sedang dibuat'],
-    ['laga-klenik','Laga Klenik','Adu pasukan di balik kelir. Prajuritnya hantu-hantu kampung, semuanya berwujud wayang.','Game adu pasukan','Game peramban'],
-    ['perkembangan-ai','Perkembangan AI','Sejarah kecerdasan buatan dalam sepuluh jilid, untuk pembaca umum sampai yang paling teknis.','Seri buku','Sedang ditulis'],
-  ];
-  const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
-  const stops = $('#stops'), stage = $('#stage'), rest = $('#rest'), texts = STEPS.map(([id]) => $(`article[data-step="${id}"]`)), top = i => stops.children[i].offsetTop+stops.offsetTop;
-  const ticks = [...STEPS, ['tentang','Tentang saya']].map(([id, name]) => { const a = el('a', {href:'#'+id}); a.setAttribute('aria-label', name); $('#ticks').append(a); return a; });
-  for (const h of $$('#stage article:not(.hero) h2')) { const words = h.textContent.split(' '); h.setAttribute('aria-label', h.textContent); h.textContent = ''; words.forEach((w, i) => { const u = el('u', {textContent:w}); u.style.setProperty('--i', i); h.append(el('b', {ariaHidden:'true'}, u), ' '); }); }
-  for (let k = 0; k < 2; k++) for (const w of STACK) $('.stack span').append(el('i', {textContent:w}));
-  for (const [id, name, text, kind, form, href, label] of WORKS) {
-    const src = `karya/${id}.webp`, box = el('div', {}, el('h3', {textContent:name}), el('p', {textContent:text}), el('dl', {}, ...[['Jenis',kind],['Bentuk',form]].map(([a, b]) => el('div', {}, el('dt', {textContent:a}), el('dd', {textContent:b})))));
-    if (href) box.append(el('a', {className:'pill', href, target:'_blank', rel:'noopener', textContent:label}));
-    $('#cards').append(el('article', {}, el('figure', {}, el('img', {src, alt:'', loading:'lazy', decoding:'async'}), el('img', {src, alt:'Tampilan '+name, loading:'lazy', decoding:'async'})), box));
-  }
+  for (let k = 0; k < 2; k++) for (const w of STACK) { const i = document.createElement('i'); i.textContent = w; $('.stack span').append(i); }
 
   // ---------- theme: dark first; the toggle switches to light and is remembered ----------
   let saved; try { saved = localStorage.getItem('km-mode'); } catch {}
   let night = saved !== 'light';
-  const paint = () => { root.classList.toggle('day', !night); $('#mode').setAttribute('aria-label', night ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'); $('#mode2').textContent = night ? 'Mode terang' : 'Mode gelap'; $('meta[name=theme-color]').content = night ? '#111111' : '#E4E4E8'; };
-  const flip = () => { night = !night; try { localStorage.setItem('km-mode', night ? 'dark' : 'light'); } catch {} paint(); refresh(); };
+  const paint = () => { root.classList.toggle('day', !night); $('#mode').setAttribute('aria-label', night ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'); $('meta[name=theme-color]').content = night ? '#111111' : '#E4E4E8'; };
 
-  // ---------- files: one set per theme and screen shape, fetched one step ahead ----------
-  const kind = () => `${innerWidth/innerHeight < .9 ? 'tall' : 'wide'}-${night ? 'dark' : 'light'}`, file = (i, ext) => `media/${kind()}/${STEPS[i][0]}.${ext}`, cache = new Map();
-  const load = i => { const k = file(i, 'mp4'); if (!cache.has(k)) cache.set(k, fetch(k).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
-
-  // ---------- glass cards: pinned to points of the picture, in percent of its width and height ----------
-  const PINS = {wide:{ai:[[50,24],[88,72]], game:[[39,21],[85,20],[82,70]], alat:[[62,14],[70,86]]}, tall:{ai:[[24,20],[72,69]], game:[[29,51],[73,55],[34,66]], alat:[[70,11],[66,70]]}};
+  // ---------- files: one video and its first frame per theme and screen shape ----------
+  const kind = () => `${innerWidth/innerHeight < .9 ? 'tall' : 'wide'}-${night ? 'dark' : 'light'}`, file = ext => `media/${kind()}/awal.${ext}`, cache = new Map();
+  const load = k => { if (!cache.has(k)) cache.set(k, fetch(k).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
   const slide = () => kind().startsWith('wide') ? .62 : .5; // which part of the picture stays in view when the window is narrower than it (also object-position in style.css)
-  const glass = $$('.glass'), pin = () => { const shape = kind().slice(0, 4), r = shape === 'wide' ? 16/9 : 9/16, W = innerWidth, H = stage.offsetHeight, w = Math.max(W, H*r), h = w/r, seen = {}; for (const g of glass) { const f = g.dataset.for, at = PINS[shape][f][seen[f] = (seen[f] ?? -1)+1], hw = g.offsetWidth/2+16, x = Math.min(W-hw, Math.max(hw, (W-w)*slide()+w*at[0]/100)), y = Math.min(H*.86, Math.max(shape === 'wide' ? 104 : 116, (H-h)/2+h*at[1]/100)); g.style.setProperty('--gx', x+'px'); g.style.setProperty('--gy', y+'px'); } };
 
-  // ---------- dot screen: a tiny shader on one quad, used only for cuts, the opening and the pointer trail ----------
+  // ---------- dot screen: a tiny shader on one quad, used only for the loading screen, the theme change and the pointer trail ----------
   const fx = (() => {
     const c = $('#dots'), gl = !calm && c.getContext('webgl', {alpha:true, antialias:false}); if (!gl) return null;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
@@ -67,49 +40,25 @@
     const small = document.createElement('canvas'), sx = small.getContext('2d', {willReadFrequently:true}); let heat = null, gw = 0, gh = 0, hot = false;
     const trail = () => { if (busy || !hot) { hot = false; return; } const src = calm ? rest : live, sw = src.videoWidth || src.naturalWidth, s2 = src.videoHeight || src.naturalHeight; if (!sw) { hot = false; return; } const k = Math.max(gw/sw, gh/s2); sx.drawImage(src, (gw-sw*k)*slide(), (gh-s2*k)/2, sw*k, s2*k); const d = sx.getImageData(0, 0, gw, gh); let max = 0; for (let i = 0; i < heat.length; i++) { heat[i] *= .93; max = Math.max(max, heat[i]); d.data[i*4+3] = heat[i] > .3 ? 255 : 0; } clear(); if (max > .3) { gl.bindTexture(gl.TEXTURE_2D, tex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d); draw(2, 0); requestAnimationFrame(trail); } else hot = false; };
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) stage.addEventListener('pointermove', e => { const s = cell*.75/q, w = Math.ceil(innerWidth/s), h = Math.ceil(stage.offsetHeight/s); if (w !== gw || h !== gh) { gw = small.width = w; gh = small.height = h; heat = new Float32Array(w*h); } const x = e.clientX/innerWidth*gw, y = (e.clientY-stage.getBoundingClientRect().top)/stage.offsetHeight*gh; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = Math.floor(x+i), b = Math.floor(y+j), r = Math.hypot(i, j); if (a >= 0 && b >= 0 && a < gw && b < gh && Math.random() > r*.26) heat[b*gw+a] = Math.min(1, heat[b*gw+a]+.5); } if (!hot && !busy) { hot = true; requestAnimationFrame(trail); } }, {passive:true});
-    return {size, snap, clear, wipe:ms => run(ms, k => { clear(); draw(0, k); }).then(() => { if (!busy) clear(); }), appear:(ms, bg) => { gl.uniform3f(u.uB, ...bg); return run(ms, k => { clear(); draw(1, 0, k*.62); }); }, open:ms => run(ms, k => { clear(); draw(1, k, .62+k*.5); }).then(() => { if (!busy) clear(); })};
+    return {size, snap, clear, hold:() => { ++busy; gl.bindTexture(gl.TEXTURE_2D, tex[0]); clear(); draw(0, 0); }, wipe:ms => run(ms, k => { clear(); draw(0, k); }).then(() => { if (!busy) clear(); }), appear:(ms, bg) => { gl.uniform3f(u.uB, ...bg); return run(ms, k => { clear(); draw(1, 0, k*.62); }); }, open:ms => run(ms, k => { clear(); draw(1, k, .62+k*.5); }).then(() => { if (!busy) clear(); })};
   })();
 
-  // ---------- the player: two video elements, so the next loop is ready before it is needed ----------
-  let live = $('#va'), spare = $('#vb'), cur = -1, token = 0, first = true, gate, here = true;
-  const once = (t, ...ev) => new Promise(r => ev.forEach(e => t.addEventListener(e, r, {once:true}))), start = v => v.play().catch(() => {});
-  const prime = async (v, i) => { const src = await load(i); if (v.src !== src) { v.src = src; v.load(); } if (v.readyState < 2) await Promise.race([once(v, 'loadeddata', 'error'), wait(6000)]); };
-  const swap = () => { spare.classList.add('on'); live.classList.remove('on'); live.pause(); [live, spare] = [spare, live]; };
-  const shown = v => Promise.race([new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(r) : v.addEventListener('playing', r, {once:true})), wait(500)]);
-  async function show(i) {
-    const my = ++token; cur = i; label(i);
-    if (calm) { root.classList.add('open'); rest.src = file(i, 'webp'); rest.classList.add('on'); return; }
-    const slow = setTimeout(() => { if (my === token) $('#load').classList.add('on'); }, 500);
-    try { await prime(spare, i); } catch { clearTimeout(slow); if (my === token) { $('#load').textContent = 'Gambar ini gagal dimuat. Geser lagi untuk mencoba.'; $('#load').classList.add('on'); root.classList.add('open'); } return; }
-    clearTimeout(slow); if (my !== token) return; $('#load').classList.remove('on'); $('#load').textContent = 'Memuat';
-    const cut = !first && fx?.snap(live); swap(); if (here) start(live);
-    if (first) { await Promise.all([gate, shown(live)]); fx?.open(1000); root.classList.add('open'); first = false; } else if (cut) fx.wipe(800);
-    if (my === token && i+1 < N) prime(spare, i+1).catch(() => {});
+  // ---------- showing the portrait ----------
+  let token = 0, ready = false, gate, shape = '';
+  const shown = v => Promise.race([new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(r) : v.addEventListener('playing', r, {once:true})), wait(600)]);
+  const still = () => { paint(); rest.src = file('webp'); rest.classList.add('on'); fx?.clear(); ready = true; root.classList.add('open'); };
+  async function show() {
+    const my = ++token; shape = kind(); if (calm) return still();
+    let src; try { src = await load(file('mp4')); } catch { if (my === token) still(); return; }
+    if (my !== token) return; const cut = ready && fx?.snap(rest.classList.contains('on') ? rest : live); if (cut) fx.hold();
+    paint(); live.poster = file('webp'); live.src = src; live.classList.add('on'); rest.classList.remove('on'); live.play().catch(() => {}); await shown(live); if (my !== token) return;
+    if (!ready) { await gate; ready = true; fx?.open(1000); root.classList.add('open'); } else if (cut) fx.wipe(800);
   }
-  const label = i => { root.classList.toggle('at0', i === 0); texts.forEach((t, q) => t.classList.toggle('on', q === i)); glass.forEach(g => g.classList.toggle('on', g.dataset.for === STEPS[i][0])); $$('#steps li').forEach((l, q) => l.classList.toggle('on', q === i-1)); mark(i); };
-  const mark = i => ticks.forEach((t, q) => q === i ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
+  $('#mode').onclick = () => { night = !night; try { localStorage.setItem('km-mode', night ? 'dark' : 'light'); } catch {} show(); };
+  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() !== shape) show(); }, 200); });
+  document.addEventListener('visibilitychange', () => { if (calm || !ready) return; if (document.hidden) live.pause(); else live.play().catch(() => {}); });
 
-  // ---------- scrolling: one swipe, one step ----------
-  let aim = -1, idle, last = 0; const at = () => Math.min(N-1, Math.max(0, Math.round(scrollY/stops.children[0].offsetHeight)));
-  const go = i => { aim = i; scrollTo({top:top(i), behavior:calm ? 'auto' : 'smooth'}); if (i !== cur) show(i); clearTimeout(idle); idle = setTimeout(() => aim = -1, 1400); };
-  const read = () => { const i = at(); if (aim >= 0) { if (i === aim) { clearTimeout(idle); idle = setTimeout(() => aim = -1, 160); } return; } if (i === cur) return; clearTimeout(idle); if (Math.abs(i-cur) === 1 && performance.now()-last > 450) { last = performance.now(); show(i); } else idle = setTimeout(() => { const j = at(); if (j !== cur) show(j); }, 140); };
-  addEventListener('scroll', read, {passive:true}); for (const e of ['wheel','touchmove']) addEventListener(e, () => { aim = -1; shut(); }, {passive:true});
-  const shut = () => { $('#list').hidden = true; $('#menu').setAttribute('aria-expanded', 'false'); };
-  document.addEventListener('click', e => { if (!e.target.closest('#menu')) shut(); const a = e.target.closest('a[href^="#"]'); if (!a) return; const i = STEPS.findIndex(s => '#'+s[0] === a.hash); if (i >= 0) { e.preventDefault(); go(i); } else { aim = 99; clearTimeout(idle); idle = setTimeout(() => { aim = -1; read(); }, 1800); } });
-  addEventListener('keydown', e => { if (e.key === 'Escape') shut(); if (e.target.closest?.('#cards') || !here) return; const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (d && cur+d >= 0 && cur+d < N) { e.preventDefault(); go(cur+d); } });
-  $('#menu').onclick = () => { const l = $('#list'); l.hidden = !l.hidden; $('#menu').setAttribute('aria-expanded', !l.hidden); }; $('#mode').onclick = flip; $('#list').append(el('button', {id:'mode2', onclick:flip}));
-
-  // ---------- start, resize, leave and return ----------
-  let shape = ''; const refresh = () => { fx?.size(); $('#end').src = `media/penutup-${night ? 'gelap' : 'terang'}${kind().startsWith('tall') ? '-tegak' : ''}.webp`; pin(); if (kind() !== shape) { shape = kind(); if (cur >= 0) show(cur); } };
-  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(refresh, 200); });
-  new IntersectionObserver(([e]) => { here = e.isIntersecting; if (calm || first) return; if (here) start(live); else live.pause(); }, {threshold:.12}).observe(stage);
-  document.addEventListener('visibilitychange', () => { if (calm || first) return; if (document.hidden) live.pause(); else if (here) start(live); });
-  // over white pages the header switches to its light version and the step marks go away
-  const head = $('#top'), foot = $('#kontak'), paper = () => { const b = head.getBoundingClientRect().bottom; $('header').classList.toggle('paper', b < 60 && foot.getBoundingClientRect().top > 60); $('#ticks').classList.toggle('gone', b < innerHeight*.75); }; addEventListener('scroll', paper, {passive:true});
-  // the figures count up once
-  $$('.sums b').forEach(b => { const o = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; o.disconnect(); const n = +b.dataset.n, t0 = performance.now(); if (!calm) (function go(t) { const k = Math.min(1, Math.max(0, t-t0)/1100); b.textContent = Math.round(n*(1-(1-k)**3)); if (k < 1) requestAnimationFrame(go); })(t0); }, {threshold:.6}); o.observe(b); });
-  { const p = $('.roll p'); p.innerHTML += p.innerHTML; }
-  paint(); refresh(); paper(); document.fonts?.ready.then(pin); $('#load').textContent = 'Memuat'; root.classList.add('at0');
-  // opening: the portrait first appears as dots while its loop loads
-  (async () => { const k = STEPS.findIndex(s => '#'+s[0] === location.hash), i = k >= 0 ? k : at(); if (fx) { const pic = new Image(); pic.src = file(i, 'webp'); await Promise.race([pic.decode().catch(() => {}), wait(5000)]); if (fx.snap(pic)) gate = fx.appear(800, night ? [.067,.067,.067] : [.89,.89,.91]); } show(i); })();
+  // ---------- loading screen: the portrait first appears as dots while its video loads ----------
+  paint(); fx?.size();
+  (async () => { if (fx) { const pic = new Image(); pic.src = file('webp'); await Promise.race([pic.decode().catch(() => {}), wait(5000)]); if (fx.snap(pic)) gate = fx.appear(800, night ? [.067,.067,.067] : [.89,.89,.91]); } show(); })();
 })();

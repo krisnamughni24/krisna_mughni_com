@@ -19,79 +19,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
-<noscript><style>#stage{height:auto!important;position:static!important;padding:110px 24px 40px}#stage article,.glass{position:static!important;visibility:visible!important;opacity:1!important;transform:none!important;max-width:none!important;margin-bottom:26px}#stage article *{opacity:1!important}.hero .lead,.hero .name{position:static!important;margin-bottom:24px;max-width:none!important}#stops,#steps,#ticks,#intro{display:none!important}</style></noscript>
+<noscript><style>#stage article{opacity:1!important}#plain{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#intro,#mode{display:none!important}</style></noscript>
 </head>
 <body>
-<header class="scene">
-  <a class="pill dot" href="#awal" aria-label="Krisna Mughni, kembali ke awal"><svg viewBox="-50 -48 100 84" aria-hidden="true"><path d="M0 30C-52 -4 -36 -46 -12 -38C-4 -35 0 -27 0 -22C0 -27 4 -35 12 -38C36 -46 52 -4 0 30Z"/></svg></a>
-  <button class="pill" id="menu" aria-expanded="false" aria-controls="list"><i class="bars" aria-hidden="true"></i>Menu</button>
+<header>
+  <a class="pill dot" href="./" aria-label="Krisna Mughni, beranda"><svg viewBox="-50 -48 100 84" aria-hidden="true"><path d="M0 30C-52 -4 -36 -46 -12 -38C-4 -35 0 -27 0 -22C0 -27 4 -35 12 -38C36 -46 52 -4 0 30Z"/></svg></a>
   <p class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>Bekerja dari mana saja</p>
   <button class="pill dot" id="mode" aria-label="Ganti ke mode terang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z"/></svg></button>
-  <a class="pill solid" href="#kontak">Hubungi saya</a>
+  <a class="pill solid" href="https://www.linkedin.com/in/krisna-mughni" target="_blank" rel="noopener">Hubungi saya</a>
 </header>
-<nav id="list" aria-label="Menu" hidden><a href="#karya">Karya</a><a href="#tentang">Tentang saya</a><a href="#keahlian">Keahlian</a><a href="#repo">Repositori</a><a href="#kontak">Kontak</a></nav>
 
-<main>
-<section id="top" class="scene" aria-label="Pembuka">
-  <div id="stage">
-    <video id="va" muted loop playsinline aria-hidden="true"></video><video id="vb" muted loop playsinline aria-hidden="true"></video>
-    <img id="rest" alt=""><canvas id="dots" aria-hidden="true"></canvas><div class="shade"></div>
-
-    <article class="hero" data-step="awal">
-      <div class="lead"><p class="stack" aria-hidden="true"><span></span></p><h2>Back end engineer.<br>Juga membuat game.</h2><p>Portofolio AI, game, musik,<br>dan alat belajar buatan saya.</p></div>
-      <div class="name"><h1>Krisna Mughni</h1><a class="go" href="#karya">Lihat karya<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-    </article>
-    <article data-step="ai"><h2>AI yang bisa diajak bicara.</h2><p>Kokoro.AI, teman AI dengan avatar 3D untuk<br>mengobrol, belajar, dan menulis jurnal.</p></article>
-    <div class="glass chip" data-for="ai"><img alt="" src="karya/kecil/irelin.webp"><small>Avatar 3D</small>Irelin</div><a class="glass link" data-for="ai" href="https://github.com/krisnamughni24/kokoro.ai" target="_blank" rel="noopener">Lihat kodenya<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <article data-step="game"><h2>Game bertema Nusantara.</h2><p>Paduan suara satwa, gamelan, benteng,<br>laut Natuna, dan hantu berwujud wayang.</p></article>
-    <div class="glass chip" data-for="game"><img alt="" src="karya/kecil/gong.webp"><small>Game musik</small>Nusantara Music</div><div class="glass chip" data-for="game"><img alt="" src="karya/kecil/benteng.webp"><small>Game strategi</small>Stronghold</div><div class="glass chip" data-for="game"><img alt="" src="karya/kecil/wayang.webp"><small>Game adu pasukan</small>Laga Klenik</div>
-    <article data-step="alat"><h2>Alat untuk belajar bisnis.</h2><p>MBA Lab dan MBA Draw bisa dibuka<br>gratis di peramban.</p></article>
-    <a class="glass link" data-for="alat" href="https://mba-draw.online" target="_blank" rel="noopener">Buka MBA Draw<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="glass link" data-for="alat" href="https://mba-lab.online" target="_blank" rel="noopener">Buka MBA Lab<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-
-    <ol id="steps" aria-hidden="true"><li><b>01</b><span>Karya 01</span></li><li><b>02</b><span>Karya 02</span></li><li><b>03</b><span>Karya 03</span></li></ol>
-    <p id="load" role="status"></p>
-    <div id="intro" aria-hidden="true"><p>Back end engineer.<br>Juga membuat game.</p><i><svg viewBox="-50 -48 100 84" aria-hidden="true"><path d="M0 30C-52 -4 -36 -46 -12 -38C-4 -35 0 -27 0 -22C0 -27 4 -35 12 -38C36 -46 52 -4 0 30Z"/></svg></i><b>Krisna Mughni</b></div>
-  </div>
-  <div id="stops"><i id="awal"></i><i id="ai"></i><i id="game"></i><i id="alat"></i></div>
-</section>
-<nav id="ticks" class="scene" aria-label="Bagian pembuka"></nav>
-
-<section id="tentang" class="split">
-  <div><h2>Back end engineer<br>yang suka masalah rumit.</h2></div>
-  <div><h2>Teknologi dan kreativitas<br>di meja yang sama.</h2><p>Saya merancang solusi yang inovatif dan efisien, dari kode sampai pengelolaan data. Di luar itu saya menekuni produksi audio dan musik, pengembangan game, pemodelan 3D, serta pemakaian AI di bidang-bidang tersebut.</p></div>
-  <figure><div class="phone"><img alt="Avatar 3D Krisna Mughni" loading="lazy" src="media/tall-dark/awal.webp"></div><figcaption><span>GitHub</span><b>krisnamughni24</b><i>50 repositori publik</i><a class="pill" href="https://github.com/krisnamughni24" target="_blank" rel="noopener">Buka profil<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 12h14M13 6l6 6-6 6"/></svg></a></figcaption></figure>
-</section>
-
-<section id="karya">
-  <p class="tag">Karya</p><h2>Semua karya<br>dalam satu tempat.</h2>
-  <div id="cards" tabindex="0" aria-label="Daftar karya, geser ke samping"></div>
-</section>
-
-<section class="sums" aria-label="Angka"><div><p>Repositori publik di GitHub</p><b data-n="50">50</b></div><div><p>Teknologi yang saya pakai</p><b data-n="28">28</b></div><div><p>Karya di halaman ini</p><b data-n="9">9</b></div></section>
-
-<section id="keahlian">
-  <p class="tag">Keahlian</p>
-  <div class="roll"><p><span>Back end,</span><img alt="" loading="lazy" src="karya/kecil/diagram.webp"><span>Front end,</span><img alt="" loading="lazy" src="karya/kecil/jamur.webp"><span>DevOps,</span><img alt="" loading="lazy" src="karya/kecil/benteng.webp"><span>Game,</span><img alt="" loading="lazy" src="karya/kecil/perahu.webp"><span>Musik,</span><img alt="" loading="lazy" src="karya/kecil/gong.webp"><span>Audio,</span><img alt="" loading="lazy" src="karya/kecil/satwa.webp"><span>Pemodelan 3D,</span><img alt="" loading="lazy" src="karya/kecil/irelin.webp"><span>AI,</span><img alt="" loading="lazy" src="karya/kecil/wayang.webp"></p></div>
-  <dl class="skills"><div><dt>Back end</dt><dd>Node.js, Express, Kafka, Redis, PostgreSQL, MySQL, MongoDB, Docker, Apache, Nginx</dd></div><div><dt>Front end</dt><dd>React, Angular, jQuery, Bootstrap, Tailwind CSS, Grunt, Prettier, npm, Yarn, Dreamweaver</dd></div><div><dt>DevOps</dt><dd>Git, Jenkins, Puppet, Prometheus, Travis CI, Splunk, AWS, Azure</dd></div></dl>
-</section>
-
-<section id="repo">
-  <h2>Repo yang <br>saya <br>sematkan.</h2>
-  <div><p class="count"><span>5 dari 50 repositori</span><a class="pill" href="https://github.com/krisnamughni24?tab=repositories" target="_blank" rel="noopener">Lihat semua<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
-    <details><summary><span>Audio-Synthesizer</span><small>Java</small></summary><p>Synthesizer di desktop, lengkap dengan papan tuts, filter, envelope, dan preset suara.<br><a href="https://github.com/krisnamughni24/Audio-Synthesizer" target="_blank" rel="noopener">Buka repositorinya</a></p></details>
-    <details><summary><span>Virtual-MIDI</span><small>TypeScript</small></summary><p>Piano virtual 3D di peramban, dibuat dengan React dan Three.js.<br><a href="https://github.com/krisnamughni24/Virtual-MIDI" target="_blank" rel="noopener">Buka repositorinya</a></p></details>
-    <details><summary><span>Smoke-Visualizer</span><small>C</small></summary><p>Visualisasi musik: simulasi asap yang bergerak mengikuti spektrum suara.<br><a href="https://github.com/krisnamughni24/Smoke-Visualizer" target="_blank" rel="noopener">Buka repositorinya</a></p></details>
-    <details><summary><span>Rubik</span><small>C#</small></summary><p>Penyelesai kubus Rubik dengan metode pemula, Fridrich, dan dua fase.<br><a href="https://github.com/krisnamughni24/Rubik" target="_blank" rel="noopener">Buka repositorinya</a></p></details>
-    <details><summary><span>Pallette</span><small>JavaScript</small></summary><p>Alat kecil untuk menyusun palet warna, dibuat dengan React.<br><a href="https://github.com/krisnamughni24/Pallette" target="_blank" rel="noopener">Buka repositorinya</a></p></details>
-  </div>
-</section>
+<main id="stage">
+  <video id="clip" muted loop playsinline aria-hidden="true"></video><img id="rest" alt=""><canvas id="dots" aria-hidden="true"></canvas><noscript><img id="plain" alt="" src="media/wide-dark/awal.webp"></noscript><div class="shade"></div>
+  <article>
+    <div class="lead"><p class="stack" aria-hidden="true"><span></span></p><h2>Back end engineer.<br>Juga membuat game.</h2><p>Portofolio AI, game, musik,<br>dan alat belajar buatan saya.</p></div>
+    <div class="name"><h1>Krisna Mughni</h1><a class="go" href="https://github.com/krisnamughni24?tab=repositories" target="_blank" rel="noopener">Lihat karya<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </article>
+  <div id="intro" aria-hidden="true"><p>Back end engineer.<br>Juga membuat game.</p><i><svg viewBox="-50 -48 100 84" aria-hidden="true"><path d="M0 30C-52 -4 -36 -46 -12 -38C-4 -35 0 -27 0 -22C0 -27 4 -35 12 -38C36 -46 52 -4 0 30Z"/></svg></i><b>Krisna Mughni</b></div>
 </main>
-
-<footer id="kontak" class="scene">
-  <img id="end" alt="" loading="lazy">
-  <div class="call"><h2>Punya ide?<br>Mari terhubung.</h2><a class="go" href="https://www.linkedin.com/in/krisna-mughni" target="_blank" rel="noopener">Kirim pesan<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-  <div class="cols"><div><b>Kontak</b><a href="https://www.linkedin.com/in/krisna-mughni" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.instagram.com/krisna_mughni" target="_blank" rel="noopener">Instagram</a><a href="https://twitter.com/krisnamughni24" target="_blank" rel="noopener">X</a><a href="https://github.com/krisnamughni24" target="_blank" rel="noopener">GitHub</a></div><div><b>Coba sekarang</b><a href="https://mba-lab.online" target="_blank" rel="noopener">MBA Lab</a><a href="https://mba-draw.online" target="_blank" rel="noopener">MBA Draw</a></div><div><b>Halaman ini</b><a href="#karya">Karya</a><a href="#tentang">Tentang saya</a><a href="#keahlian">Keahlian</a></div><p><svg viewBox="-50 -48 100 84" aria-hidden="true"><path d="M0 30C-52 -4 -36 -46 -12 -38C-4 -35 0 -27 0 -22C0 -27 4 -35 12 -38C36 -46 52 -4 0 30Z"/></svg>Krisna Mughni</p></div>
-</footer>
 <script src="site.js"></script>
 </body>
 </html>
