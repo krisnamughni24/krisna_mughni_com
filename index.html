@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Krisna Mughni</title>
+<meta name="description" content="Krisna Mughni, full-cycle developer. Game, gamelan digital, teman AI, dan alat belajar bisnis dalam satu dunia 3D.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://krisnamughni.com/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#8CCBF2">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://krisnamughni.com/">
+<meta property="og:title" content="Krisna Mughni">
+<meta property="og:description" content="Full-cycle developer. Game, gamelan digital, teman AI, dan alat belajar bisnis dalam satu dunia 3D.">
+<meta property="og:image" content="https://krisnamughni.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Unbounded:wght@500;700;900&display=swap">
+<style>
+:root{--bg:#8CCBF2;--ink:#14121A;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not(.day){--bg:#0B1240;--ink:#FFF8EC;color-scheme:dark}}
+:root.night{--ink:#FFF8EC;color-scheme:dark}:root.day{--ink:#14121A;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-snap-type:y proximity;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.5 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip;transition:color .5s}
+h1,h2,.lg{font-family:'Unbounded','Hanken Grotesk',sans-serif;font-weight:700;letter-spacing:-.045em;line-height:1.08;margin:0;text-wrap:balance}
+a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:12px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .5s}.ready #c{opacity:1}.flat #c{display:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="js/world.js">
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+
+<style>
+header{position:fixed;z-index:5;inset:0 0 auto;display:flex;align-items:center;gap:6px;padding:18px clamp(18px,4vw,56px);pointer-events:none}
+header>*{pointer-events:auto}header .lg{font-size:19px;margin-right:auto;text-decoration:none;padding:12px 0;letter-spacing:-.05em}
+header nav{display:flex;gap:4px;margin-right:10px}header nav a{text-decoration:none;padding:11px 15px;border-radius:24px;font-weight:700}header nav a:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.ib{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 11%,transparent)}.ib:hover{background:color-mix(in srgb,var(--ink) 20%,transparent)}.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.night .moon,.day .sun,.mute .wv{display:none}.off{display:none}.mute .off{display:block}
+#idx{position:fixed;z-index:4;right:clamp(10px,1.8vw,26px);top:50%;transform:translateY(-50%);display:grid;justify-items:end}
+#idx a{display:flex;align-items:center;gap:12px;height:26px;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}#idx i{width:12px;height:4px;border-radius:2px;background:currentColor;opacity:.38;transition:width .3s,opacity .3s}#idx span{opacity:0;transition:opacity .2s;pointer-events:none}
+#idx a:hover span,#idx a:focus-visible span{opacity:1}#idx a:hover i{opacity:1}#idx [aria-current] i{width:30px;opacity:1}
+@media(max-width:900px){#idx{display:none}}
+@media(max-width:560px){header{padding:12px 16px;gap:8px}header nav a:not(:first-child){display:none}header nav{margin:0}header .lg{font-size:16px}}
+</style>
+<header><a class="lg" href="#awal">Krisna Mughni</a><nav aria-label="Utama"><a href="#mba-lab">Karya</a><a href="#tentang">Tentang</a><a href="#kontak">Kontak</a></nav>
+<button class="ib" id="snd" aria-label="Matikan suara" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="wv" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<button class="ib" id="mode" aria-label="Ganti ke mode gelap"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z" fill="currentColor"/><g class="sun"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button></header>
+<nav id="idx" aria-label="Daftar perhentian"></nav>
+
+<style>
+main{position:relative;z-index:2;pointer-events:none}
+section{height:100vh;height:100svh;scroll-snap-align:center;display:flex;align-items:center;padding:84px clamp(18px,6vw,104px)}
+.tx{width:min(430px,36vw)}.tx a,.tx button{pointer-events:auto}
+h2{font-size:clamp(30px,3.5vw,56px)}.tx p{margin:20px 0 0;text-wrap:pretty}.tx .st{font-weight:700}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.bt{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:26px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;transition:transform .2s}.bt:hover{transform:translateY(-3px)}
+.bt.o{background:none;color:inherit;box-shadow:inset 0 0 0 2.5px currentColor}
+.hint{opacity:.78}
+.hero{align-items:flex-end;padding-bottom:clamp(24px,5vh,52px)}.hero .row{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;width:100%}.hero .row p{margin:0;max-width:430px;font-size:20px}.hero .act{margin:0;flex:none}
+.hero h1{position:absolute;inset:32vh 0 auto;text-align:center;font-weight:900;font-size:clamp(44px,11vw,170px);line-height:.95;transition:opacity .3s}.ready .hero h1{opacity:0}
+.end .tx{width:auto}.end{align-items:flex-end;padding-bottom:clamp(24px,5vh,52px)}.end .row{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;width:100%}.end h2{max-width:11em}.end .act{margin:0;justify-content:flex-end}
+.sk{list-style:none;padding:0;margin:22px 0 0;display:flex;flex-wrap:wrap;gap:8px}.sk li{padding:7px 15px;border-radius:18px;font-weight:700;font-size:16px;background:color-mix(in srgb,var(--ink) 11%,transparent)}
+@media(max-aspect-ratio:95/100){section{align-items:flex-end;padding:76px 20px 30px}.tx{width:100%;max-width:560px}h2{font-size:clamp(27px,7.6vw,46px)}.tx p{margin-top:12px;font-size:17px}.act{margin-top:18px}.hero .row,.end .row{flex-direction:column;align-items:flex-start;gap:18px}.end .act{justify-content:flex-start}.hero .row p{font-size:18px}}
+@media(max-height:560px) and (min-aspect-ratio:95/100){section{padding-top:62px}h2{font-size:26px}.tx p{margin-top:8px;font-size:15px}.act{margin-top:12px}.bt{min-height:44px}.sk,.hero .hint{display:none}.hero .row p{font-size:15px}.hero,.end{padding-bottom:18px}}
+</style>
+<main>
+<section class="hero" id="awal" data-n="Awal"><h1>Krisna<br>Mughni</h1><div class="row"><p>Full-cycle developer yang membuat game, gamelan digital, teman AI, dan alat belajar bisnis. <span class="hint">Ketuk hurufnya, tiap huruf punya nada.</span></p><div class="act"><a class="bt" href="#mba-lab">Lihat karya</a><a class="bt o" href="#kontak">Kirim pesan</a></div></div></section>
+<section id="mba-lab" data-n="MBA Lab"><div class="tx"><h2>MBA Lab</h2><p>Coba ambil keputusan bisnis tanpa takut rugi. Isinya simulasi singkat, dari keuangan dan pemasaran sampai operasi dan negosiasi.</p><p class="hint">Ketuk balok grafiknya.</p><div class="act"><a class="bt" href="https://mba-lab.online" target="_blank" rel="noopener">Buka MBA Lab</a></div></div></section>
+<section id="mba-draw" data-n="MBA Draw"><div class="tx"><h2>MBA Draw</h2><p>Papan diagram di peramban untuk SWOT, fishbone, Business Model Canvas, dan bagan alur, lengkap dengan templat siap pakai.</p><p class="hint">Ketuk bentuknya untuk memutarnya.</p><div class="act"><a class="bt" href="https://mba-draw.online" target="_blank" rel="noopener">Buka MBA Draw</a></div></div></section>
+<section id="kokoro-ai" data-n="Kokoro.AI"><div class="tx"><h2>Kokoro.AI</h2><p>Teman AI yang punya wujud. Avatarnya tiga dimensi dan bisa Anda ganti dengan model VRM sendiri.</p><p class="hint">Gerakkan penunjuk, matanya mengikuti. Ketuk untuk menyapa.</p><div class="act"><a class="bt" href="https://github.com/krisnamughni24/kokoro.ai" target="_blank" rel="noopener">Lihat kodenya</a></div></div></section>
+<section id="nusantara-opera" data-n="Nusantara Opera"><div class="tx"><h2>Nusantara Opera</h2><p>Paduan suara satwa Indonesia. Pilih penyanyi, lagu, dan panggungnya, lalu arahkan mereka bernyanyi bersama.</p><p class="hint">Ketuk satwanya, mereka langsung bernyanyi.</p><div class="act"><a class="bt" href="https://github.com/krisnamughni24/Nusantara-Opera" target="_blank" rel="noopener">Lihat kodenya</a></div></div></section>
+<section id="nusantara-music" data-n="Nusantara Music"><div class="tx"><h2>Nusantara Music</h2><p>Gamelan yang dimainkan seperti piano. Ikuti lagunya, atau masukkan berkas MIDI Anda sendiri.</p><p class="hint">Ketuk bonangnya, atau tekan tombol A sampai L.</p><div class="act"><a class="bt" href="https://github.com/krisnamughni24/Tabuh" target="_blank" rel="noopener">Lihat kodenya</a></div></div></section>
+<section id="stronghold" data-n="Stronghold: Nusantara"><div class="tx"><h2>Stronghold: Nusantara</h2><p>Bangun benteng, atur kerajaan, dan bertahan dari serbuan. Purwarupanya sedang dikembangkan.</p><p class="hint">Geser ke samping untuk mengelilingi bentengnya.</p><div class="act"><a class="bt" href="https://github.com/krisnamughni24/Stronghold-Nusantara" target="_blank" rel="noopener">Lihat kodenya</a></div></div></section>
+<section id="natuna" data-n="Natuna"><div class="tx"><h2>Kampung Nusantara: Natuna</h2><p>Game cerita tentang kehidupan, laut, dan kekayaan Natuna, dari studio saya, Kancil Putih.</p><p class="st">Sedang dibuat</p></div></section>
+<section id="laga-klenik" data-n="Laga Klenik"><div class="tx"><h2>Laga Klenik</h2><p>Adu pasukan di balik kelir. Prajuritnya hantu-hantu kampung, semuanya berwujud wayang.</p><p class="hint">Ketuk pocongnya, kalau berani.</p></div></section>
+<section id="perkembangan-ai" data-n="Perkembangan AI"><div class="tx"><h2>Perkembangan AI</h2><p>Sejarah kecerdasan buatan dalam sepuluh jilid, untuk pembaca umum sampai yang paling teknis.</p><p class="st">Sedang ditulis</p></div></section>
+<section id="tentang" data-n="Tentang"><div class="tx"><h2>Dari baris kode sampai bunyi gong</h2><p>Saya Krisna Mughni, full-cycle developer. Saya menulis kode, menyusun suara, membentuk model 3D, lalu menerbitkannya supaya bisa langsung dicoba.</p><ul class="sk"><li>Unity dan C#</li><li>Aplikasi web</li><li>Audio dan MIDI</li><li>Model 3D</li><li>AI</li></ul></div></section>
+<section class="end" id="kontak" data-n="Kontak"><div class="row"><h2>Punya ide? Mari wujudkan.</h2><div class="act"><a class="bt" href="https://www.linkedin.com/in/krisna-mughni" target="_blank" rel="noopener">Kirim pesan di LinkedIn</a><a class="bt o" href="https://www.instagram.com/krisna_mughni" target="_blank" rel="noopener">Instagram</a><a class="bt o" href="https://github.com/krisnamughni24" target="_blank" rel="noopener">GitHub</a></div></div></section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
