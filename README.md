@@ -30,7 +30,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 
 ## Common edits
 
-- **Text and links:** `index.html`. The tagline appears twice, on the landing page and on the loading screen.
+- **Text and links:** `index.html`.
 - **Moving row of tools:** `STACK` in `site.js`.
 
 ## The entrance
