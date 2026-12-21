@@ -25,6 +25,8 @@ export const GESTURES = {
   curl: {dur:1.6, fn(P, p, w) { both(P, {down:1.05, fwd:.95, tw:.35, el:2.05, hx:.2, curl:1.8, sh:.04}, w); P['spine.x'] += .16*w; P['chest.x'] += .1*w; P['head.x'] -= .08*w; }},
   point: {dur:3.2, fn(P, p, w, t) { arm(P, 'L', {down:.12, fwd:.35, tw:-.2, el:.12, hx:0, hz:0, curl:.35}, w); P['head.y'] += .32*w; P['spine.y'] += .1*w; P['L.hz'] += Math.sin(t*5)*.06*w; }},
 };
+// both hands around something small in front of the chest
+const HOLD = {down:1.2, fwd:.6, tw:.25, el:1.5, hx:.05, hz:.1, curl:.5, sh:.03};
 const EXPR = {happy:.7, sad:.75, surprised:.7, relaxed:.75, angry:.7};
 
 export async function loadBuddy(url, boy, onProgress = () => {}) {
@@ -55,7 +57,8 @@ export class Buddy {
   say(text, sec) { this.text = text; this.sayStart = this.t; this.sayEnd = this.t+(sec ?? Math.min(9, .6+text.length*.058)); }
   hush() { this.sayEnd = 0; }
   // in: px, py = pointer -1..1; run = -1..1 travel speed; sleep, sit = 0..1; lids = 1 closes the eyes
-  update(dt, {px = 0, py = 0, run = 0, still = false, sleep = 0, sit = 0, lids = 0} = {}) {
+  // weightless: air = 0..1 lets arms and legs hang loose, tuck = 0..1 curls him up, hold = 0..1 cups his hands before his chest, sway = phase of the slow drift
+  update(dt, {px = 0, py = 0, run = 0, still = false, sleep = 0, sit = 0, lids = 0, air = 0, tuck = 0, hold = 0, sway = 0} = {}) {
     this.t += dt; const t = this.t, P = {}, boy = this.boy, talking = t < this.sayEnd; for (const k of KEYS) P[k] = 0;
     for (const s of ['L','R']) Object.assign(P, {[s+'.down']:1.22, [s+'.fwd']:.14, [s+'.el']:.3, [s+'.hx']:.05, [s+'.hz']:.12, [s+'.curl']:1, [s+'.sh']:-.04});
     // idle
@@ -64,6 +67,10 @@ export class Buddy {
     P['head.x'] -= py*.12; P['head.y'] += px*.3; P['neck.y'] += px*.14;
     // talk
     this.speakW += ((talking ? 1 : 0)-this.speakW)*Math.min(1, dt*3); const w = this.speakW*(this.ges ? .25 : 1), B = this.beat; if (w > .01) { B.next -= dt; if (B.next <= 0) { const r = Math.random(); B.L = r < .4 || r > .8 ? .4+Math.random()*.7 : .05; B.R = r >= .4 ? .4+Math.random()*.7 : .05; B.twL = Math.random()*.5; B.twR = Math.random()*.5; B.next = .7+Math.random()*1.2; } for (const s of ['L','R']) { const a = B[s]*w; P[s+'.el'] += a*1.1; P[s+'.fwd'] += a*.35; P[s+'.down'] -= a*.12; P[s+'.tw'] -= B['tw'+s]*w; P[s+'.curl'] -= a*.45; P[s+'.hx'] -= a*.25; } P['head.x'] += Math.sin(t*5.3)*.035*w; P['head.z'] += Math.sin(t*1.9)*.05*w; P['spine.y'] += Math.sin(t*1.2)*.05*w; }
+    // weightless
+    if (air > .01) { both(P, {down:.98, fwd:.12, tw:-.12, el:.46, hx:-.12, curl:.4}, air); P['L.down'] += Math.sin(sway)*.07*air; P['R.down'] += Math.sin(sway+1.9)*.07*air; P['L.fwd'] += Math.sin(sway+.8)*.08*air; P['R.fwd'] += Math.sin(sway+2.9)*.08*air; }
+    if (tuck > .01) { P['spine.x'] += .3*tuck; P['chest.x'] += .1*tuck; P['neck.x'] += .06*tuck; }
+    if (hold > .01) both(P, HOLD, hold);
     // gesture
     if (this.ges) { const d = GESTURES[this.ges.name], tt = t-this.ges.start, p = tt/d.dur; if (p >= 1) this.ges = null; else d.fn(P, p, Math.max(0, Math.min(1, tt/.35, (1-p)*d.dur/.45)), tt, boy); }
     // run cycle
@@ -74,7 +81,7 @@ export class Buddy {
     const C = this.cur; for (const k of KEYS) C[k] = this.ready && !still ? C[k]+(P[k]-C[k])*(1-Math.exp(-dt*(r > .1 ? 22 : /^(head|neck)/.test(k) ? 14 : /\.(hz|hx|curl)$/.test(k) ? 16 : 8))) : P[k]; this.ready = true;
     // apply
     this.rot('hips', 0, C['hips.y'], C['hips.z']); for (const q of ['spine','chest','neck','head']) this.rot(q, C[q+'.x'], C[q+'.y'], C[q+'.z']);
-    for (const [n, k] of [['left',1],['right',-1]]) { const u = sw*k; this.rot(n+'UpperLeg', (-u*.95-.25)*r-1.42*sit, 0, -C['hips.z']+k*.1*sit); this.rot(n+'LowerLeg', (Math.max(0, -Math.cos(this.phase)*k)*1.5+.3)*r+1.15*sit, 0, 0); this.rot(n+'Foot', .2*r, 0, 0); }
+    for (const [n, k] of [['left',1],['right',-1]]) { const u = sw*k; const f = air*(1-tuck), q = k > 0 ? sway : sway+2.4, thigh = f*((k > 0 ? 1.15 : .25)+Math.sin(q)*.1)+tuck*(k > 0 ? 1.95 : 1.75), knee = f*((k > 0 ? 1.55 : .95)+Math.sin(q+.7)*.14)+tuck*(k > 0 ? 2.05 : 2.2); this.rot(n+'UpperLeg', (-u*.95-.25)*r-1.42*sit-thigh, 0, -C['hips.z']+k*(.1*sit+.1*f+.06*tuck)); this.rot(n+'LowerLeg', (Math.max(0, -Math.cos(this.phase)*k)*1.5+.3)*r+1.15*sit+knee, 0, 0); this.rot(n+'Foot', .2*r+f*.6+tuck*.5, 0, 0); }
     this.vrm.scene.position.y = Math.abs(Math.cos(this.phase))*.09*r*this.h-sit*this.h*.2;
     for (const s of ['L','R']) { const k = s === 'L' ? 1 : -1, n = s === 'L' ? 'left' : 'right', c = q => C[s+'.'+q]; this.rot(n+'Shoulder', 0, 0, k*c('sh')); const up = this.bone(n+'UpperArm'); if (up) { this.qa.setFromAxisAngle(this.X, -c('fwd')); this.qb.setFromAxisAngle(this.Z, -k*c('down')); this.qc.setFromAxisAngle(this.X, c('tw')); up.quaternion.copy(this.qa).multiply(this.qb).multiply(this.qc); if (this.v0) { up.quaternion.x *= -1; up.quaternion.z *= -1; } }
       this.rot(n+'LowerArm', 0, -k*c('el'), 0); this.rot(n+'Hand', c('hx'), -k*.05, -k*c('hz')); const cl = Math.max(0, c('curl')); for (const f in FINGERS) [.22,.42,.32].forEach((a, i) => this.rot(n+f+['Proximal','Intermediate','Distal'][i], 0, 0, -k*Math.min(1.5, a*FINGERS[f]*cl))); const tc = Math.min(1.6, .6+cl*.4); this.rot(n+'ThumbMetacarpal', 0, k*.25*tc, k*.1); this.rot(n+'ThumbProximal', 0, k*.2*tc, 0); this.rot(n+'ThumbDistal', 0, k*.25*tc, 0); }

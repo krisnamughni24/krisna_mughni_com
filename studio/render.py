@@ -26,8 +26,8 @@ def serve():
 
 
 def blur(i):
-    """Pictures to average for frame i of the entrance: many while the camera whips away, one once it stands still."""
-    return 16 if 26 <= i < 50 else 7 if i < 90 else 1
+    """Pictures to average for frame i of the entrance: many while the camera whips away, one while it stands still."""
+    return 1 if i < 3 or i >= 128 else 12 if i < 20 else 5 if i < 62 else 16 if i < 88 else 7
 
 
 def picture(page, blur):
@@ -37,7 +37,7 @@ def picture(page, blur):
 
 def encode(frames, size, out, crf):
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{size[0]}x{size[1]}', '-r', str(FPS), '-i', '-',
-           '-vf', 'hqdn3d=1.5:1.5:4:4,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', str(crf), '-x264-params', 'chroma-qp-offset=-3', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', out]
+           '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv444p,hqdn3d=1.5:1.5:4:4,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', str(crf), '-x264-params', 'chroma-qp-offset=-3', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in frames:
         p.stdin.write(f.tobytes())
@@ -63,8 +63,6 @@ def main(prepare=lambda page: None):
             encode(intro, (w, h), f'{media}/{v}-intro.mp4', 27)
             encode(loop, (w, h), f'{media}/{v}.mp4', 26)
             cv2.imwrite(f'{media}/{v}.webp', loop[0], [cv2.IMWRITE_WEBP_QUALITY, 80])
-            # the loading screen only needs enough of the first frame to place its dots
-            cv2.imwrite(f'{media}/{v}-intro.webp', cv2.resize(intro[0], (w*2//5, h*2//5), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 70])
 
 
 if __name__ == '__main__':
