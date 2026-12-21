@@ -26,11 +26,11 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 | `media/` | For wide and tall screens: the entrance (`-intro.mp4`), the loop (`.mp4`), and a still of the loop (`.webp`) |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
 | `vercel.json`, `.vercelignore` | Cache time for the videos, and what stays off the public site |
-| `studio/` | Source of both videos: a three.js scene, the pictures on its cards, and the script that renders it. Not deployed |
+| `studio/` | Source of both videos: a three.js scene, the pictures on its cards, and the script that renders it. Also `mesh.py`, which makes the wireframes of the headline. Not deployed |
 
 ## Common edits
 
-- **Text and links:** `index.html`.
+- **Text and links:** `index.html`. After changing the name or the role, also change them in the two `::before` rules in `style.css`, then rebuild their wireframes: `python3 studio/mesh.py <font 600> <font 500>`. Both fonts are Host Grotesk `.woff2` files, for example from the npm package `@fontsource/host-grotesk`.
 - **Moving row of tools:** `STACK` in `site.js`.
 
 ## The entrance
@@ -42,7 +42,7 @@ He is made, wakes up and floats free:
 3. **Life:** curled up in empty space with his eyes closed, he gathers light in his hands. It spreads through him as clay, then colour.
 4. **Awake:** the camera moves in and he opens his eyes.
 5. **Free:** he opens his arms, the project cards fly out, and the camera circles him once while he floats.
-6. **Landing:** everything stops exactly on the first frame of the loop, and the words come in.
+6. **Landing:** everything stops exactly on the first frame of the loop, and his name is made the way he was: a line draws it as a wireframe, shrinks to the pink full stop, and the letters fill from there.
 
 A click, a tap or a key skips to the end. Visitors who ask for reduced motion or less data get a still picture at once.
 
