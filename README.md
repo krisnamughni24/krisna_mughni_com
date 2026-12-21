@@ -2,7 +2,7 @@
 
 Personal site of Krisna Mughni, built step by step. It currently has three parts: the loading screen, the entrance and the landing page. The site is in English and has one theme, dark.
 
-It is a static site: no build step, no framework and no 3D engine in the browser. The entrance and the portrait are short videos rendered in advance. Only the loading screen (an SVG), the headline and the pointer trail (a small WebGL shader) are drawn live. The sound is two short MP3 files, loaded only when someone turns it on.
+It is a static site: no build step, no framework and no 3D engine in the browser. The entrance and the portrait are short videos rendered in advance. Only the loading screen (an SVG), the headline and the pointer trail (a small WebGL shader) are drawn live. The sound is two short MP3 files.
 
 ## Run it
 
@@ -37,7 +37,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 
 He is made, wakes up and floats free:
 
-1. **Loading:** the heart-shaped curl on his head is drawn in one stroke, following the real download, and beats once when it is whole.
+1. **Loading:** the heart-shaped curl on his head is drawn in one stroke, following the real download. The whole heart waits for a touch, **Enter with sound** or **Enter without sound**, then beats once.
 2. **Wireframe:** the video opens on that same curl, in the same place. A line runs down from it and draws the rest of him as a wireframe.
 3. **Life:** curled up in empty space with his eyes closed, he gathers light in his hands. It spreads through him as clay, then colour.
 4. **Awake:** the camera moves in and he opens his eyes.
@@ -50,7 +50,7 @@ The moments live in two places that must agree: `LOOSE`, `WORDS` and `SETTLED` i
 
 ## Sound
 
-Browsers keep a page silent until someone touches it, so the page starts quiet. **Play with sound** in the header plays the entrance again with sound; after that it is an on/off switch, and the choice is remembered.
+Browsers keep a page silent until someone touches it; no code can change that. So the whole heart waits: a click anywhere, Enter or the space bar starts the entrance with sound, and **Enter without sound** starts it silently. Where the browser already allows sound, for example on a second visit, the entrance starts by itself, unless the sound was switched off last time. The button in the header is an on/off switch; after a silent entrance it reads **Play with sound** and plays the entrance again. People who ask their device for less motion or less data go straight to the landing page, in silence.
 
 `python3 studio/sound.py` synthesises everything (needs `numpy`, `scipy` and ffmpeg). To use your own recordings instead, keep the file names and put each cue at the same place in `media/sound.mp3`:
 

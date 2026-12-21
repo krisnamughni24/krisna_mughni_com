@@ -40,37 +40,40 @@
     return {size};
   })();
 
-  // ---------- sound: silent until asked for, because browsers keep a page quiet until someone touches it ----------
+  // ---------- sound ----------
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
-    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5]}, ROUND = 24, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, files, bed, on = false, fresh = true;
-    if (!Ctx) { btn.hidden = true; return {cue() {}, hush() {}, rise() {}}; }
-    const heard = () => on && ctx?.state === 'running' && files, keep = v => { try { localStorage.setItem('sound', v); } catch {} }, kept = () => { try { return localStorage.getItem('sound') === 'on'; } catch { return false; } };
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5]}, ROUND = 24, LEVEL = .9, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, space, bed, late, loading, on = false, fresh = true;
+    if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}}; }
+    const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
+    // fresh: the entrance has not been heard yet, so the button offers to play it again
     const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
-    const ready = async () => {
-      if (!ctx) { ctx = new Ctx(); const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -5; cap.knee.value = 4; cap.ratio.value = 12; cap.attack.value = .002; cap.release.value = .16; out = ctx.createGain(); out.connect(cap).connect(ctx.destination); ctx.onstatechange = show; }
-      const go = ctx.resume().catch(() => {}); files ??= await Promise.all(['sound','ambient'].map(async n => { const r = await fetch(`media/${n}.mp3?v=1`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); })); await Promise.race([go, wait(300)]); show();
-    };
+    const make = () => { if (ctx) return; ctx = new Ctx(); const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -5; cap.knee.value = 4; cap.ratio.value = 12; cap.attack.value = .002; cap.release.value = .16; out = ctx.createGain(); out.gain.value = LEVEL; out.connect(cap).connect(ctx.destination); ctx.onstatechange = show; };
+    const file = async n => { const r = await fetch(`media/${n}.mp3?v=1`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
+    // the cues first; the loop is not needed until he is out, so it may arrive later
+    const load = () => loading ??= (async () => { make(); file('ambient').then(f => { space = f; if (late) rise(Math.max(0, late[0]-ctx.currentTime), late[1]); }, () => {}); cues = await file('sound'); })().catch(() => { btn.hidden = true; });
     const node = (file, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = file; g.gain.value = vol; s.connect(g).connect(out); return {s, g}; };
     const hush = (name, sec = .25) => { const n = now[name]; if (!n) return; delete now[name]; const t = ctx.currentTime; n.g.gain.setTargetAtTime(0, t, sec/4); n.s.stop(t+sec*1.5); };
-    // one cue; late is how far the picture already is
-    const cue = (name, late = 0) => { if (!heard()) return; hush(name, .05); const [at, len] = CUES[name]; if (late >= len) return; const n = now[name] = node(files[0], 1); n.s.start(0, at+late, len-late); };
+    // one cue; past is how far the picture already is
+    const cue = (name, past = 0) => { if (!heard()) return; if (name === 'enter') fresh = false; hush(name, .05); const [at, len] = CUES[name]; if (past >= len) return; const n = now[name] = node(cues, 1); n.s.start(0, at+past, len-past); };
     // the space under the page fades in
-    const rise = (after, sec) => { if (!heard()) return; const t = ctx.currentTime; if (!bed) { bed = node(files[1], 0); Object.assign(bed.s, {loop:true, loopStart:.25, loopEnd:.25+ROUND}); bed.s.start(0, .25); } const g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setValueAtTime(g.value, t+after); g.linearRampToValueAtTime(.42, t+after+sec); };
-    btn.addEventListener('click', async () => {
-      if (on && ctx?.state === 'running') { on = false; keep('off'); show(); out.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => { if (!on) ctx.suspend(); }, 450); return; }
-      on = true; keep('on'); try { await ready(); } catch { on = false; btn.hidden = true; return show(); } if (!on) return;
-      out.gain.setTargetAtTime(.9, ctx.currentTime, .05); if (fresh && state === 'loop' && !calm) { fresh = false; if (bed) bed.g.gain.value = 0; show(); replay(); } else { fresh = false; show(); rise(0, 1.5); }
-    });
+    const rise = (after, sec) => { if (!heard()) return; const t = ctx.currentTime; if (!space) { late = [t+after, sec]; return; } late = null; if (!bed) { bed = node(space, 0); Object.assign(bed.s, {loop:true, loopStart:.25, loopEnd:.25+ROUND}); bed.s.start(0, .25); } const g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setValueAtTime(g.value, t+after); g.linearRampToValueAtTime(.42, t+after+sec); };
+    // start() has to be called straight from a click or a key, or the browser keeps the page quiet
+    const start = async () => { make(); on = true; keep('on'); const go = ctx.resume().catch(() => {}); out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(LEVEL, ctx.currentTime, .05); await load(); await Promise.race([go, wait(400)]); if (!cues) on = false; show(); return heard(); };
+    const stop = () => { on = false; keep('off'); show(); if (!ctx) return; out.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => { if (!on) ctx.suspend(); }, 450); };
+    // true when there is nothing to ask: the browser lets the sound start by itself, or there is no sound to start
+    const free = async () => { if (!cues || heard()) return true; if (last() === 'off') return false; on = true; await Promise.race([ctx.resume().catch(() => {}), wait(200)]); if (!heard()) on = false; show(); return on; };
+    btn.addEventListener('click', async () => { if (on && ctx?.state === 'running') return stop(); if (!await start()) return; if (fresh && state === 'loop' && !calm) { if (bed) { bed.g.gain.cancelScheduledValues(0); bed.g.gain.value = 0; } replay(); } else rise(0, 1.5); });
     document.addEventListener('visibilitychange', () => { if (!on || !ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume().catch(() => {}); });
-    show();
-    // someone who had the sound on last time gets it back: at once where the browser allows it, otherwise with the first touch
-    if (kept()) { on = true; fresh = false; show(); ready().then(() => { if (!heard()) for (const e of ['pointerup','keydown']) addEventListener(e, () => { if (on) ctx.resume().then(() => { if (heard() && !bed) rise(0, 2.5); }, () => {}); }, {once:true}); else if (state === 'intro') cue('enter', intro.currentTime); if (state === 'loop' || state === 'still') rise(0, 2.5); }).catch(() => { on = false; btn.hidden = true; }); }
-    return {cue, hush, rise};
+    show(); return {load, free, start, stop, cue, hush, rise};
   })();
 
-  // ---------- loading: the curl is drawn in one stroke as the entrance arrives, never faster than a hand would, and beats once when it is whole ----------
-  const drawn = () => new Promise(done => { const line = $('#ink polyline'), t0 = performance.now(); let at = 0; sound.cue('draw'); (function pen() { const t = clamp((performance.now()-t0)/950), hand = t*t*(3-2*t); at += (Math.min(hand, arrived)-at)*.3; if (arrived === 1 && t === 1 && at > .985) at = 1; line.style.strokeDasharray = at*100+' 200'; if (at < 1) return requestAnimationFrame(pen); root.classList.add('whole'); sound.cue('beat'); setTimeout(done, 420); })(); });
+  // ---------- loading: the curl is drawn in one stroke as the entrance arrives, never faster than a hand would ----------
+  const drawn = () => new Promise(done => { const line = $('#ink polyline'), t0 = performance.now(); let at = 0; sound.cue('draw'); (function pen() { if (state !== 'load') return done(); const t = clamp((performance.now()-t0)/950), hand = t*t*(3-2*t); at += (Math.min(hand, arrived)-at)*.3; if (arrived === 1 && t === 1 && at > .985) at = 1; line.style.strokeDasharray = at*100+' 200'; if (at < 1) requestAnimationFrame(pen); else done(); })(); });
+  // browsers keep a page quiet until someone touches it, so the whole heart waits for that touch: anywhere, or Enter or the space bar
+  const ask = async () => { if (await sound.free() || state !== 'load') return; root.classList.add('gate'); await new Promise(go => {
+    const end = f => { stage.removeEventListener('click', click); removeEventListener('keydown', key); root.classList.remove('gate'); go(f()); }, click = e => end(e.target.closest('#mute') ? sound.stop : sound.start), key = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('button')) end(sound.start); };
+    stage.addEventListener('click', click); addEventListener('keydown', key); }); };
 
   // ---------- the show: loading, entrance, loop ----------
   let shape = kind(), state = 'load', arrived = 0; const file = (n, ext) => `media/${shape}${n}.${ext}?v=2`; // raise v after a new render, so nobody keeps an old video beside a new page
@@ -80,16 +83,19 @@
   const frame = v => new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(r) : v.addEventListener('timeupdate', r, {once:true}));
   // the loop takes over once its first frame is really on screen, so there is no gap
   const settle = async () => { if (state === 'loop') return; state = 'loop'; pan = REST; words(); try { const k = shape, src = await load(file('', 'mp4')); if (k !== shape) return; loop.src = src; loop.poster = file('', 'webp'); const seen = frame(loop); await loop.play(); await Promise.race([seen, wait(400)]); if (k !== shape) return; loop.classList.add('on'); live = loop; rest.classList.remove('on'); intro.classList.remove('on'); intro.pause(); } catch { quit(); } };
+  // the entrance for this shape of screen, ready to play
+  let ready; const bring = async () => { const k = shape, src = await load(file('-intro', 'mp4'), n => arrived = Math.max(arrived, n*.9)); if (k !== shape) return ready; load(file('', 'mp4')).catch(() => {}); intro.src = src; await new Promise((ok, no) => { intro.addEventListener('canplay', ok, {once:true}); intro.addEventListener('error', no, {once:true}); }); };
   const enter = async () => {
-    const whole = drawn(); let src; try { src = await load(file('-intro', 'mp4'), n => arrived = n*.98); load(file('', 'mp4')).catch(() => {}); intro.src = src; await new Promise((ok, no) => { intro.addEventListener('canplay', ok, {once:true}); intro.addEventListener('error', no, {once:true}); }); arrived = 1; } catch { return quit(); }
-    await whole; try { const seen = frame(intro); await intro.play(); await Promise.race([seen, wait(400)]); } catch { return quit(); }
+    const line = drawn(), cues = sound.load(); ready = bring(); try { await ready; await Promise.race([cues, wait(4000)]); arrived = 1; } catch { return quit(); }
+    await line; await ask(); if (state !== 'load') return; root.classList.add('whole'); sound.cue('beat'); await wait(420);
+    try { await ready; const seen = frame(intro); await intro.play(); await Promise.race([seen, wait(400)]); } catch { return quit(); }
     if (state !== 'load') return; state = 'intro'; intro.classList.add('on'); root.classList.add('start'); sound.cue('enter', intro.currentTime); sound.rise(2.6, 6);
     (function watch() { if (state !== 'intro') return; aim(intro.currentTime); if (intro.currentTime >= WORDS) words(); if (intro.ended) return settle(); requestAnimationFrame(watch); })();
   };
   // the whole entrance once more, from the empty screen
   const replay = () => { state = 'load'; root.classList.add('cut'); root.classList.remove('start', 'open', 'whole'); for (const v of [intro, loop, rest]) v.classList.remove('on'); loop.pause(); live = intro; pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); enter(); };
   const skip = e => { if (state !== 'intro' || intro.currentTime >= SETTLED || e.target.closest?.('a, button')) return; intro.currentTime = SETTLED; sound.hush('enter', .6); sound.rise(0, 3); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
-  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() === shape) return; shape = kind(); if (state === 'still' || calm) return quit(); state = 'turn'; root.classList.add('start'); sound.hush('enter', .6); settle(); }, 200); });
+  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() === shape) return; shape = kind(); if (state === 'load') { ready = bring(); return ready.catch(() => {}); } if (state === 'still' || calm) return quit(); state = 'turn'; root.classList.add('start'); sound.hush('enter', .6); settle(); }, 200); });
   document.addEventListener('visibilitychange', () => { if (state !== 'intro' && state !== 'loop') return; if (document.hidden) live.pause(); else live.play().catch(() => {}); });
 
   if (calm) quit(); else { fx?.size(); enter(); }
