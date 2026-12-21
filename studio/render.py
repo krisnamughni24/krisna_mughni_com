@@ -1,61 +1,64 @@
-#!/usr/bin/env python3
-"""Render the film to JPEG frames with headless Chromium.
+"""Render the four moving pictures and save them as small looping videos in ../media.
 
-usage: render.py plan                      timing of every clip (out/plan.json) and the score (out/score.pcm)
-       render.py frames VARIANT [A B]      frames A to B of one variant; run two in parallel to use two cores
-variants: wide-dark wide-light tall-dark tall-light
-
-Run it from the repository root after `pip install playwright pillow && playwright install chromium`.
-Rendering is deterministic, so an interrupted run can simply be started again.
+Run from the repository root:  python3 studio/render.py [variant ...] [--only=awal,ai]
+Needs: pip install playwright opencv-python-headless && playwright install chromium, plus ffmpeg.
 """
-import base64, functools, http.server, json, os, sys, threading, time
+import base64, functools, http.server, os, subprocess, sys, threading
+import cv2, numpy as np
 from playwright.sync_api import sync_playwright
 
-VARIANTS = {'wide-dark':(1280,720,True,1.5), 'wide-light':(1280,720,False,1.5), 'tall-dark':(640,1136,True,1.7), 'tall-light':(640,1136,False,1.7)}
-LOOP = 158  # six seconds for the opening loop plus the frames that are blended into its start
+VARIANTS = {'wide-dark': (1600, 900, True), 'wide-light': (1600, 900, False), 'tall-dark': (720, 1280, True), 'tall-light': (720, 1280, False)}
+FPS, FADE = 24, 20          # the last frames melt into the first ones, so breathing and blinking loop cleanly
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FLAGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
 
 def serve():
-    class Quiet(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a): pass
-    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=os.path.dirname(os.path.abspath(__file__))))
-    threading.Thread(target=s.serve_forever, daemon=True).start(); return s.server_address[1]
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server.server_port
 
-def open_film(p, variant, ratio=1):
-    w, h, dark, _ = VARIANTS[variant]
-    page = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']).new_page(viewport={'width':w, 'height':h})
-    page.set_default_timeout(0); page.on('pageerror', lambda e: print('page error:', e, flush=True))
-    page.goto(f'http://127.0.0.1:{serve()}/index.html', wait_until='load'); page.wait_for_function('!!window.film')
-    page.evaluate(f'film.load({w}, {h}, {ratio}, {str(dark).lower()})'); return page
 
-def save(url, path):
-    with open(path, 'wb') as f: f.write(base64.b64decode(url.split(',')[1]))
+def encode(frames, size, out, dark):
+    n = len(frames)-FADE
+    for i in range(FADE):
+        k = (i+1)/(FADE+1)
+        frames[i] = cv2.addWeighted(frames[i], k, frames[n+i], 1-k, 0)
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{size[0]}x{size[1]}', '-r', str(FPS), '-i', '-',
+           '-vf', 'hqdn3d=1.5:1.5:4:4', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '26' if dark else '27', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out+'.mp4']
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for f in frames[:n]:
+        p.stdin.write(f.tobytes())
+    p.stdin.close(); p.wait()
+    cv2.imwrite(out+'.webp', frames[0], [cv2.IMWRITE_WEBP_QUALITY, 80])
 
-def plan():
-    os.makedirs('out', exist_ok=True)
-    with sync_playwright() as p: r = open_film(p, 'wide-dark', .25).evaluate('film.plan(true)')
-    with open('out/score.pcm', 'wb') as f: f.write(base64.b64decode(r.pop('pcm')))
-    json.dump(r, open('out/plan.json', 'w')); print(r['frames'], 'frames,', round(r['frames']/24, 1), 'seconds')
 
-def frames(variant, a=None, b=None):
-    info = json.load(open('out/plan.json')); ends = {m['to']: m['id'] for m in info['marks']}; ratio = VARIANTS[variant][3]
-    a, b = int(a or 0), min(int(b or info['frames']), info['frames']); d, s = f'frames/{variant}', f'stills/{variant}'
-    os.makedirs(d, exist_ok=True); os.makedirs(s, exist_ok=True); t = time.time(); done = 0
+def main(prepare=lambda page: None):
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    only = next((a.split('=')[1].split(',') for a in sys.argv if a.startswith('--only=')), None)
+    port = serve()
     with sync_playwright() as p:
-        page = open_film(p, variant)
-        if a == 0 and not os.path.exists(f'{d}/p{LOOP-1:04d}.jpg'):
-            page.evaluate('film.portrait()')
-            for i in range(LOOP):
-                save(page.evaluate('(film.portraitStep(), film.shot())'), f'{d}/p{i:04d}.jpg')
-                if i == 0: save(page.evaluate(f'film.still({ratio})'), f'{s}/awal.jpg')
-        page.evaluate('film.start()'); skip = 0
-        for i in range(b):
-            clip = ends.get(i+1)
-            if i < a or (os.path.exists(f'{d}/f{i:04d}.jpg') and (not clip or os.path.exists(f'{s}/{clip}.jpg'))): skip += 1; continue
-            if skip: page.evaluate(f'(() => {{ for (let i = 0; i < {skip}; i++) film.advance(false); }})()'); skip = 0
-            save(page.evaluate('(film.advance(true), film.shot())'), f'{d}/f{i:04d}.jpg'); done += 1
-            if clip: save(page.evaluate(f'film.still({ratio})'), f'{s}/{clip}.jpg')
-            if done % 100 == 0: print(variant, i, f'{(time.time()-t)/done:.2f} s per frame', flush=True)
+        for v in args or VARIANTS:
+            w, h, dark = VARIANTS[v]
+            browser = p.chromium.launch(args=FLAGS)
+            page = browser.new_page(viewport={'width': w, 'height': h}); page.set_default_timeout(0); prepare(page)
+            page.goto(f'http://127.0.0.1:{port}/studio/index.html'); page.wait_for_function('!!window.studio')
+            page.evaluate(f'studio.load({w}, {h}, 1, {str(dark).lower()})')
+            os.makedirs(f'{ROOT}/media/{v}', exist_ok=True)
+            for name in only or page.evaluate('studio.names'):
+                page.evaluate('n => studio.open(n)', name); frames = []
+                for _ in range(int(page.evaluate('studio.LOOP')*FPS)+FADE):
+                    data = base64.b64decode(page.evaluate('(studio.next(), studio.shot())').split(',')[1])
+                    frames.append(cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR))
+                encode(frames, (w, h), f'{ROOT}/media/{v}/{name}', dark)
+                print(v, name, os.path.getsize(f'{ROOT}/media/{v}/{name}.mp4')//1024, 'KB', flush=True)
+            browser.close()
+
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2 or sys.argv[1] not in ('plan', 'frames'): sys.exit(__doc__)
-    plan() if sys.argv[1] == 'plan' else frames(*sys.argv[2:])
+    main()
