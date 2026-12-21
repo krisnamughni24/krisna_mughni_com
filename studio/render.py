@@ -1,13 +1,13 @@
-"""Render the moving portrait and save it as small looping videos in ../media.
+"""Render the moving portrait and save it as two small looping videos in ../media.
 
-Run from the repository root:  python3 studio/render.py [variant ...]
+Run from the repository root:  python3 studio/render.py [wide] [tall]
 Needs: pip install playwright opencv-python-headless && playwright install chromium, plus ffmpeg.
 """
 import base64, functools, http.server, os, subprocess, sys, threading
 import cv2, numpy as np
 from playwright.sync_api import sync_playwright
 
-VARIANTS = {'wide-dark': (1600, 900, True), 'wide-light': (1600, 900, False), 'tall-dark': (720, 1280, True), 'tall-light': (720, 1280, False)}
+SHAPES = {'wide': (1600, 900), 'tall': (720, 1280)}
 FPS, FADE = 24, 20          # the last frames melt into the first ones, so breathing and blinking loop cleanly
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FLAGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
@@ -24,13 +24,13 @@ def serve():
     return server.server_port
 
 
-def encode(frames, size, out, dark):
+def encode(frames, size, out):
     n = len(frames)-FADE
     for i in range(FADE):
         k = (i+1)/(FADE+1)
         frames[i] = cv2.addWeighted(frames[i], k, frames[n+i], 1-k, 0)
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{size[0]}x{size[1]}', '-r', str(FPS), '-i', '-',
-           '-vf', 'hqdn3d=1.5:1.5:4:4', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '26' if dark else '27', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out+'.mp4']
+           '-vf', 'hqdn3d=1.5:1.5:4:4', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out+'.mp4']
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in frames[:n]:
         p.stdin.write(f.tobytes())
@@ -41,20 +41,19 @@ def encode(frames, size, out, dark):
 def main(prepare=lambda page: None):
     port = serve()
     with sync_playwright() as p:
-        for v in sys.argv[1:] or VARIANTS:
-            w, h, dark = VARIANTS[v]
+        for v in sys.argv[1:] or SHAPES:
+            w, h = SHAPES[v]
             browser = p.chromium.launch(args=FLAGS)
             page = browser.new_page(viewport={'width': w, 'height': h}); page.set_default_timeout(0); prepare(page)
             page.goto(f'http://127.0.0.1:{port}/studio/index.html'); page.wait_for_function('!!window.studio')
-            page.evaluate(f'studio.load({w}, {h}, 1, {str(dark).lower()})')
-            os.makedirs(f'{ROOT}/media/{v}', exist_ok=True)
-            for name in page.evaluate('studio.names'):
-                page.evaluate('n => studio.open(n)', name); frames = []
-                for _ in range(int(page.evaluate('studio.LOOP')*FPS)+FADE):
-                    data = base64.b64decode(page.evaluate('(studio.next(), studio.shot())').split(',')[1])
-                    frames.append(cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR))
-                encode(frames, (w, h), f'{ROOT}/media/{v}/{name}', dark)
-                print(v, name, os.path.getsize(f'{ROOT}/media/{v}/{name}.mp4')//1024, 'KB', flush=True)
+            page.evaluate(f'studio.load({w}, {h}, 1)')
+            os.makedirs(f'{ROOT}/media', exist_ok=True)
+            page.evaluate('studio.open()'); frames = []
+            for _ in range(int(page.evaluate('studio.LOOP')*FPS)+FADE):
+                data = base64.b64decode(page.evaluate('(studio.next(), studio.shot())').split(',')[1])
+                frames.append(cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR))
+            encode(frames, (w, h), f'{ROOT}/media/{v}')
+            print(v, os.path.getsize(f'{ROOT}/media/{v}.mp4')//1024, 'KB', flush=True)
             browser.close()
 
 

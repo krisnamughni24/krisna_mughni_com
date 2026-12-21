@@ -8,17 +8,12 @@
   const STACK = ['Node.js','React','Kafka','PostgreSQL','Docker','AWS','Redis','MongoDB','Angular','Jenkins'];
   for (let k = 0; k < 2; k++) for (const w of STACK) { const i = document.createElement('i'); i.textContent = w; $('.stack span').append(i); }
 
-  // ---------- theme: dark first; the toggle switches to light and is remembered ----------
-  let saved; try { saved = localStorage.getItem('km-mode'); } catch {}
-  let night = saved !== 'light';
-  const paint = () => { root.classList.toggle('day', !night); $('#mode').setAttribute('aria-label', night ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'); $('meta[name=theme-color]').content = night ? '#111111' : '#E4E4E8'; };
-
-  // ---------- files: one video and its first frame per theme and screen shape ----------
-  const kind = () => `${innerWidth/innerHeight < .9 ? 'tall' : 'wide'}-${night ? 'dark' : 'light'}`, file = ext => `media/${kind()}/awal.${ext}`, cache = new Map();
+  // ---------- files: one video and its first frame per screen shape ----------
+  const kind = () => innerWidth/innerHeight < .9 ? 'tall' : 'wide', file = ext => `media/${kind()}.${ext}`, cache = new Map();
   const load = k => { if (!cache.has(k)) cache.set(k, fetch(k).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
-  const slide = () => kind().startsWith('wide') ? .62 : .5; // which part of the picture stays in view when the window is narrower than it (also object-position in style.css)
+  const slide = () => kind() === 'wide' ? .62 : .5; // which part of the picture stays in view when the window is narrower than it (also object-position in style.css)
 
-  // ---------- dot screen: a tiny shader on one quad, used only for the loading screen, the theme change and the pointer trail ----------
+  // ---------- dot screen: a tiny shader on one quad, used only for the loading screen and the pointer trail ----------
   const fx = (() => {
     const c = $('#dots'), gl = !calm && c.getContext('webgl', {alpha:true, antialias:false}); if (!gl) return null;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
@@ -40,25 +35,24 @@
     const small = document.createElement('canvas'), sx = small.getContext('2d', {willReadFrequently:true}); let heat = null, gw = 0, gh = 0, hot = false;
     const trail = () => { if (busy || !hot) { hot = false; return; } const src = calm ? rest : live, sw = src.videoWidth || src.naturalWidth, s2 = src.videoHeight || src.naturalHeight; if (!sw) { hot = false; return; } const k = Math.max(gw/sw, gh/s2); sx.drawImage(src, (gw-sw*k)*slide(), (gh-s2*k)/2, sw*k, s2*k); const d = sx.getImageData(0, 0, gw, gh); let max = 0; for (let i = 0; i < heat.length; i++) { heat[i] *= .93; max = Math.max(max, heat[i]); d.data[i*4+3] = heat[i] > .3 ? 255 : 0; } clear(); if (max > .3) { gl.bindTexture(gl.TEXTURE_2D, tex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d); draw(2, 0); requestAnimationFrame(trail); } else hot = false; };
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) stage.addEventListener('pointermove', e => { const s = cell*.75/q, w = Math.ceil(innerWidth/s), h = Math.ceil(stage.offsetHeight/s); if (w !== gw || h !== gh) { gw = small.width = w; gh = small.height = h; heat = new Float32Array(w*h); } const x = e.clientX/innerWidth*gw, y = (e.clientY-stage.getBoundingClientRect().top)/stage.offsetHeight*gh; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = Math.floor(x+i), b = Math.floor(y+j), r = Math.hypot(i, j); if (a >= 0 && b >= 0 && a < gw && b < gh && Math.random() > r*.26) heat[b*gw+a] = Math.min(1, heat[b*gw+a]+.5); } if (!hot && !busy) { hot = true; requestAnimationFrame(trail); } }, {passive:true});
-    return {size, snap, clear, hold:() => { ++busy; gl.bindTexture(gl.TEXTURE_2D, tex[0]); clear(); draw(0, 0); }, wipe:ms => run(ms, k => { clear(); draw(0, k); }).then(() => { if (!busy) clear(); }), appear:(ms, bg) => { gl.uniform3f(u.uB, ...bg); return run(ms, k => { clear(); draw(1, 0, k*.62); }); }, open:ms => run(ms, k => { clear(); draw(1, k, .62+k*.5); }).then(() => { if (!busy) clear(); })};
+    return {size, snap, clear, appear:(ms, bg) => { gl.uniform3f(u.uB, ...bg); return run(ms, k => { clear(); draw(1, 0, k*.62); }); }, open:ms => run(ms, k => { clear(); draw(1, k, .62+k*.5); }).then(() => { if (!busy) clear(); })};
   })();
 
   // ---------- showing the portrait ----------
   let token = 0, ready = false, gate, shape = '';
   const shown = v => Promise.race([new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(r) : v.addEventListener('playing', r, {once:true})), wait(600)]);
-  const still = () => { paint(); rest.src = file('webp'); rest.classList.add('on'); fx?.clear(); ready = true; root.classList.add('open'); };
+  const still = () => { rest.src = file('webp'); rest.classList.add('on'); fx?.clear(); ready = true; root.classList.add('open'); };
   async function show() {
     const my = ++token; shape = kind(); if (calm) return still();
     let src; try { src = await load(file('mp4')); } catch { if (my === token) still(); return; }
-    if (my !== token) return; const cut = ready && fx?.snap(rest.classList.contains('on') ? rest : live); if (cut) fx.hold();
-    paint(); live.poster = file('webp'); live.src = src; live.classList.add('on'); rest.classList.remove('on'); live.play().catch(() => {}); await shown(live); if (my !== token) return;
-    if (!ready) { await gate; ready = true; fx?.open(1000); root.classList.add('open'); } else if (cut) fx.wipe(800);
+    if (my !== token) return;
+    live.poster = file('webp'); live.src = src; live.classList.add('on'); rest.classList.remove('on'); live.play().catch(() => {}); await shown(live); if (my !== token) return;
+    if (!ready) { await gate; ready = true; fx?.open(1000); root.classList.add('open'); }
   }
-  $('#mode').onclick = () => { night = !night; try { localStorage.setItem('km-mode', night ? 'dark' : 'light'); } catch {} show(); };
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() !== shape) show(); }, 200); });
   document.addEventListener('visibilitychange', () => { if (calm || !ready) return; if (document.hidden) live.pause(); else live.play().catch(() => {}); });
 
   // ---------- loading screen: the portrait first appears as dots while its video loads ----------
-  paint(); fx?.size();
-  (async () => { if (fx) { const pic = new Image(); pic.src = file('webp'); await Promise.race([pic.decode().catch(() => {}), wait(5000)]); if (fx.snap(pic)) gate = fx.appear(800, night ? [.067,.067,.067] : [.89,.89,.91]); } show(); })();
+  fx?.size();
+  (async () => { if (fx) { const pic = new Image(); pic.src = file('webp'); await Promise.race([pic.decode().catch(() => {}), wait(5000)]); if (fx.snap(pic)) gate = fx.appear(800, [.067,.067,.067]); } show(); })();
 })();
