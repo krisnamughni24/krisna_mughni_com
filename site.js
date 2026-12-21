@@ -40,13 +40,42 @@
     return {size};
   })();
 
+  // ---------- sound: silent until asked for, because browsers keep a page quiet until someone touches it ----------
+  // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
+  const sound = (() => {
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5]}, ROUND = 24, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, files, bed, on = false, fresh = true;
+    if (!Ctx) { btn.hidden = true; return {cue() {}, hush() {}, rise() {}}; }
+    const heard = () => on && ctx?.state === 'running' && files, keep = v => { try { localStorage.setItem('sound', v); } catch {} }, kept = () => { try { return localStorage.getItem('sound') === 'on'; } catch { return false; } };
+    const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
+    const ready = async () => {
+      if (!ctx) { ctx = new Ctx(); const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -5; cap.knee.value = 4; cap.ratio.value = 12; cap.attack.value = .002; cap.release.value = .16; out = ctx.createGain(); out.connect(cap).connect(ctx.destination); ctx.onstatechange = show; }
+      const go = ctx.resume().catch(() => {}); files ??= await Promise.all(['sound','ambient'].map(async n => { const r = await fetch(`media/${n}.mp3?v=1`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); })); await Promise.race([go, wait(300)]); show();
+    };
+    const node = (file, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = file; g.gain.value = vol; s.connect(g).connect(out); return {s, g}; };
+    const hush = (name, sec = .25) => { const n = now[name]; if (!n) return; delete now[name]; const t = ctx.currentTime; n.g.gain.setTargetAtTime(0, t, sec/4); n.s.stop(t+sec*1.5); };
+    // one cue; late is how far the picture already is
+    const cue = (name, late = 0) => { if (!heard()) return; hush(name, .05); const [at, len] = CUES[name]; if (late >= len) return; const n = now[name] = node(files[0], 1); n.s.start(0, at+late, len-late); };
+    // the space under the page fades in
+    const rise = (after, sec) => { if (!heard()) return; const t = ctx.currentTime; if (!bed) { bed = node(files[1], 0); Object.assign(bed.s, {loop:true, loopStart:.25, loopEnd:.25+ROUND}); bed.s.start(0, .25); } const g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setValueAtTime(g.value, t+after); g.linearRampToValueAtTime(.42, t+after+sec); };
+    btn.addEventListener('click', async () => {
+      if (on && ctx?.state === 'running') { on = false; keep('off'); show(); out.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => { if (!on) ctx.suspend(); }, 450); return; }
+      on = true; keep('on'); try { await ready(); } catch { on = false; btn.hidden = true; return show(); } if (!on) return;
+      out.gain.setTargetAtTime(.9, ctx.currentTime, .05); if (fresh && state === 'loop' && !calm) { fresh = false; if (bed) bed.g.gain.value = 0; show(); replay(); } else { fresh = false; show(); rise(0, 1.5); }
+    });
+    document.addEventListener('visibilitychange', () => { if (!on || !ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume().catch(() => {}); });
+    show();
+    // someone who had the sound on last time gets it back: at once where the browser allows it, otherwise with the first touch
+    if (kept()) { on = true; fresh = false; show(); ready().then(() => { if (!heard()) for (const e of ['pointerup','keydown']) addEventListener(e, () => { if (on) ctx.resume().then(() => { if (heard() && !bed) rise(0, 2.5); }, () => {}); }, {once:true}); else if (state === 'intro') cue('enter', intro.currentTime); if (state === 'loop' || state === 'still') rise(0, 2.5); }).catch(() => { on = false; btn.hidden = true; }); }
+    return {cue, hush, rise};
+  })();
+
   // ---------- loading: the curl is drawn in one stroke as the entrance arrives, never faster than a hand would, and beats once when it is whole ----------
-  const drawn = () => new Promise(done => { const line = $('#ink polyline'), t0 = performance.now(); let at = 0; (function pen() { const t = clamp((performance.now()-t0)/950), hand = t*t*(3-2*t); at += (Math.min(hand, arrived)-at)*.3; if (arrived === 1 && t === 1 && at > .985) at = 1; line.style.strokeDasharray = at*100+' 200'; if (at < 1) return requestAnimationFrame(pen); root.classList.add('whole'); setTimeout(done, 420); })(); });
+  const drawn = () => new Promise(done => { const line = $('#ink polyline'), t0 = performance.now(); let at = 0; sound.cue('draw'); (function pen() { const t = clamp((performance.now()-t0)/950), hand = t*t*(3-2*t); at += (Math.min(hand, arrived)-at)*.3; if (arrived === 1 && t === 1 && at > .985) at = 1; line.style.strokeDasharray = at*100+' 200'; if (at < 1) return requestAnimationFrame(pen); root.classList.add('whole'); sound.cue('beat'); setTimeout(done, 420); })(); });
 
   // ---------- the show: loading, entrance, loop ----------
   let shape = kind(), state = 'load', arrived = 0; const file = (n, ext) => `media/${shape}${n}.${ext}?v=2`; // raise v after a new render, so nobody keeps an old video beside a new page
   // the words; a wireframe that does not match its letters (say, the font did not load) is left out
-  const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); };
+  const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); if (state === 'intro') sound.cue('words'); };
   const quit = () => { state = 'still'; rest.src = file('', 'webp'); rest.classList.add('on'); root.classList.add('start'); words(); };
   const frame = v => new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(r) : v.addEventListener('timeupdate', r, {once:true}));
   // the loop takes over once its first frame is really on screen, so there is no gap
@@ -54,11 +83,13 @@
   const enter = async () => {
     const whole = drawn(); let src; try { src = await load(file('-intro', 'mp4'), n => arrived = n*.98); load(file('', 'mp4')).catch(() => {}); intro.src = src; await new Promise((ok, no) => { intro.addEventListener('canplay', ok, {once:true}); intro.addEventListener('error', no, {once:true}); }); arrived = 1; } catch { return quit(); }
     await whole; try { const seen = frame(intro); await intro.play(); await Promise.race([seen, wait(400)]); } catch { return quit(); }
-    if (state !== 'load') return; state = 'intro'; intro.classList.add('on'); root.classList.add('start');
+    if (state !== 'load') return; state = 'intro'; intro.classList.add('on'); root.classList.add('start'); sound.cue('enter', intro.currentTime); sound.rise(2.6, 6);
     (function watch() { if (state !== 'intro') return; aim(intro.currentTime); if (intro.currentTime >= WORDS) words(); if (intro.ended) return settle(); requestAnimationFrame(watch); })();
   };
-  const skip = e => { if (state !== 'intro' || intro.currentTime >= SETTLED || e.target.closest?.('a')) return; intro.currentTime = SETTLED; }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
-  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() === shape) return; shape = kind(); if (state === 'still' || calm) return quit(); state = 'turn'; root.classList.add('start'); settle(); }, 200); });
+  // the whole entrance once more, from the empty screen
+  const replay = () => { state = 'load'; root.classList.add('cut'); root.classList.remove('start', 'open', 'whole'); for (const v of [intro, loop, rest]) v.classList.remove('on'); loop.pause(); live = intro; pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); enter(); };
+  const skip = e => { if (state !== 'intro' || intro.currentTime >= SETTLED || e.target.closest?.('a, button')) return; intro.currentTime = SETTLED; sound.hush('enter', .6); sound.rise(0, 3); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
+  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() === shape) return; shape = kind(); if (state === 'still' || calm) return quit(); state = 'turn'; root.classList.add('start'); sound.hush('enter', .6); settle(); }, 200); });
   document.addEventListener('visibilitychange', () => { if (state !== 'intro' && state !== 'loop') return; if (document.hidden) live.pause(); else live.play().catch(() => {}); });
 
   if (calm) quit(); else { fx?.size(); enter(); }

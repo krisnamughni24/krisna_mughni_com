@@ -2,7 +2,7 @@
 
 Personal site of Krisna Mughni, built step by step. It currently has three parts: the loading screen, the entrance and the landing page. The site is in English and has one theme, dark.
 
-It is a static site: no build step, no framework and no 3D engine in the browser. The entrance and the portrait are short videos rendered in advance. Only the loading screen (an SVG) and the pointer trail (a small WebGL shader) are drawn live.
+It is a static site: no build step, no framework and no 3D engine in the browser. The entrance and the portrait are short videos rendered in advance. Only the loading screen (an SVG), the headline and the pointer trail (a small WebGL shader) are drawn live. The sound is two short MP3 files, loaded only when someone turns it on.
 
 ## Run it
 
@@ -23,10 +23,10 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 | `index.html` | Header, landing text and loading screen |
 | `site.js` | The order of loading screen, entrance and loop, and the pointer trail |
 | `style.css` | All styles |
-| `media/` | For wide and tall screens: the entrance (`-intro.mp4`), the loop (`.mp4`), and a still of the loop (`.webp`) |
+| `media/` | For wide and tall screens: the entrance (`-intro.mp4`), the loop (`.mp4`), and a still of the loop (`.webp`). The cues of the entrance (`sound.mp3`) and the loop under the page (`ambient.mp3`) |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
 | `vercel.json`, `.vercelignore` | Cache time for the videos, and what stays off the public site |
-| `studio/` | Source of both videos: a three.js scene, the pictures on its cards, and the script that renders it. Also `mesh.py`, which makes the wireframes of the headline. Not deployed |
+| `studio/` | Source of both videos: a three.js scene, the pictures on its cards, and the script that renders it. Also `mesh.py`, which makes the wireframes of the headline, and `sound.py`, which makes all sound. Not deployed |
 
 ## Common edits
 
@@ -47,6 +47,21 @@ He is made, wakes up and floats free:
 A click, a tap or a key skips to the end. Visitors who ask for reduced motion or less data get a still picture at once.
 
 The moments live in two places that must agree: `LOOSE`, `WORDS` and `SETTLED` in `site.js`, and the tracks in `shots()` in `studio/js/scene.js`. Each track is a list of `[second, value]` points for the camera, the body or the light. The size of the loading curl (`--w` in `style.css`) is its width in the first frame of the video; measure it again after changing the first camera point.
+
+## Sound
+
+Browsers keep a page silent until someone touches it, so the page starts quiet. **Play with sound** in the header plays the entrance again with sound; after that it is an on/off switch, and the choice is remembered.
+
+`python3 studio/sound.py` synthesises everything (needs `numpy`, `scipy` and ffmpeg). To use your own recordings instead, keep the file names and put each cue at the same place in `media/sound.mp3`:
+
+| Cue | Starts in the file | Plays when | Moments, in seconds from its start |
+| --- | --- | --- | --- |
+| `draw` | 0 s | the heart is drawn | 0 to 0.95 stroke |
+| `beat` | 2 s | the heart is whole | 0 beat |
+| `enter` | 5 s | the video starts | 0.1 to 0.8 line, 1.12 / 1.52 / 1.92 / 2.32 pulses, 2.46 eyes open, 2.8 he lets go, 2.8 to 5.3 camera circles |
+| `words` | 16 s | the name appears | 0.1 to 0.68 line, 1.0 full stop, 1.22 to 2.02 letters fill |
+
+`media/ambient.mp3` loops from 0.25 s to 24.25 s. The same numbers are in `CUES` in `site.js` and `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change.
 
 ## Re-render the videos
 
