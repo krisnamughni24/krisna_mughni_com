@@ -14,7 +14,7 @@ play the same beats when one fades into the other.
 Run from the repository root:  python3 studio/sound.py
 Needs: pip install numpy scipy soundfile, plus git and ffmpeg.
 """
-import fnmatch, functools, glob, os, re, subprocess
+import fnmatch, functools, glob, os, re, subprocess, sys
 import numpy as np
 import soundfile as sf
 from scipy.signal import butter, fftconvolve, istft, lfilter, resample, sosfilt, stft
@@ -26,8 +26,8 @@ rng = np.random.default_rng(150)
 
 # where each cue sits in media/sound.mp3, in seconds: start and length (the same numbers are in site.js)
 CUES = {'draw': (0, 1.6), 'beat': (2, 2.6), 'enter': (5, 10.5), 'words': (16, 4.5)}
-# and in media/about.mp3, for the about part: falling in and the way back (seconds of their videos; site.js has them too)
-ABOUT = {'fall': (0, 12.5), 'home': (13, 7.5)}
+# and in media/about.mp3, for the about part: falling in, the way back, a window picked up, and a part of his life gathered (seconds from each start; site.js has them too)
+ABOUT = {'fall': (0, 12.5), 'home': (13, 7.5), 'pick': (21, .7), 'fly': (22, 1.4)}
 BEAT, BAR = .4, 1.6     # 150 beats a minute
 GO = 2.8                # he lets go: the first beat of the battle, in seconds of the entrance
 PULSE = .32             # before that, beats fall on .32 + .4k: his heart
@@ -369,10 +369,10 @@ def sweep(sec, f0, f1, decay):
     t = np.arange(round(sec*SR))/SR; f = f0*(f1/f0)**(t/sec); x = np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-t/decay); return np.stack([x, x])
 
 def fall():
-    """Falling in (seconds of {shape}-about-in.mp4): the cards crack (0 to .18) and burst at .18, the blast throws him on his back at .3,
+    """Falling in (seconds into the about part): the cards crack (0 to .18) and burst at .18, the blast throws him on his back at .3,
     he falls and looks behind him (1.5 to 2.7), swings round and steadies himself (2.9 to 3.9), the portal opens from 4.1 and he drops
-    through it at 5; past it he turns once in empty space (to 7.6) and swims."""
-    b, a = Bus(12.5), Bus(12.5)     # until he rises through the second portal, and the empty space past it
+    through it at 5, turning into a mesh; it closes over him (6 to 6.47), opens again above him (6.7 to 7.2), he rises through it whole (7.35) and swims."""
+    b, a = Bus(12.5), Bus(12.5)     # until he rises through the portal again, and the empty space past it
     BLAST, PASS = .18, 5.
     # the cards crack: high violins tremble in, and the glass ticks
     note(b, 'violins.trem', 'D6', 0, .6, vel=.55, gain=1.3, attack=.1, release=.02, loose=0, shape=lambda t: smooth(t, 0, BLAST), wet=.3)
@@ -405,16 +405,17 @@ def fall():
     for i, n in enumerate(('D5', 'A5', 'D6', 'F#6', 'A6', 'D7', 'F#7', 'A7')): note(b, 'xylo', n, PASS+.02+i*.06, vel=.75, gain=.7, p=-.5+i*.14, wet=.4, loose=0)
     for i in range(16): note(b, 'glock', ('A6', 'D7', 'F#7', 'E7')[i % 4], PASS+.5+i*.055, vel=.4, gain=.18, p=np.sin(i*1.3)*.7, wet=.6, loose=0)
     for n in ('A5', 'D6', 'E6'): note(b, 'violins.trem', n, PASS, 1.1/BEAT, vel=.4, gain=1, attack=.25, release=.2, loose=0, wet=.5)
-    # the world turns over round him: strings and brass swell, the air sweeps from one side to the other, a cymbal and a roll grow into the turn's end
-    TURN, TOP_ = 6.0, 7.1
-    play(b, air(1.3, 300, 1800, lambda t: np.sin(np.pi*np.clip(t/1.1, 0, 1)), 13), TURN, 1.2, gain=.5, attack=.2, release=.1, p=lambda t: np.clip((t-TURN)/1.1, 0, 1)*1.6-.8, wet=.3)
-    for n, g in (('D2', .6), ('A2', .5)): note(b, 'celli.trem', n, TURN, 1.1/BEAT, vel=.6, gain=g*3, attack=.4, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1.1), wet=.35)
-    for inst, n, g in (('horns', 'A3', .55), ('horns', 'D4', .5), ('trombones', 'D3', .5)): note(b, inst, n, TURN+.1, 1/BEAT, vel=.7, gain=g, attack=.5, release=.05, loose=0, shape=lambda t: smooth(t, 0, 1), wet=.35)
-    play(b, read(ROLL), TURN+.2, .9, gain=.5, attack=.3, release=.01, shape=lambda t: .2+.8*smooth(t, 0, .9)**2, wet=.3)
-    w2 = read(SWELL_SHORT); top2 = int(np.argmax(np.convolve(np.abs(w2).max(0), np.ones(2400), 'same')))/SR; play(b, w2[:, max(0, round((top2-1.1)*SR)):], TOP_-1.1, 1.12, gain=.5, release=.02, wet=.3)
-    # the second portal opens over him and he rises through it, whole again from the head down: one hit, a bright D major, glockenspiel climbing as he is made
+    # the portal closes over him: the glockenspiel falls back, a low tone sinks and a soft hit as it shuts; low strings hold while he waits in the dark
+    CLOSE = 6.47
+    for i, n in enumerate(('F#7', 'D7', 'A6', 'F#6', 'D6')): note(b, 'glock', n, 6.0+i*.09, vel=.5-.04*i, gain=.26, p=.4-i*.2, wet=.6, loose=0)
+    play(b, sweep(.9, 220, 70, .4)*.5, CLOSE-.06, gain=.6, wet=.4)
+    hit(b, 'taiko', CLOSE, .5, gain=.75, loose=0, wet=.55); play(b, timp(.5), CLOSE, gain=.5, wet=.55)
+    for n, g in (('D2', .5), ('A2', .4)): note(b, 'celli.trem', n, 6.05, 1.25/BEAT, vel=.45, gain=g*3, attack=.3, release=.1, loose=0, shape=lambda t: .4+.6*smooth(t, 0, 1.2), wet=.4)
+    # it opens again above him and he rises through it, whole again from the head down: a roll and a short swell grow into one hit, a bright D major, glockenspiel climbing as he is made
     OUT = 7.35
     for i, n in enumerate(('D6', 'F#6', 'A6', 'D7')): note(b, 'glock', n, 6.75+i*.1, vel=.55, gain=.28, p=-.3+i*.2, wet=.55, loose=0)
+    play(b, read(ROLL), 6.7, .65, gain=.45, attack=.2, release=.01, shape=lambda t: .2+.8*smooth(t, 0, .65)**2, wet=.3)
+    w2 = read(SWELL_SHORT); top2 = int(np.argmax(np.convolve(np.abs(w2).max(0), np.ones(2400), 'same')))/SR; play(b, w2[:, max(0, round((top2-1.1)*SR)):], OUT-1.1, 1.12, gain=.45, release=.02, wet=.3)
     x = b.mix(); t = np.arange(x.shape[1])/SR; x *= np.clip((OUT+.02-t)/.03, 0, 1)[None]
     for kind, g in (('taiko', 1.1), ('bass drum', .9), ('crash', .5)): hit(a, kind, OUT, .85, gain=g, loose=0, wet=.55)
     play(a, timp(.85), OUT, gain=.8, wet=.6); play(a, read(GONG), OUT, gain=.35, wet=.7)
@@ -428,8 +429,8 @@ def fall():
     return x+y*np.interp(t, (0, OUT+.4, 10.6, 12.4, 12.5), (1, 1, 1, 0, 0))[None]
 
 def home():
-    """The way back (seconds of {shape}-about-out.mp4): the second portal opens below him, he dives through it and turns into a mesh (to 2.1),
-    the world turns back (2.35 to 3.45), he rises through the first portal whole again (3.6), shoots up, the shards fly back together and
+    """The way back (seconds into it): the portal opens below him, he dives through it and turns into a mesh (to 2.1), it closes over him
+    (2.25 to 2.74) and opens again above him (2.8 to 3.25), he rises through it whole again (3.6), shoots up, the shards fly back together and
     the cards are whole at 5.15; the portrait loop's first frame is at 6.2."""
     b = Bus(7.5)
     for i, n in enumerate(('A6', 'F#6', 'D6', 'A5')): note(b, 'glock', n, .1+i*.1, vel=.5, gain=.26, p=.3-i*.2, wet=.55, loose=0)
@@ -437,8 +438,10 @@ def home():
     for i, n in enumerate(('A7', 'F#7', 'D7', 'A6', 'F#6', 'D6', 'A5', 'D5')): note(b, 'xylo', n, 1.0+i*.11, vel=.7, gain=.6, p=.5-i*.14, wet=.4, loose=0)
     note(b, 'celli.trem', 'D2', .5, 1.6/BEAT, vel=.5, gain=1.8, attack=.4, release=.1, loose=0, wet=.35)
     hit(b, 'taiko', 2.1, .55, gain=.8, loose=0, wet=.5)
-    # the world turns back
-    play(b, air(1.3, 300, 1800, lambda t: np.sin(np.pi*np.clip(t/1.1, 0, 1)), 19), 2.35, 1.2, gain=.5, attack=.2, release=.1, p=lambda t: .8-np.clip((t-2.35)/1.1, 0, 1)*1.6, wet=.3)
+    # the portal closes over him and opens again above him
+    for i, n in enumerate(('F#7', 'D7', 'A6', 'F#6')): note(b, 'glock', n, 2.3+i*.09, vel=.48-.04*i, gain=.24, p=.4-i*.2, wet=.6, loose=0)
+    play(b, sweep(.8, 200, 70, .35)*.5, 2.68, gain=.55, wet=.4); hit(b, 'taiko', 2.74, .45, gain=.6, loose=0, wet=.55)
+    for i, n in enumerate(('D6', 'F#6', 'A6', 'D7')): note(b, 'glock', n, 2.85+i*.1, vel=.5, gain=.26, p=-.3+i*.2, wet=.55, loose=0)
     for n, g in (('D2', .6), ('A2', .5)): note(b, 'celli.trem', n, 2.35, 1.1/BEAT, vel=.6, gain=g*3, attack=.4, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1.1), wet=.35)
     w = read(SWELL_SHORT); top = int(np.argmax(np.convolve(np.abs(w).max(0), np.ones(2400), 'same')))/SR; play(b, w[:, max(0, round((top-1.2)*SR)):], 3.6-1.2, 1.22, gain=.5, release=.02, wet=.3)
     # up through the first portal, whole again, and on up fast
@@ -454,6 +457,16 @@ def home():
     return b.mix()
 
 KEND = 5.15
+
+def pick():
+    """A window of the about part is picked up: a glass tick and one high note."""
+    b = Bus(.7); play(b, glass(.05, 0, 3, 61, 1.3), 0, gain=.3, wet=.25); note(b, 'glock', 'A6', .005, vel=.5, gain=.36, wet=.5, loose=0); return b.mix()
+
+def fly():
+    """The windows of one part of his life fly together into a column: air sweeping past and the glockenspiel climbing."""
+    b = Bus(1.4); play(b, air(.9, 500, 2600, lambda t: smooth(t, 0, .8), 23), 0, .9, gain=.5, attack=.1, release=.3, wet=.3)
+    for i, n in enumerate(('D6', 'F#6', 'A6', 'D7', 'F#7')): note(b, 'glock', n, .05+i*.07, vel=.5, gain=.32, p=-.4+i*.2, wet=.6, loose=0)
+    return b.mix()
 
 def ambient():
     """The battle under the landing page: sixteen bars on the entrance's clock (bar 1 at GO), quieter than the entrance, with the theme
@@ -490,17 +503,28 @@ def save(x, name, rate):
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', rate, f'{ROOT}/media/{name}.mp3'], stdin=subprocess.PIPE); p.communicate(x.T.astype('<f4').tobytes()); print(name, round(x.shape[1]/SR, 2), 's', os.path.getsize(f'{ROOT}/media/{name}.mp3')//1024, 'KB', 'peak', round(float(np.abs(x).max()), 3))
 
 
-def main():
+def main(only=None):
+    """Makes every sound file, or with `about` only media/about.mp3."""
     fetch()
+    if only != 'about': entrance()
+    about()
+
+
+def entrance():
     sheet = np.zeros((2, round((CUES['words'][0]+CUES['words'][1]+.5)*SR)))
     for name, make in (('draw', draw), ('beat', beat), ('enter', enter), ('words', words)):
         at, sec = CUES[name]; x = make(); x[:, -round(.25*SR):] *= np.linspace(1, 0, round(.25*SR)); print(' ', name, 'raw peak', round(float(np.abs(x).max()), 2)); sheet[:, round(at*SR):round(at*SR)+x.shape[1]] += x
     save(finish(sheet, .8, 1.35), 'sound', '192k'); read.cache_clear(); save(finish(ambient(), .5, 1.2), 'ambient', '160k')
-    sheet = np.zeros((2, round((ABOUT['home'][0]+ABOUT['home'][1]+.2)*SR)))
-    for name, make in (('fall', fall), ('home', home)):
+
+
+def about():
+    # its own random numbers and takes, so it comes out the same whether or not the entrance was made first
+    global rng; rng = np.random.default_rng(151); TURN.clear()
+    sheet = np.zeros((2, round((max(at+sec for at, sec in ABOUT.values())+.2)*SR)))
+    for name, make in (('fall', fall), ('home', home), ('pick', pick), ('fly', fly)):
         at, sec = ABOUT[name]; x = make()[:, :round(sec*SR)]; x[:, -round(.3*SR):] *= np.linspace(1, 0, round(.3*SR)); sheet[:, round(at*SR):round(at*SR)+x.shape[1]] += x
     save(finish(sheet, .8, 1.3), 'about', '160k')
 
 
 if __name__ == '__main__':
-    main()
+    main(*sys.argv[1:2])

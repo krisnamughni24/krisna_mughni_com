@@ -75,19 +75,19 @@ const EVENTS = [[BURST-.06,'open']], BEATS = [1.12, 1.52, 1.92, 2.32], beat = u 
 // ---------- about me: he falls away from the cards, through a portal, into an empty space where he swims ----------
 // In seconds after the loop's last frame: IN he falls in, AWAY is the swimming loop, BACK takes him up again to the loop's first frame.
 // Falling in: the cards crack and burst at BLAST, the blast throws him on his back, he looks behind him, then swings round to steady himself, arms and legs spread.
-// At PASS he falls through the first portal and turns into a wireframe mesh, part by part; he stops just below it (STOP) and the dark world turns over
-// round him; a second portal opens above him and he rises through it, whole again from the head down, into the empty space where he swims.
-// The way back does the same the other way round: down through the second portal, the world turns back, up through the first and on up to the cards.
+// At PASS he falls through the portal and turns into a white wireframe mesh, part by part; he stops just below it (STOP) and it closes over him;
+// then it opens again above him and he rises through it, whole again from the head down, into the empty space where he swims.
+// The way back does the same the other way round: down through the portal as a mesh, it closes and opens again, and he rises through it whole and on up to the cards.
 export const IN = 10.4, AWAY = 6, BACK = 6.2;
 const G = 6, TOP = 8, FALL = .3, PASS = 5, STOP = 6.05, CEN = 1.45, STROKE = 3, DRAG = 3.2, BLAST = .18, KEND = 5.15, VC = 2.8, VR = 2.1;
 // how far he has fallen: a fall through air that soon stops speeding up (TOP is the fastest he goes); the first portal slows him down to VC, and he comes to rest
-// at STOP; once the world has turned he rises at VR and slows down where he swims. Before 4.2 s this is the plain fall, which the short starts rely on.
+// at STOP; once the portal has opened again he rises at VR and slows down where he swims. Before 4.2 s this is the plain fall, which the short starts rely on.
 const freefall = a => -TOP*TOP/G*Math.log(Math.cosh(G*Math.max(0, a-FALL)/TOP)), fast = a => a < FALL ? 0 : TOP*Math.tanh(G*(a-FALL)/TOP);
 const speed = a => (a < 5.2 ? -mix(fast(a), VC, smooth(a, 4.2, 4.95)) : -VC*(1-smooth(a, 5.2, STOP)))+VR*smooth(a, 6.85, 7.4)*(1-smooth(a, 8.3, 10));
 const PATH = (() => { const dt = 1/960, y = [freefall(4.2)]; for (let a = 4.2; a < 16; a += dt) y.push(y[y.length-1]+(speed(a)+4*speed(a+dt/2)+speed(a+dt))/6*dt); return {dt, y}; })();
 const drop = a => { if (a <= 4.2) return freefall(a); const x = (a-4.2)/PATH.dt, i = Math.min(PATH.y.length-2, Math.floor(x)), f = x-i; return PATH.y[i]*(1-f)+PATH.y[i+1]*f; };
-// heights: the first portal (YG) and the second (YE), where he rests between them (YB, his middle), and where he swims (YW, from his middle at rest on the ground); YS0 is where the dust was laid out before
-const YG = CEN+drop(PASS), YB = CEN+drop(STOP), YE = YB+1.95, YW = drop(IN), YS0 = freefall(PASS)-TOP*Math.tanh(G*(PASS-FALL)/TOP)/DRAG;
+// heights: the portal (YG; YE is where it opens again, the same place), where he rests below it (YB, his middle), and where he swims (YW, from his middle at rest on the ground); YS0 is where the dust was laid out before
+const YG = CEN+drop(PASS), YB = CEN+drop(STOP), YE = YG, YW = drop(IN), YS0 = freefall(PASS)-TOP*Math.tanh(G*(PASS-FALL)/TOP)/DRAG;
 
 // The page starts the fall at any half second of the portrait loop, and the way back at any half second of the swimming loop, so it never has to fade between them.
 // START is when the fall starts (LOOP: at the end of the loop) and BACKAT how long after it the way back starts; each loop's own clock runs on from there and is pulled back within the first second or two, so every start ends up in the same picture.
@@ -154,43 +154,41 @@ let S, dust, gather, core; const PINK = new T.Color('#FF3D7F'), hands = new T.Ve
   };
   back.material.map = backdrop('#313131', '#4C4C4D', [.62, .3, .55]);
   const was = seed;
-  // where he swims, and how the camera sees him there
-  SW = pick({yaw:.62, pitch:1.12, d:7.6, tx:1.05, ty:.45, el:.1, az:.1, fov:24}, {yaw:.62, pitch:.86, d:11, tx:.05, ty:-.55, el:.1, az:.08, fov:26});
+  // where he swims, and how the camera sees him there: near the middle, with room all round him for the windows
+  SW = pick({yaw:.62, pitch:1.12, d:8.6, tx:.3, ty:.2, el:.1, az:.1, fov:24}, {yaw:.62, pitch:.86, d:11, tx:.05, ty:-.1, el:.1, az:.08, fov:26});
   const D0 = S.dist(99), Y0 = S.y(99), X0 = S.x(99), F = S.face(99), P = PASS, YR = YB-CEN; AB = {D0, Y0, X0, in:{
     // the camera: shaken and pushed back by the blast, above him while he lies on his back, round to his side as he looks behind him, level with him as he steadies,
-    // above again to see the portal, still while the world turns, a little below him to see the second portal over him, then beside him
+    // above again to see the portal, still while it closes over him, a little below him to see it open again over him, then beside him
     dist:track([[0,D0],[BLAST,D0],[.6,D0+.45],[1.6,D0+.8],[3,D0+.9],[4,D0+.7],[4.7,D0+1.3],[5.5,D0+1.2],[STOP,D0+.9],[7.1,D0+.9],[7.7,D0+1.05],[8.6,SW.d+.5],[9.9,SW.d],[IN,SW.d]]),
-    el:track([[0,0],[.3,0],[1.3,pick(.5, .38)],[2.7,pick(.38, .28)],[3.7,pick(-.04, 0)],[4.6,pick(.26, .22)],[5.4,.3],[STOP,.18],[7.1,.08],[7.7,-.08],[8.8,SW.el],[IN,SW.el]]),
+    el:track([[0,0],[.3,0],[1.3,pick(.5, .38)],[2.7,pick(.38, .28)],[3.7,pick(-.04, 0)],[4.6,pick(.26, .22)],[5.4,.3],[5.95,.04],[6.4,-.16],[7.1,-.16],[7.7,-.08],[8.8,SW.el],[IN,SW.el]]),
     az:track([[0,0],[.4,0],[1.6,.18],[2.8,.42],[4,.38],[5,.32],[STOP,.28],[7.1,.24],[8.1,.16],[9.7,SW.az],[IN,SW.az]]), roll:track([[0,0],[1,0],[2.5,.05],[4,-.04],[5,0],[IN,0]]),
-    ahead:track([[0,0],[3.9,0],[4.6,1],[5.2,.6],[5.9,0],[6.6,0],[7.1,-.75],[7.7,-.3],[8.5,0],[IN,0]]), fov:track([[0,26],[BLAST,26],[.55,30],[1.6,28],[3,29],[4.6,33],[5.3,32],[STOP,30],[7.1,30],[7.7,31],[9.2,SW.fov],[IN,SW.fov]]),
+    ahead:track([[0,0],[3.9,0],[4.6,1],[5.2,.6],[5.9,0],[6.3,-.3],[6.7,-.3],[7.1,-.75],[7.7,-.3],[8.5,0],[IN,0]]), fov:track([[0,26],[BLAST,26],[.55,30],[1.6,28],[3,29],[4.6,33],[5.3,32],[STOP,30],[7.1,30],[7.7,31],[9.2,SW.fov],[IN,SW.fov]]),
     tx:track([[0,X0],[.6,X0],[1.8,0],[7.6,0],[9.1,SW.tx],[IN,SW.tx]]),
-    // his body: thrown on his back, rolled a little to the side he looks to, swung round face down and spread out, still through both portals, then into swimming
+    // his body: thrown on his back, rolled a little to the side he looks to, swung round face down and spread out, still while the portal closes and opens, then into swimming
     yaw:track([[0,F],[1.2,F+.1],[2.8,F+.3],[4,F+.45],[5,F+.5],[7.3,F+.62],[8.3,(F+.62+SW.yaw)/2],[9.4,SW.yaw],[IN,SW.yaw]]),
     pitch:track([[0,0],[.3,0],[.55,-.36],[1,-1.05],[1.6,-1.3],[2.7,-1.34],[3,-1.2],[3.5,-.1],[4,.76],[4.4,.95],[5,.95],[7.4,.95],[8.4,SW.pitch+.1],[9.4,SW.pitch],[IN,SW.pitch]]),
     roll2:track([[0,0],[1.5,0],[2.1,.3],[2.7,.25],[3.3,0]]), lift:track([[0,0],[.3,0],[.52,.14],[.95,0]]),
     fall:track([[0,0],[.3,0],[.8,.45],[2.8,.45],[3.6,0]]), blown:track([[0,0],[.26,0],[.46,1],[2.7,.85],[3.5,0]]), box:track([[0,0],[3,0],[3.9,1],[7.6,1],[8.8,0]]), swim:track([[0,0],[7.9,0],[9.3,1]]),
     look:track([[0,0],[1.5,0],[2.1,1],[2.7,1],[3.3,0]]), reach:track([[0,0]]), shock:track([[0,0],[.22,0],[.34,1],[.9,.5],[1.5,0]]),
     gaze:track([[0,0],[.3,0],[.6,.2],[1.5,.25],[2.7,.1],[3.3,-.2],[4.2,-.5],[5,-.45],[6,-.2],[7.2,-.45],[9,-.55],[IN,-.55]]),
-    // the space, the light, the blast, the portals and the turning world
-    about:track([[0,0],[7.3,0],[7.7,1]]), dark:track([[0,1],[.4,1],[4.6,.45],[IN,.45]]), portal:track([[0,0],[4.1,0],[4.7,1],[6,1],[7.1,.8],[7.6,0]]), exit:track([[0,0],[6.7,0],[7.2,1],[8.3,1],[9,0]]),
-    flash:track([[0,0],[4.9,0],[5.05,.35],[5.6,0],[7.25,0],[7.4,.6],[8,0]]), blast:track([[0,0],[BLAST-.02,0],[BLAST+.03,1],[BLAST+.55,0]]), crack:track([[0,0],[.02,0],[BLAST,1]]),
-    rain:track([[0,0],[.3,0],[.9,1],[7.3,1],[7.7,0]]), drift:track([[0,0],[7.3,0],[7.7,1]]), wind:track([[0,0],[.28,0],[.45,.6],[1.1,.35],[5,.35],[6,0],[7.2,-.2],[8.6,0],[IN,0]]), turn:track([[0,0],[6,0],[7.1,Math.PI]]),
+    // the space, the light, the blast, and the portal: open (portal), closed over him, and open again above him (exit)
+    about:track([[0,0],[7.3,0],[7.7,1]]), dark:track([[0,1],[.4,1],[4.6,.45],[IN,.45]]), portal:track([[0,0],[4.1,0],[4.7,1],[6,1],[6.5,0]]), exit:track([[0,0],[6.7,0],[7.2,1],[8.3,1],[9,0]]),
+    flash:track([[0,0],[4.9,0],[5.05,.35],[5.6,0],[6.3,0],[6.47,.22],[6.85,0],[7.25,0],[7.4,.6],[8,0]]), blast:track([[0,0],[BLAST-.02,0],[BLAST+.03,1],[BLAST+.55,0]]), crack:track([[0,0],[.02,0],[BLAST,1]]),
+    rain:track([[0,0],[.3,0],[.9,1],[7.3,1],[7.7,0]]), drift:track([[0,0],[7.3,0],[7.7,1]]), wind:track([[0,0],[.28,0],[.45,.6],[1.1,.35],[5,.35],[6,0],[7.2,-.2],[8.6,0],[IN,0]]),
   }, back:{
-    // down through the second portal, still while the world turns back, then up through the first and on up, fast, to the cards
+    // down through the portal, still while it closes over him and opens again above him, then up through it and on up, fast, to the cards
     y:track([[0,YW],[.35,YW+.08],[.9,YW-.7],[1.6,YW-2.5],[2.1,YR+.35],[2.45,YR],[3.25,YR],[3.7,YR+.9],[4.1,YR+2.6],[4.5,YR+7.5],[5,-6.5],[5.5,-.8],[5.9,0],[BACK,0]]),
     yaw:track([[0,SW.yaw],[.3,SW.yaw],[1.6,F+.6],[3.3,F+.4],[5.2,F],[BACK,F]]), pitch:track([[0,SW.pitch],[.3,SW.pitch],[1.2,.95],[2.45,.9],[3.25,.5],[3.9,-.1],[5.2,-.05],[5.9,0],[BACK,0]]),
     fall:track([[0,0],[3.6,0],[4.1,1],[5.3,1],[5.9,0]]), swim:track([[0,1],[.7,0]]), box:track([[0,0],[.3,0],[1.1,1],[3.4,1],[4,0]]), gaze:track([[0,-.55],[.5,-.3],[2.4,-.4],[3.4,-.6],[4.6,-.4],[5.9,0]]),
-    dist:track([[0,SW.d],[.4,SW.d],[1.3,D0+1.5],[2.45,D0+1],[3.3,D0+1],[3.9,D0+1.6],[4.5,D0+3.6],[5.2,D0+3],[5.9,D0],[BACK,D0]]), el:track([[0,SW.el],[.4,SW.el],[1.2,.3],[2.45,.15],[3.3,-.12],[4.2,-.35],[5.2,-.2],[5.9,0],[BACK,0]]),
+    dist:track([[0,SW.d],[.4,SW.d],[1.3,D0+1.5],[2.45,D0+1],[3.3,D0+1],[3.9,D0+1.6],[4.5,D0+3.6],[5.2,D0+3],[5.9,D0],[BACK,D0]]), el:track([[0,SW.el],[.4,SW.el],[1.2,.3],[1.95,.12],[2.4,-.14],[3.3,-.14],[4.2,-.35],[5.2,-.2],[5.9,0],[BACK,0]]),
     az:track([[0,SW.az],[1.2,.3],[2.45,.25],[3.3,.2],[4.6,-.3],[5.9,0],[BACK,0]]), roll:track([[0,0],[1,-.03],[2.4,.03],[4.5,.04],[5.9,0],[BACK,0]]),
     fov:track([[0,SW.fov],[1.2,30],[2.45,30],[3.3,31],[4.4,33],[5.3,28],[5.9,26],[BACK,26]]), tx:track([[0,SW.tx],[1,0],[5.2,0],[5.9,X0],[BACK,X0]]), ahead:track([[0,0],[.4,0],[1.1,.8],[2,.3],[2.6,0],[3.2,-.7],[3.8,-.4],[4.4,0],[BACK,0]]),
     frame:track([[0,0],[.5,0],[2.4,1]]), home:track([[0,0],[5.2,0],[5.9,1]]),
-    about:track([[0,1],[1.75,1],[2.1,0]]), dark:track([[0,.45],[2.1,.45],[5.9,1]]), portal:track([[0,0],[2.6,0],[3.1,1],[4,1],[4.6,0]]), exit:track([[0,0],[.1,0],[.6,1],[2,1],[2.7,0]]),
-    flash:track([[0,0],[1.85,0],[2,.4],[2.5,0],[3.5,0],[3.65,.6],[4.2,0]]), rain:track([[0,0],[1.7,0],[2.1,1],[5.2,1],[5.7,0]]), drift:track([[0,1],[1.6,1],[2,0]]),
-    wind:track([[0,0],[.5,0],[1.1,.3],[2.2,.3],[2.6,0],[3.6,0],[4.2,-.6],[5.3,-.6],[5.9,0]]), turn:track([[0,Math.PI],[2.35,Math.PI],[3.45,TAU]]),
+    about:track([[0,1],[1.75,1],[2.1,0]]), dark:track([[0,.45],[2.1,.45],[5.9,1]]), portal:track([[0,0],[2.8,0],[3.25,1],[4,1],[4.6,0]]), exit:track([[0,0],[.1,0],[.6,1],[2.25,1],[2.75,0]]),
+    flash:track([[0,0],[1.85,0],[2,.4],[2.5,0],[2.6,0],[2.74,.2],[3.05,0],[3.5,0],[3.65,.6],[4.2,0]]), rain:track([[0,0],[1.7,0],[2.1,1],[5.2,1],[5.7,0]]), drift:track([[0,1],[1.6,1],[2,0]]),
+    wind:track([[0,0],[.5,0],[1.1,.3],[2.2,.3],[2.6,0],[3.6,0],[4.2,-.6],[5.3,-.6],[5.9,0]]),
     blown:track([[0,0]]), look:track([[0,0]]), reach:track([[0,0]]), shock:track([[0,0]]), roll2:track([[0,0]]), lift:track([[0,0]]), blast:track([[0,0]]), crack:track([[0,0]]),
   }};
-  // the world turns about the line through him at rest that runs along the camera's view then
-  { const a = AB.in.az(6.55), e = AB.in.el(6.55); AB.axis = new T.Vector3(Math.sin(a)*Math.cos(e), Math.sin(e), Math.cos(a)*Math.cos(e)).normalize(); AB.pivot = new T.Vector3(0, YB, 0); }
   // where he is whole and where he is a mesh: whole above the height scan(part, k) returns (-1e9: whole, 1e9: all mesh)
   AB.scan = (part, k) => part === 'in' ? (k < 4 ? -1e9 : k < 5.98 ? YG : k < 6.9 ? 1e9 : k < 9.6 ? YE : -1e9) : part === 'back' ? (k < 2.3 ? YE : k < 3.3 ? 1e9 : k < 4.4 ? YG : -1e9) : -1e9;
   // every card breaks into shards, with sparks and a shock bubble of its own
@@ -201,8 +199,8 @@ let S, dust, gather, core; const PINK = new T.Color('#FF3D7F'), hands = new T.Ve
   // specks of dust he falls past, and the slower ones of the space he swims in
   const dot = canvas(32, 32, x => { x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 16, 14, 0, TAU); x.fill(); }), specks = (n, at) => { const p = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({color:'#EDE6F2', map:dot, alphaTest:.02, size:.04, transparent:true, opacity:0, depthWrite:false})); p.geometry.setAttribute('position', new T.BufferAttribute(Float32Array.from({length:n*3}, (_, i) => at(i/3|0, i%3)), 3)); p.frustumCulled = false; p.visible = false; stage.add(p); return p; };
   const fallen = Array.from({length:3200}, () => { const a = Math.random()*TAU, r = 1.8+Math.random()**1.5*5.5; return [Math.sin(a)*r, YS0-8+Math.random()*(12-YS0+8), Math.cos(a)*r*.9]; });
-  // the dark world he falls through, which turns over round him: its dust and the first portal
-  old = quiet(() => new T.Group()); old.matrixAutoUpdate = false; stage.add(old);
+  // the dark world he falls through: its dust and the portal
+  old = quiet(() => new T.Group()); stage.add(old);
   rain = specks(fallen.length, (i, k) => fallen[i][k]); rain.material.size = .06; old.add(rain);
   const space = Array.from({length:700}, () => { const z = -9+Math.random()*12, near = z > -2, far = SW.d-z, half = far*Math.tan(SW.fov*Math.PI/360)*pick(1.78, .5625)+1.2; return {x:(Math.random()*2-1)*half, y:YW+CEN+(Math.random()*2-1)*7, z, span:half*2, m:near ? 2 : 1}; });
   drift = specks(space.length, (i, k) => [space[i].x, space[i].y, space[i].z][k]); drift.userData.space = space; drift.material.size = .03;
@@ -212,11 +210,73 @@ let S, dust, gather, core; const PINK = new T.Color('#FF3D7F'), hands = new T.Ve
   const hole = canvas(256, 256, (x, w) => { const c = w/2, g = x.createRadialGradient(c, c, 0, c, c, c); for (const [k, o] of [[0,.9],[.6,.75],[.88,.25],[.93,0],[1,0]]) g.addColorStop(k, `rgba(18,8,22,${o})`); x.fillStyle = g; x.fillRect(0, 0, w, w); });
   gate = new T.Group(); for (const [map, c, k, add] of [[hole, '#FFFFFF', 1, false], [ring, PINK, 1.6, true], [swirl, '#FFB8D0', .7, true]]) { const m = sheet(map, 1, 1, {color:new T.Color(c).multiplyScalar(k), ...(add ? {blending:T.AdditiveBlending} : {})}); m.rotation.x = -Math.PI/2; gate.add(m); } gate.position.set(0, YG, 0); gate.visible = false; old.add(gate);
   deep.material.map = backdrop('#28232F', '#4C2C49', pick([.3, .44, .62], [.5, .3, .7]));
-  // the second portal, in the empty space, which he rises through
+  // the portal once more, where it opens again over him
   exit = gate.clone(); exit.position.set(0, YE, 0); exit.visible = false; stage.add(exit);
   seed = was;
 };
 let rain, drift, gate, exit, old; const deep = quiet(() => new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({depthWrite:false, transparent:true, opacity:0}))); deep.renderOrder = -8; sc.add(deep);
+
+// ---------- about me: the windows of his life, floating round him in the empty space ----------
+// site.js hands over what they say (studio.windows) and where the pointer is. A window can be grabbed and thrown; it drifts back to its place.
+// A click gathers the windows of one part of his life (a band: Now, Before, ...) into a column, the others step back; another click lets them go.
+const float = quiet(() => new T.Group()); float.visible = false; sc.add(float);
+let wins = [], aim = -1, held = null, band = null, view = null, startle = 0; const gazeAt = {x:0, y:0};
+const ray = new T.Raycaster(), plane = new T.Plane(), P2 = new T.Vector2(), V5 = new T.Vector3(), SIDE = new T.Vector3(), UP = new T.Vector3(), AHEAD = new T.Vector3(), Q6 = new T.Quaternion(), E6 = new T.Euler(0, 0, 0, 'YXZ');
+// the glass of a window, as on the cards; text shrinks to fit, then is cut short
+const pane = (x, w, h) => { round(x, 6, 6, w-12, h-12, 46); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(120,120,130,.68)'); g.addColorStop(1, 'rgba(52,52,58,.66)'); x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke(); };
+const say = (x, text, at, y, max, px, least, weight = 500) => { let k = px; do x.font = `${weight} ${k}px Host Grotesk`; while (x.measureText(text).width > max && --k > least); let t = text; while (x.measureText(t).width > max && t.length > 1) t = t.slice(0, -2)+'…'; x.fillText(t, at, y); };
+const tag = (x, text) => { x.letterSpacing = '0px'; x.fillStyle = '#FF7FA8'; x.font = '500 32px Host Grotesk'; x.fillText(text, 40, 62); };
+const drawWindow = (it, pics) => {
+  if (it.langs) return [canvas(1024, 280, (x, w, h) => { pane(x, w, h); tag(x, it.label ?? it.band); const cell = (w-80)/it.langs.length;
+    it.langs.forEach((l, i) => { const cx = 40+cell*(i+.5), f = pics[l.flag]; x.save(); round(x, cx-64, 92, 128, 86, 12); x.clip(); if (f) x.drawImage(f, cx-64, 92, 128, 86); x.restore(); round(x, cx-64, 92, 128, 86, 12); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.18)'; x.stroke();
+      x.textAlign = 'center'; x.fillStyle = '#F4F4F5'; say(x, l.name, cx, 232, cell-12, 36, 26); x.textAlign = 'left'; }); }), 280/1024];
+  if (it.chips) { const m = document.createElement('canvas').getContext('2d'); m.font = '500 36px Host Grotesk'; let rows = 1, at = 40; for (const c of it.chips) { const cw = m.measureText(c).width+44; if (at+cw > 984) { rows++; at = 40; } at += cw+12; } const H = 96+rows*62+(rows-1)*12+36;
+    return [canvas(1024, H, (x, w, h) => { pane(x, w, h); tag(x, it.label ?? it.band); let cx = 40, cy = 92; x.font = '500 36px Host Grotesk';
+      for (const c of it.chips) { const cw = x.measureText(c).width+44; if (cx+cw > w-40) { cx = 40; cy += 74; } round(x, cx, cy, cw, 62, 20); x.fillStyle = 'rgba(255,255,255,.1)'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.16)'; x.stroke(); x.fillStyle = '#F4F4F5'; x.fillText(c, cx+22, cy+43); cx += cw+12; } }), H/1024]; }
+  return [canvas(1024, 260, (x, w, h) => { pane(x, w, h); tag(x, it.label ?? it.band);
+    if (it.year) { x.font = '500 30px Host Grotesk'; const tw = x.measureText(it.year).width; round(x, w-40-tw-28, 28, tw+28, 46, 14); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.22)'; x.stroke(); x.fillStyle = 'rgba(244,244,245,.78)'; x.fillText(it.year, w-40-tw-14, 61); }
+    round(x, 40, 92, 124, 124, 30); x.fillStyle = it.hot ? 'rgba(255,61,127,.24)' : 'rgba(255,255,255,.1)'; x.fill(); const i = pics[it.icon]; if (i) x.drawImage(i, 70, 122, 64, 64);
+    x.fillStyle = '#F4F4F5'; x.letterSpacing = '-1.4px'; say(x, it.title, 196, 146, w-236, 54, 40); x.fillStyle = 'rgba(244,244,245,.66)'; x.letterSpacing = '-.5px'; say(x, it.sub, 196, 200, w-236, 40, 30, 400); }), 260/1024];
+};
+// a soft pink light round the window under the pointer or in the hand
+const glint = quiet(() => sheet(canvas(512, 160, (x, w, h) => { x.shadowColor = '#FF3D7F'; x.shadowBlur = 26; x.strokeStyle = 'rgba(255,140,180,.9)'; x.lineWidth = 7; round(x, 30, 30, w-60, h-60, 26); x.stroke(); }), 1, 1, {blending:T.AdditiveBlending, opacity:0, color:new T.Color('#FF6A9A').multiplyScalar(1.3)})); float.add(glint);
+// where each window floats: an angle round him that sweeps slowly to and fro on its own side (never in front of him), a height, a distance and a size
+const berth = i => { const f = k => ((i+1)*k)%1, side = i%2 ? 1 : -1; return pick({a0:.78, a1:2.75, side, y:-1+2.4*f(.381966), r:1.75+.5*f(.7548), s:.7+.16*f(.5698), w:.018+.016*f(.2876), u:f(.618034), ph:f(.1234)*TAU},
+  {a0:.55, a1:2.6, side, y:(i%4 < 2 ? 1 : -1)*(1.05+1.05*f(.381966)), r:.85+.3*f(.7548), s:.56+.1*f(.5698), w:.018+.016*f(.2876), u:f(.618034), ph:f(.1234)*TAU}); };
+const fresh = () => { held = null; band = null; aim = -1; for (const w of wins) { w.pos.set(0, YW+CEN, 0); w.vel.set(0, 0, 0); w.size = 0; w.fade = 0; w.mesh.visible = false; } };
+// the column of a band, in camera space at depth D: the free part of the screen comes from site.js (view.free, in CSS pixels of the stage)
+const column = list => { const D = pick(4.4, 6.4), t = Math.tan(cam.fov*Math.PI/360), hh = D*t, hw = hh*cam.aspect, v = view ?? {dw:1, dh:1, ox:0, oy:0, free:[.6, .12, .94, .94]}, [x0, y0, x1, y1] = v.free, gap = 12, tot = list.reduce((s, w) => s+w.k, 0);
+  let cw = Math.min(x1-x0, pick(360, 440)); if (cw*tot+gap*(list.length-1) > y1-y0) cw = Math.max(40, (y1-y0-gap*(list.length-1))/tot);
+  const cx = pick(x1-cw/2, (x0+x1)/2); let y = (y0+y1)/2-(cw*tot+gap*(list.length-1))/2;
+  return list.map(w => { const h = cw*w.k, cy = y+h/2; y += h+gap; return {X:((cx-v.ox)/v.dw*2-1)*hw, Y:(1-(cy-v.oy)/v.dh*2)*hh, D, s:cw/v.dw*2*hw}; }); };
+// each picture of the about part: az is where the camera looks from, at his middle (y)
+const glide = (A, y, dt, az) => {
+  const on = !A ? 0 : A.part === 'in' ? smooth(A.k, 8.1, 8.5) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, .8);
+  float.visible = on > 0 && wins.length > 0; if (!float.visible) { aim = -1; glint.material.opacity = 0; return; }
+  if (A.part === 'back') { band = null; held = null; aim = -1; }
+  cam.updateMatrixWorld(); const t = now, k = 1-Math.exp(-dt*7), right = SIDE.setFromMatrixColumn(cam.matrixWorld, 0), up = UP.setFromMatrixColumn(cam.matrixWorld, 1), ahead = cam.getWorldDirection(AHEAD);
+  const crew = band ? wins.filter(w => w.band === band).sort((a, b) => a.at-b.at) : [], slots = crew.length ? column(crew) : [], sway = .14*Math.sin(t*.09)+gazeAt.x*.0;
+  wins.forEach((w, i) => {
+    const sp = berth(i), born = A.part === 'in' ? smooth(A.k, 8.15+i*.05, 9.1+i*.05) : on, j = crew.indexOf(w), lit = (held?.w === w || aim === i) ? 1 : 0, to = new T.Vector3(); let size, look = new T.Quaternion();
+    if (j >= 0) { const q = slots[j]; to.copy(cam.position).addScaledVector(right, q.X).addScaledVector(up, q.Y).addScaledVector(ahead, q.D); size = q.s; look.copy(cam.quaternion); }
+    else { const a = sp.side*(sp.a0+(sp.a1-sp.a0)*(.5-.5*Math.cos(TAU*(sp.u+sp.w*t))))+sway+Math.sin(t*.31+sp.ph)*.08, r = sp.r*(band ? 1.25 : 1)*mix(.2, 1, born);
+      to.set(Math.sin(a)*r, y+sp.y*mix(.2, 1, born)+Math.sin(t*.6+sp.ph)*.08, Math.cos(a)*r*.8); size = sp.s*(band ? .85 : 1); look.setFromEuler(E6.set(Math.sin(t*.4+sp.ph)*.05, az+Math.sin(a)*.62, Math.sin(t*.27+sp.ph*2)*.06)); }
+    if (born < .01) to.set(0, y, 0);
+    if (held?.w === w) { const v = V5.clone().copy(held.to).sub(w.pos).divideScalar(Math.max(dt, 1/120)).clampLength(0, 9); w.vel.lerp(v, .5); w.pos.copy(held.to);
+      const turn = new T.Vector3().crossVectors(ahead, w.vel), n = turn.length(); look.copy(cam.quaternion); if (n > 1e-4) look.premultiply(Q6.setFromAxisAngle(turn.divideScalar(n), Math.min(.55, w.vel.length()*.07))); }
+    else { const K = 24, Cd = 8.2; w.vel.addScaledVector(V5.copy(to).sub(w.pos), K*dt).multiplyScalar(Math.max(0, 1-Cd*dt)); w.pos.addScaledVector(w.vel, dt); }
+    w.size += (size*born*(1+lit*.07)-w.size)*k; w.fade += ((band && j < 0 ? .3 : 1)*born-w.fade)*k; w.mesh.quaternion.slerp(look, held?.w === w ? .5 : k);
+    w.mesh.position.copy(w.pos); w.mesh.scale.setScalar(Math.max(.001, w.size)); w.mesh.material.opacity = w.fade; w.mesh.material.color.setScalar(mix(.92, 1.08, lit)); w.mesh.visible = w.fade > .01; w.mesh.renderOrder = j >= 0 ? 2 : 0;
+    // thrown at him: he flinches
+    if (held?.w !== w && w.vel.length() > 2.6 && t > startle && boy && w.pos.distanceTo(head()) < .75) { boy.feel('surprised', 1.4); startle = t+2.5; }
+  });
+  // the light round the window in the hand or under the pointer, and where he looks
+  const g = held?.w ?? (aim >= 0 ? wins[aim] : null); glint.material.opacity += ((g ? .85 : 0)-glint.material.opacity)*k;
+  if (g) { glint.position.copy(g.pos).addScaledVector(ahead, .01); glint.quaternion.copy(g.mesh.quaternion); glint.scale.set(g.size*1.1, g.size*(g.k+.08)*1.1, 1); glint.renderOrder = g.mesh.renderOrder-1; }
+  const see = g ?? (crew[0] || null); let gx = 0, gy = 0; if (see && boy) { const p = see.pos.clone().project(cam), h = head().project(cam); gx = clamp((p.x-h.x)*1.4, -1, 1); gy = clamp((p.y-h.y)*1.4, -1, 1); }
+  gazeAt.x += (gx-gazeAt.x)*(1-Math.exp(-dt*3)); gazeAt.y += (gy-gazeAt.y)*(1-Math.exp(-dt*3));
+};
+const hitWin = (nx, ny) => { if (!float.visible) return -1; ray.setFromCamera(P2.set(nx, ny), cam); const live_ = wins.filter(w => w.mesh.visible && w.fade > .25), hits = ray.intersectObjects(live_.map(w => w.mesh), false); if (!hits.length) return -1; const top = hits.sort((a, b) => b.object.renderOrder-a.object.renderOrder || a.distance-b.distance)[0]; return wins.findIndex(w => w.mesh === top.object); };
 
 // ---------- making him: wireframe, clay and colour are three pictures, laid over each other until MADE ----------
 const FLAT = new T.Color('#313131'), GREY = new T.Color('#7C7C88'), look = {
@@ -234,7 +294,7 @@ const markCurl = (hair, crown) => {
 let lens = [], skin = [], scanH = -1e9;
 // where he is a mesh: the coloured model keeps what is above scanH, the mesh what is below
 const wholeCut = new T.Plane(new T.Vector3(0, 1, 0), 1e9), meshCut = new T.Plane(new T.Vector3(0, -1, 0), -1e9);
-const scanLook = quiet(() => ({solid:new T.MeshBasicMaterial({color:'#1B0C21', polygonOffset:true, polygonOffsetFactor:2, polygonOffsetUnits:2, clippingPlanes:[meshCut]}), wire:new T.MeshBasicMaterial({wireframe:true, color:new T.Color('#FF6A9A').multiplyScalar(1.25), clippingPlanes:[meshCut]}), curl:new T.MeshBasicMaterial({color:PINK, depthTest:false, depthWrite:false, clippingPlanes:[meshCut]})}));
+const scanLook = quiet(() => ({solid:new T.MeshBasicMaterial({color:'#232328', polygonOffset:true, polygonOffsetFactor:2, polygonOffsetUnits:2, clippingPlanes:[meshCut]}), wire:new T.MeshBasicMaterial({wireframe:true, color:'#E8E8F0', clippingPlanes:[meshCut]}), curl:new T.MeshBasicMaterial({color:PINK, depthTest:false, depthWrite:false, clippingPlanes:[meshCut]})}));
 scanLook.curl.onBeforeCompile = (...a) => look.curl.onBeforeCompile(...a); scanLook.curl.customProgramCacheKey = () => 'scan-curl';
 class Making extends Pass {
   constructor() {
@@ -257,7 +317,7 @@ class Making extends Pass {
   render(R, _, out) {
     const u = now+INTRO, was = R.autoClear; R.autoClear = false; const draw = (t, bg, alpha) => { R.setRenderTarget(t); R.setClearColor(bg, alpha); R.clear(); };
     if (u >= MADE) { draw(out, '#000000', 1); R.render(sc, cam);
-      // the mesh part of him, over the picture: a dark fill, pink wires and the pink curl
+      // the mesh part of him, over the picture: a dark fill, white wires and the pink curl, as in the entrance
       if (scanH > -1e8) { const kept = [stage.visible, back.visible, deep.visible]; stage.visible = back.visible = deep.visible = false; for (const m of lens) m.visible = false; for (const m of [scanLook.solid, scanLook.wire, scanLook.curl]) { sc.overrideMaterial = m; R.render(sc, cam); } sc.overrideMaterial = null; [stage.visible, back.visible, deep.visible] = kept; for (const m of lens) m.visible = true; }
       R.autoClear = was; return; }
     const only = (him, rest, wall) => { boy.g.visible = him; stage.visible = rest; back.visible = wall; }, cast = m => { sc.overrideMaterial = m; R.render(sc, cam); sc.overrideMaterial = null; };
@@ -297,13 +357,12 @@ const frame = (dt, draw = true) => {
     if (A.part !== 'back') { const a = k, hold = 1-smooth(a, .15, 1.1); m = smooth(a, 7.9, 9.6); y = CEN+bobHome*hold+drop(a)+bob*m+v.lift(a); yaw = mix(v.yaw(a), yawHome, hold)+wob*m; pitch = v.pitch(a)+surge*m; roll = rollHome*hold+v.roll2(a); }
     else { const c = A.k, h = v.home(c); m = 1-v.frame(c); y = CEN+mix(v.y(c)+bob*(1-smooth(c, 0, .6)), bobHome, h); yaw = mix(v.yaw(c)+wob*(1-smooth(c, 0, .6)), yawHome, h); pitch = v.pitch(c)+surge*(1-smooth(c, 0, .6)); roll = rollHome*h; }
     boy.g.rotation.order = 'YXZ'; boy.g.rotation.set(pitch, yaw, roll); centre.set(0, y, 0); boy.g.position.copy(centre).sub(up.set(0, CEN, 0).applyQuaternion(boy.g.quaternion));
-    Object.assign(Q, {y, m, fall:v.fall(k), blown:v.blown(k), blast:v.blast(k), crack:v.crack(k), tau:A.part === 'in' ? A.k-BLAST : A.part === 'back' ? (KEND-A.k)*1.1 : 9, turn:v.turn(k), exit:v.exit(k), scan:AB.scan(A.part, k), box:v.box(k), look:v.look(k), reach:v.reach(k), shock:v.shock(k), wind:v.wind(k), swim:v.swim(k), gaze:v.gaze(k), stroke:b/STROKE, about:v.about(k), dark:v.dark(k), portal:v.portal(k), flash:v.flash(k), rain:v.rain(k), drift:v.drift(k), b, bd});
+    Object.assign(Q, {y, m, fall:v.fall(k), blown:v.blown(k), blast:v.blast(k), crack:v.crack(k), tau:A.part === 'in' ? A.k-BLAST : A.part === 'back' ? (KEND-A.k)*1.1 : 9, exit:v.exit(k), scan:AB.scan(A.part, k), box:v.box(k), look:v.look(k), reach:v.reach(k), shock:v.shock(k), wind:v.wind(k), swim:v.swim(k), gaze:v.gaze(k), stroke:b/STROKE, about:v.about(k), dark:v.dark(k), portal:v.portal(k), flash:v.flash(k), rain:v.rain(k), drift:v.drift(k), b, bd});
   }
-  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about) : S.px(u)+wave(tl, 1, 1)*.06, py:A ? 0 : S.nod(u), lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
+  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about)+gazeAt.x*.7*Q.about : S.px(u)+wave(tl, 1, 1)*.06, py:A ? gazeAt.y*.6*Q.about : S.nod(u), lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
   wind(A ? Q.wind : 0);
   rim.color.set('#DDE6FF'); deep.visible = rain.visible = drift.visible = gate.visible = exit.visible = false; scanH = A ? Q.scan : -1e9; wholeCut.constant = -scanH; meshCut.constant = scanH;
-  // the dark world turned over round him
-  { const q = Q4.setFromAxisAngle(AB.axis, A ? Q.turn : 0); old.matrix.makeRotationFromQuaternion(q); old.matrix.setPosition(W3.copy(AB.pivot).applyQuaternion(q).negate().add(AB.pivot)); old.matrixWorldNeedsUpdate = true; } back.material.color.setScalar(1);
+  back.material.color.setScalar(1);
   if (A) { // the light, the dust and the portal of the about part
     key.intensity = key.intensity*mix(1, .8, Q.about)+Q.flash*1.6+Q.blast*2.4; rim.intensity = rim.intensity*mix(1, 1.2, Q.about)+Q.flash*2.6+Q.blast*3; rim.color.lerp(new T.Color('#FF9CC0'), Q.about*.55); hemi.intensity += Q.flash*.6; bloom.strength = .14+Q.flash*.3+Math.max(Q.portal, Q.exit)*.1+Q.blast*.35;
     back.material.color.setScalar(Q.dark); deep.visible = Q.about > 0; deep.material.opacity = Q.about;
@@ -324,6 +383,7 @@ const frame = (dt, draw = true) => {
     y = A.part === 'back' ? mix(Q.y+mix(SW.ty, AB.Y0-CEN, v.frame(A.k)), AB.Y0, smooth(A.k, 5.2, 5.9))-v.ahead(A.k) : mix(AB.Y0+drop(kk)*smooth(kk, .35, 1.3), Q.y+mix(AB.Y0-CEN, SW.ty, smooth(kk, 7.6, 9.6)), smooth(kk, 4.4, 6))-v.ahead(kk);
     if (A.part === 'in') { const q = A.k-BLAST, s = q > 0 ? Math.exp(-q*4.5)*smooth(q, 0, .04) : 0; roll += s*.05*Math.sin(A.k*61); x += s*.07*Math.sin(A.k*53+1); y += s*.06*Math.sin(A.k*47+2); } }
   cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(roll);
+  glide(A, A ? Q.y : 0, dt, a);
   { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); for (const [m, f] of [[back, far], [deep, far-.1]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, 0, -f).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(q*f/far, q*f/far, 1); } }
   comp.render();
 };
@@ -354,13 +414,30 @@ window.studio = {
   tick(dt) { frame(Math.min(dt, 1/20), true); },
   get time() { return now; },
   // he falls now, from wherever the portrait loop is; true when that starts
-  fall() { if (START < 1e11) return false; START = now; PH = short(now-loop0); BACKAT = 1e9; PB = 0; return true; },
+  fall() { if (START < 1e11) return false; START = now; PH = short(now-loop0); BACKAT = 1e9; PB = 0; fresh(); return true; },
   // the way back, from wherever the swimming loop is; only once he swims
   rise() { const a = now-START; if (START > 1e11 || a < IN || BACKAT < 1e8) return false; BACKAT = a; PB = short(a-IN); return true; },
+  // the windows of the about part: a list of {band, label, title, sub, year, icon, hot} (icon: an SVG document), {band, label, langs:[{flag, name}]} or {band, label, chips:[...]};
+  // band is the part of his life a window belongs to, label what its corner says, at its place in that part's column
+  async windows(list) {
+    const pics = {}; await Promise.all([...new Set(list.flatMap(it => [it.icon, ...(it.langs ?? []).map(l => l.flag)]).filter(Boolean))].map(svg => new Promise(ok => { const i = new Image(); i.onload = () => { pics[svg] = i; ok(); }; i.onerror = ok; i.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); })));
+    quiet(() => { for (const w of wins) { float.remove(w.mesh); w.mesh.material.map.dispose(); w.mesh.material.dispose(); } wins = list.map(it => { const [map, k] = drawWindow(it, pics), mesh = sheet(map, 1, k); mesh.visible = false; float.add(mesh); return {mesh, k, band:it.band, at:it.at ?? wins.length, pos:new T.Vector3(), vel:new T.Vector3(), size:0, fade:0}; }); return 0; }); fresh();
+  },
+  // the stage as the page shows it: the drawing's size and offset in CSS pixels (dw, dh, ox, oy) and the free part of it for a column, [x0, y0, x1, y1]
+  view(v) { view = v; },
+  // the pointer, in the drawing's own -1..1: the window under it (-1 for none); grab one, move it, let it go; gather a band (null lets it go)
+  hover(nx, ny) { aim = held ? aim : hitWin(nx, ny); return aim; },
+  grab(nx, ny) { const i = hitWin(nx, ny); if (i < 0) return -1; const w = wins[i]; cam.getWorldDirection(V5); plane.setFromNormalAndCoplanarPoint(V5, w.pos); ray.setFromCamera(P2.set(nx, ny), cam); const at = ray.ray.intersectPlane(plane, new T.Vector3()) ?? w.pos.clone(); held = {w, off:w.pos.clone().sub(at), to:w.pos.clone()}; aim = i; return i; },
+  move(nx, ny) { if (!held) return; ray.setFromCamera(P2.set(nx, ny), cam); const at = ray.ray.intersectPlane(plane, new T.Vector3()); if (at) held.to.copy(at).add(held.off); },
+  drop() { held = null; },
+  band(i) { return wins[i]?.band ?? null; },
+  // where each window is in the drawing's -1..1, for tests: {band, x, y, shown}
+  spots() { return wins.map(w => { const p = w.pos.clone().project(cam); return {band:w.band, x:p.x, y:p.y, shown:w.mesh.visible && w.fade > .5}; }); },
+  gather(name) { band = name || null; },
   // where the about part is: null, or {part: 'in', 'away' or 'back', k: seconds into that part}
   about() { const A = away(now); return A && {part:A.part, k:A.k}; },
   // back to the first frame of the entrance, after the breathing and the hair have settled
-  open() { stage.clear(); seed = 7; setup(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
+  open() { stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
   next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };

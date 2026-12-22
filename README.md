@@ -46,7 +46,7 @@ He is made, wakes up and floats free:
 5. **Free:** he opens his arms, the project cards fly out, and the camera circles him once while he floats.
 6. **Landing:** everything stops exactly on the first frame of the loop, and his name is made the way he was: a line draws it as a wireframe, shrinks to the pink full stop, and the letters fill from there.
 
-A click, a tap or a key skips to the end. Visitors who ask for reduced motion or less data get a still picture at once.
+A click, a tap or a key skips to the end. The heart in the header plays it all again from the loading screen, without loading the page again. Visitors who ask for reduced motion or less data get a still picture at once.
 
 The moments live in two places that must agree: `LOOSE`, `WORDS` and `SETTLED` in `site.js`, and the tracks in `shots()` in `studio/js/scene.js`. Each track is a list of `[second, value]` points for the camera, the body or the light. The size of the loading curl (`--w` in `style.css`) is its width in the first picture of the scene; measure it again after changing the first camera point. The picture is drawn in the shape it is framed for, 16:9 on wide screens and 9:16 on tall ones, and covers the window the way a video would (`object-fit` on `#c` in `style.css`); a slow device draws fewer pixels.
 
@@ -67,7 +67,7 @@ To use your own recordings instead, keep the file names and put each cue at the 
 | `enter` | 5 s | the entrance starts | 0.1 to 0.8 line, 1.12 / 1.52 / 1.92 / 2.32 heartbeats, 2.46 eyes open, 2.765 to 2.8 silence, 2.8 he lets go (bar 1 of the battle), 2.8 to 5.3 camera circles |
 | `words` | 16 s | the name appears, 4.4 s into the entrance (bar 2) | 0.1 to 0.68 line, 1.0 full stop, 1.2 to 2.0 letters fill |
 
-`media/ambient.mp3` keeps the entrance's clock: its second *t* is second *t* of the entrance, so bar 1 starts at 2.8 s, and it loops from 0.25 s to 25.85 s (16 bars, 25.6 s). When the entrance plays with sound, the page starts the loop at the point where the entrance is and fades it in from 2.8 s, so the two play the same beats. The same numbers are in `CUES` and `ROUND` in `site.js` and in `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=4`).
+`media/ambient.mp3` keeps the entrance's clock: its second *t* is second *t* of the entrance, so bar 1 starts at 2.8 s, and it loops from 0.25 s to 25.85 s (16 bars, 25.6 s). When the entrance plays with sound, the page starts the loop at the point where the entrance is and fades it in from 2.8 s, so the two play the same beats. The same numbers are in `CUES` and `ROUND` in `site.js` and in `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=4`, and `v=5` for `about.mp3`).
 
 ## About me
 
@@ -75,17 +75,23 @@ To use your own recordings instead, keep the file names and put each cue at the 
 
 1. **Blast:** the floating cards crack, then burst into shards of glass with sparks and a shock bubble each; the blast throws him on his back.
 2. **Falling:** he falls back first, past streaks of dust, while the landing words stay behind. Startled, he looks behind him, then swings round and steadies himself, face down with arms and legs spread like a skydiver.
-3. **Scan:** a ring of pink light opens below him and slows him down. As he sinks through it, every part that has passed turns into a pink wireframe mesh.
-4. **The world turns:** he comes to rest, all mesh, and the dark world with its dust and the portal turns over round him, 180 degrees.
-5. **Out from below:** a second portal opens above him; he rises up through it and is made whole again from the head down, into the plum empty space.
-6. **Swimming:** he settles beside the text with slow breaststrokes, for as long as the text is open.
-7. **Back:** the same the other way round: down through the second portal as a mesh, the world turns back, up through the first portal whole again, on up fast while the shards fly back together into the cards around him, and he lands on the first frame of the portrait loop.
+3. **Scan:** a ring of pink light opens below him and slows him down. As he sinks through it, every part that has passed turns into a white wireframe mesh, as in the entrance.
+4. **The portal closes:** he comes to rest just below it, all mesh, and it closes over him.
+5. **And opens again:** the portal opens again in the same place above him; he rises up through it and is made whole again from the head down, into the plum empty space.
+6. **Swimming:** he swims with slow breaststrokes, and the windows of his life fly out of him and float round him (below).
+7. **Back:** the windows fly back into him, and the same the other way round: down through the portal as a mesh, it closes and opens again above him, up through it whole again, on up fast while the shards fly back together into the cards around him, and he lands on the first frame of the portrait loop.
 
 Each part starts at once, from wherever the scene is: the fall from any moment of the portrait loop, the way back from any moment of the swimming. **Back** during the fall closes the text at once, and he turns back as soon as he swims. The times live in `IN`, `AWAY`, `BACK`, `BLAST`, `PASS`, `STOP`, `KEND`, the tracks in `setup()` and `AB.scan` in `studio/js/scene.js`, and `TEXT` and `HOME` in `site.js`. Visitors who ask for reduced motion get a still of him swimming.
 
-**The panel** fits one screen: on wide screens all four cards at once (Now, Before, Studied, Languages and skills), each role with an icon and its years and each language with its flag (drawn in SVG, so they also show on Windows); on phones one card at a time, with tabs above and a sideways swipe.
+**The windows:** every role and school in the cards of `#me` becomes a small glass window in the scene, with one for the languages (with their flags) and one for the skills; `entries()` in `site.js` reads them from the cards, and `drawWindow` in `studio/js/scene.js` draws them. They float round him on both sides and behind him, each sweeping slowly to and fro, never in front of his face.
 
-**Sound:** `media/about.mp3` holds two cues from `studio/sound.py`: `fall` (the cards crack and burst, a deep shock, rushing air with the violins falling step by step, uneasy horns as he looks behind, D major as he steadies, a glockenspiel and a cymbal swell into the portal, a quick climb on xylophone as he turns into a mesh, a swell with the air sweeping across as the world turns, a hit and a bright D major as he comes out whole, then a soft, far-off space) and `home` (the same journey backwards, glass breaking backwards as the shards return, and a bright chord as the cards close). The battle loop under the page drops back for the blast and sounds far away in the empty space, then comes back on the way home.
+- **Hover** a window and it lights up pink, and he looks at it.
+- **Grab** it and **throw** it: it tilts as it flies and drifts back to its place; thrown at his head, he flinches.
+- **Pick** a window, or one of the buttons at the bottom (Now, Before, Studied, Languages), and its whole part of his life flies into a column where it can be read (beside him on wide screens, in front of him on phones) while the others step back. Picking it again, a click on empty space or Escape lets them go; a second Escape closes about me.
+
+The column fits the free part of the screen, which `look()` in `site.js` measures (`studio.view`). The cards stay in the page for screen readers, and visitors who get the still picture see them as before: all four at once on wide screens, one at a time on phones.
+
+**Sound:** `media/about.mp3` holds four cues from `studio/sound.py`: `fall` (the cards crack and burst, a deep shock, rushing air with the violins falling step by step, uneasy horns as he looks behind, D major as he steadies, a glockenspiel and a cymbal swell into the portal, a quick climb on xylophone as he turns into a mesh, the glockenspiel falling back and a soft low hit as the portal closes, a roll and a swell as it opens again, a hit and a bright D major as he comes out whole, then a soft, far-off space), `home` (the same journey backwards, glass breaking backwards as the shards return, and a bright chord as the cards close), `pick` (a glass tick when a window is grabbed) and `fly` (air and a climbing glockenspiel when a part of his life gathers). `python3 studio/sound.py about` makes only this file. The battle loop under the page drops back for the blast and sounds far away in the empty space, then comes back on the way home.
 
 ## Change the scene
 
