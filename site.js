@@ -43,7 +43,7 @@
   // ---------- sound ----------
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
-    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 10, 1], home:[10.5, 4.5, 1]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, space, bed, late, loading, on = false, fresh = true;
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, space, bed, late, loading, on = false, fresh = true;
     if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, away() {}}; }
     const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
     // fresh: the entrance has not been heard yet, so the button offers to play it again
@@ -60,8 +60,8 @@
     const fetchMore = () => { if (!ctx || more) return; more = file('about').then(f => extra = f, () => { more = null; }); };
     // the loop under the page while he is away: it drops back for the blast and sounds far off in the empty space (fall), and comes back on the way home (home)
     const away = kind => { if (!bed) return; const t = ctx.currentTime, g = bed.g.gain, f = bed.f.frequency; for (const p of [g, f]) { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
-      if (kind === 'fall') { g.linearRampToValueAtTime(BED*.3, t+.25); g.setTargetAtTime(BED*.55, t+5, .8); f.setValueAtTime(f.value, t+4.9); f.exponentialRampToValueAtTime(650, t+5.3); }
-      else { f.setValueAtTime(f.value, t+1.3); f.exponentialRampToValueAtTime(20000, t+2.7); g.setValueAtTime(g.value, t+1.3); g.linearRampToValueAtTime(BED, t+2.7); } };
+      if (kind === 'fall') { g.linearRampToValueAtTime(BED*.3, t+.25); g.setTargetAtTime(BED*.55, t+7.4, .8); f.setValueAtTime(f.value, t+7.25); f.exponentialRampToValueAtTime(650, t+7.7); }
+      else { f.setValueAtTime(f.value, t+3.5); f.exponentialRampToValueAtTime(20000, t+4.8); g.setValueAtTime(g.value, t+3.5); g.linearRampToValueAtTime(BED, t+5); } };
         // the loop under the page fades in; at, when given, is where the entrance is now (the loop file keeps the entrance's clock), and the loop starts again from there so its beats fall on the entrance's beats
     const rise = (after, sec, at) => { if (!heard()) return; const t = ctx.currentTime; if (!space) { late = [t+after, sec, at, t]; return; } late = null;
       if (bed && at != null) { const old = bed; old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, .03); old.s.stop(t+.25); bed = null; }
@@ -107,12 +107,12 @@
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() === shape) return; shape = kind(); if (state === 'load') { ready = bring(); return ready.catch(() => {}); } if (state === 'me-still') { rest.src = file('-about', 'webp'); return; } if (['falling', 'away', 'rising'].includes(state)) return jump(); if (state === 'still' || calm) return quit(); state = 'turn'; root.classList.add('start'); sound.hush('enter', .6); settle(); }, 200); });
   document.addEventListener('visibilitychange', () => { if (!['intro', 'loop', 'falling', 'away', 'rising'].includes(state)) return; if (document.hidden) live.pause(); else live.play().catch(() => {}); });
 
-  // ---------- about me: the cards burst, he falls on his back, steadies himself, drops through a portal and swims in empty space beside the text ----------
-  // Seconds of the videos (studio/js/scene.js, studio/about.py): the text comes in at TEXT while he turns; on the way back the cards are whole again at HOME.
+  // ---------- about me: the cards burst, he falls on his back, steadies himself, turns into a mesh through a portal, the world turns over, and he rises whole through a second portal to swim beside the text ----------
+  // Seconds of the videos (studio/js/scene.js, studio/about.py): the text comes in at TEXT, once he is whole again past the second portal; on the way back the cards are whole again at HOME.
   // A fall starts on a half second of the portrait loop and the way back on a half second of the swimming loop, so the picture never jumps: at the loop's end
   // the main video takes over at its first frame; at any other half second a short start made for that moment plays first, and hands over to the main video
   // at its own last frame (HEAD or HEAD_BACK seconds, a key frame of the main video).
-  const TEXT = 5.9, HOME = 2.5, HEAD = 30/24, HEAD_BACK = 42/24, STARTS = 10, me = $('#me'), btn = $('#about'), fallhead = $('#fallhead'), risehead = $('#risehead');
+  const TEXT = 8.6, HOME = 5, HEAD = 30/24, HEAD_BACK = 42/24, STARTS = 10, me = $('#me'), btn = $('#about'), fallhead = $('#fallhead'), risehead = $('#risehead');
   const canplay = v => new Promise((ok, no) => { if (v.readyState >= 3) return ok(); v.addEventListener('canplay', ok, {once:true}); v.addEventListener('error', no, {once:true}); });
   let asked = location.hash === '#about';
   // v shows src paused at `at`, its frame ready to be put on screen

@@ -39,25 +39,32 @@ def main(prepare=lambda page: None, home=kept, save=R.encode, done=lambda path: 
     with sync_playwright() as p:
         for v in sys.argv[1:] or R.SHAPES:
             w, h = R.SHAPES[v]; browser = p.chromium.launch(args=R.FLAGS)
-            page = browser.new_page(viewport={'width': w, 'height': h}); page.set_default_timeout(0); prepare(page)
-            page.goto(f'http://127.0.0.1:{port}/studio/index.html'); page.wait_for_function('!!window.studio'); page.evaluate(f'studio.load({w}, {h}, 1)')
-            start = lambda variant, sec: (page.evaluate('studio.open()'), page.evaluate(f'studio.variant({variant})'), page.evaluate(f'studio.skip(studio.INTRO+{sec})'))
-            n = {k: round(page.evaluate(f'studio.{k}')*R.FPS) for k in ('IN', 'AWAY', 'BACK', 'LOOP')}
+            def studio(variant, steps):
+                """A fresh page with the studio stepped exactly as the renders were, to where a picture should start: the portrait loop's
+                own pictures (render.py) and, from the about part, those made here."""
+                page = browser.new_page(viewport={'width': w, 'height': h}); page.set_default_timeout(0); prepare(page)
+                page.goto(f'http://127.0.0.1:{port}/studio/index.html'); page.wait_for_function('!!window.studio'); page.evaluate(f'studio.load({w}, {h}, 1)')
+                page.evaluate('studio.open()'); page.evaluate(f'studio.variant({variant})'); page.evaluate(f'studio.emulate({steps})'); return page
+            page = browser.new_page(); page.goto(f'http://127.0.0.1:{port}/studio/index.html'); page.wait_for_function('!!window.studio')
+            n = {k: round(page.evaluate(f'studio.{k}')*R.FPS) for k in ('INTRO', 'LOOP', 'IN', 'AWAY', 'BACK')}; page.close()
+            entrance, falling = [R.blur(i) for i in range(n['INTRO'])], [blur(i/R.FPS) for i in range(n['IN'])]
             # the main videos
-            start('{}', 'studio.LOOP')
-            fall = [R.picture(page, blur(i/R.FPS)) for i in range(n['IN'])]; swim = [R.picture(page, 1) for _ in range(n['AWAY'])]; back = [R.picture(page, 1) for _ in range(n['BACK'])]
+            page = studio('{}', entrance+[1]*n['LOOP'])
+            fall = [R.picture(page, b) for b in falling]; swim = [R.picture(page, 1) for _ in range(n['AWAY'])]; back = [R.picture(page, 1) for _ in range(n['BACK'])]; page.close()
             loop = home(v)
             for i in range(R.FADE):   # the swimming loop melts into the end of falling in, and the way back into the end of the portrait loop
                 k = (i+1)/(R.FADE+1); swim[i-R.FADE] = cv2.addWeighted(fall[i-R.FADE], k, swim[i-R.FADE], 1-k, 0); back[i-R.FADE] = cv2.addWeighted(loop[i-R.FADE], k, back[i-R.FADE], 1-k, 0)
             save(fall, (w, h), f'{media}/{v}-about-in.mp4', 27, (HEAD,)); save(swim, (w, h), f'{media}/{v}-about.mp4', 26); save(back, (w, h), f'{media}/{v}-about-out.mp4', 27, (HEAD_BACK,))
             cv2.imwrite(f'{media}/{v}-about.webp', swim[0], [cv2.IMWRITE_WEBP_QUALITY, 80])
-            # the short starts
+            # the short starts, smaller: they are fetched when the visitor clicks
             for s in STARTS:
                 out = f'{media}/{v}-about-in-{s}.mp4'
-                if not done(out): start(f'{{fall:{s/2}}}', s/2); save(melt([R.picture(page, min(4, blur(i/R.FPS))) for i in range(HEAD)], fall), (w, h), out, 27)
+                if done(out): continue
+                page = studio(f'{{fall:{s/2}}}', entrance+[1]*(s*R.FPS//2)); save(melt([R.picture(page, min(4, b)) for b in falling[:HEAD]], fall), (w, h), out, 31 if v == 'wide' else 30); page.close()
             for s in STARTS:
                 out = f'{media}/{v}-about-out-{s}.mp4'
-                if not done(out): start(f'{{back:{s/2}}}', f'studio.LOOP+studio.IN+{s/2}'); save(melt([R.picture(page, 1) for _ in range(HEAD_BACK)], back), (w, h), out, 27)
+                if done(out): continue
+                page = studio(f'{{back:{s/2}}}', entrance+[1]*n['LOOP']+falling+[1]*(s*R.FPS//2)); save(melt([R.picture(page, 1) for _ in range(HEAD_BACK)], back), (w, h), out, 27); page.close()
             browser.close()
 
 if __name__ == '__main__':
