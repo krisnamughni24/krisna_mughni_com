@@ -4,3 +4,4 @@ studio/*.py
 studio/__pycache__
 studio/.samples
 studio/index.html
+studio/maps

@@ -1,17 +1,21 @@
 // See my work: the four folders and what is in them. site.js draws the desktop, the folder window and each project's page from this list.
 // Pictures live in work/: <slug>-s.webp is the small one for the grid and the list, <slug>.webp the large one for the project's page.
-// A business without photos yet shows a cover of its name instead (cover: the colour of it, in style.css).
+// The businesses show a map of where they are (made from OpenStreetMap, see README), and places lists them with a link to each on Google Maps.
+// cover: instead of a picture, a cover of the name in that colour (style.css), for a project with no picture at all.
 // role and about are left out where they are not known yet; a project's page shows them only once they are filled in.
 window.WORK = [
   {id:'biz', name:'Gurita Bisnis', unit:'businesses', line:'Pet, poultry and clothing shops', items:[
-    {slug:'giras-pet-house', name:'Giras Pet House', group:'Pet and Poultry', meta:'Pet shop · Semarang', cover:'pet', chips:['Pet shop', 'Semarang', '3 outlets'],
+    {slug:'giras-pet-house', name:'Giras Pet House', group:'Pet and Poultry', meta:'Pet shop · Semarang', chips:['Pet shop', 'Semarang', '3 outlets'],
+      places:[['Wolter Monginsidi', 'https://maps.google.com/?q=Giras+Pet+House,+Jl.+Wolter+Monginsidi,+Tlogosari+Wetan,+Kec.+Pedurungan,+Kota+Semarang,+Jawa+Tengah+50196&ftid=0x2e708d45463e6b29:0x613bda410408f1c2'], ['Kartini', 'https://www.google.com/maps/place/Giras+Pet+Store/@-6.9849796,110.4362848,18z/data=!4m6!3m5!1s0x2e708dc0b998ee41:0xf266c01bf3a3fd82!8m2!3d-6.9850568!4d110.4373845!16s%2Fg%2F11txj92143'], ['Pasar Burung Karimata', 'https://maps.google.com/?q=GIRAS+PET+HOUSE+SEMARANG+1,+Ps.+Burung+Karimata,+Rejosari,+Kec.+Semarang+Tim.,+Kota+Semarang,+Jawa+Tengah+50125&ftid=0x2e708ca565bde8e7:0xe69c24bf8c63fb3f']],
       desc:'Pet food, gear and care from three outlets in Semarang: Wolter Monginsidi, Pasar Burung Karimata and Kartini.', link:['Visit the shop', 'https://lynk.id/giraspethouse']},
-    {slug:'giras-poultry', name:'Giras Poultry', group:'Pet and Poultry', meta:'Poultry shop · Semarang', cover:'poultry', chips:['Poultry shop', 'Semarang'],
+    {slug:'giras-poultry', name:'Giras Poultry', group:'Pet and Poultry', meta:'Poultry shop · Semarang', chips:['Poultry shop', 'Semarang'],
+      places:[['Pasar Burung Karimata', 'https://maps.google.com/?q=Giras+Top+SMG,+Pasar+Burung+Karimata,+Rejosari,+Kec.+Semarang+Tim.,+Kota+Semarang,+Jawa+Tengah+50125&ftid=0x2e70f3b7e964a905:0x37d31f6aa386ca85']],
       desc:'Poultry supplies in Semarang, ordered by WhatsApp.', link:['Visit the shop', 'https://lynk.id/giraspoultry']},
-    {slug:'disable-wardrobe', name:'Disable Wardrobe', group:'Distro and Clothing', meta:'Distro · Yogyakarta', cover:'disable', chips:['Distro', 'Yogyakarta'],
+    {slug:'disable-wardrobe', name:'Disable Wardrobe', group:'Distro and Clothing', meta:'Distro · Yogyakarta', chips:['Distro', 'Yogyakarta'],
+      places:[['Disable Store, office and warehouse', 'https://www.google.co.id/maps/place/Disable+Store,+Office+%26+Warehouse/@-7.8251108,110.3558475,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a57879abbc5c1:0x491ec82627e33f12!8m2!3d-7.8251161!4d110.3584278!16s%2Fg%2F11bc7qvxxy']],
       desc:'A clothing label with its own store in Yogyakarta, also sold on Shopee, Tokopedia and Blibli.', link:['Visit the shop', 'https://linktr.ee/disable.wardrobe']},
-    // its link is left out until the right address is known: kizaruworldwide.com does not show the label's shop
-    {slug:'kizaru', name:'Kizaru', group:'Distro and Clothing', meta:'Distro · Bandung', cover:'kizaru', chips:['Distro', 'Bandung'],
+    // its link and its exact place are left out until the right ones are known: kizaruworldwide.com does not show the label's shop, so its map shows Bandung
+    {slug:'kizaru', name:'Kizaru', group:'Distro and Clothing', meta:'Distro · Bandung', chips:['Distro', 'Bandung'],
       desc:'A clothing label from Bandung.'},
   ]},
   {id:'game', name:'GameDev', unit:'games', line:'Games on Steam', items:[

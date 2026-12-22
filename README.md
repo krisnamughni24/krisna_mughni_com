@@ -36,6 +36,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 - **Moving row of skills:** the `aria-label` of `.stack` in `index.html`.
 - **About me:** the `#me` section in `index.html`, taken from the LinkedIn profile.
 - **See my work:** `work.js`. Each project has a `slug` (its pictures in `work/`, or a `cover` colour for a business without photos yet), a name, a short `meta` line, `chips`, `desc` and a `link`; `role` and `about` (what I did) show on its page only once they are filled in. Businesses can have a `group` (Pet and Poultry, Distro and Clothing), which the folder shows as headings.
+- **Maps of the businesses:** `python3 studio/maps/maps.py` draws them again from OpenStreetMap tiles (© OpenStreetMap contributors, written in each map's corner); the places and zooms are in `M` at its top. It is not deployed.
 - **Cards on the landing page:** `WORKS` in `studio/js/scene.js`, with their pictures in `studio/cards/` (800 × 600 is drawn, so anything about 1280 × 800 is plenty). Each card says which folder of see my work it belongs to, and flies into that folder.
 - **Avatar:** replace `studio/models/krisna.glb` with another VRM file, then put its size in bytes in the `loadBuddy` call in `studio/js/scene.js`; the loading heart follows the download by that number, because Vercel compresses the file and sends no length.
 
@@ -103,7 +104,7 @@ The ring is laid out in CSS pixels of the screen, which `look()` in `site.js` me
 
 1. **Touch:** pick a folder and he floats over to it, turning towards it, stretches out the hand on its side, touches it (it lights up and gives a little), and floats back to where he was. His body goes most of the way sideways and only a little up, down or nearer, so he stays in the picture; the arm makes up the rest.
 2. **The window:** the folder opens as he lets go, as a window like a computer's: its projects as a grid or a list, a search box, and the folders down the side (a row of tabs on phones). The camera lowers, so that he looks over the top of the window into it.
-3. **A project:** its picture, what it is, the chips (studio, publisher, year, or kind of shop and city), what I did (`about`), and a link: Steam, the app itself, or the shop. The list stays beside it on wide screens; on phones the page fills the window.
+3. **A project:** its picture, what it is, the chips (studio, publisher, year, or kind of shop and city), what I did (`about`), and a link: Steam, the app itself, or the shop. A business shows a map of where it is instead of a photo, with a pink pin for each outlet, and its places as links to Google Maps (`places`). The list stays beside it on wide screens; on phones the page fills the window.
 
 The close light of the window closes the folder, the home icon in the header closes the desktop, and Escape goes back one step at a time; a link to `#work` opens it after the entrance. Over the still picture, for visitors who get no motion, the folders open at once without his touch.
 

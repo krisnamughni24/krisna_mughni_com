@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@600&display=swap"><style>
+*{margin:0;box-sizing:border-box}body{background:#0b0b0d;font-family:'Host Grotesk',sans-serif;overflow:hidden}
+#m{position:relative;width:1280px;height:720px;overflow:hidden;transform-origin:0 0}
+#m img{position:absolute;width:256px;height:256px}
+#t{position:absolute;inset:0;filter:invert(1) hue-rotate(185deg) saturate(.4) brightness(.92) contrast(1.05)}
+.tint{position:absolute;inset:0;background:rgba(40,18,32,.22);mix-blend-mode:multiply}
+.v{position:absolute;inset:0;background:radial-gradient(120% 120% at 50% 50%,transparent 55%,rgba(11,11,13,.55));pointer-events:none}
+.pin{position:absolute;width:0;height:0}
+.pin i{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#FF3D7F;border:5px solid #fff;box-shadow:0 0 0 10px rgba(255,61,127,.28),0 0 50px 14px rgba(255,61,127,.45)}
+.pin b{position:absolute;left:30px;top:-24px;white-space:nowrap;height:48px;display:flex;align-items:center;padding:0 18px;border-radius:14px;background:rgba(20,20,24,.84);border:2px solid rgba(255,255,255,.16);color:#F4F4F5;font-size:27px;font-weight:600;letter-spacing:-.02em}
+.pin.l b{left:auto;right:30px}
+.area{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,61,127,.32),rgba(255,61,127,.08) 62%,transparent 70%);border:3px solid rgba(255,61,127,.55)}
+.city{position:absolute;transform:translate(-50%,-50%);font-size:54px;font-weight:600;letter-spacing:-.04em;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+.att{position:absolute;right:14px;bottom:10px;font-size:17px;color:rgba(244,244,245,.55)}
+.small .pin b,.small .city,.small .att{display:none}
+.small .pin i{transform:scale(1.5)}
+</style></head><body><div id="m"></div><script>
+const q=new URLSearchParams(location.search),k=q.get('k'),small=q.get('s')==='1';fetch('layout.json').then(r=>r.json()).then(L=>{const d=L[k],m=document.getElementById('m');if(small)document.body.classList.add('small');
+let h='<div id="t">'+d.tiles.map(([f,x,y])=>`<img src="${f}" style="left:${x}px;top:${y}px">`).join('')+'</div><div class="tint"></div><div class="v"></div>';
+for(const [x,y,l] of d.pins){ if(l===null){h+=`<div class="area" style="left:${x-190}px;top:${y-190}px;width:380px;height:380px"></div><div class="city" style="left:${x}px;top:${y}px">Bandung</div>`;continue}
+ h+=`<div class="pin${x>860?' l':''}" style="left:${x}px;top:${y}px"><i></i><b>${l}</b></div>`;}
+h+='<div class="att">© OpenStreetMap contributors</div>';m.innerHTML=h;Promise.all([...m.querySelectorAll('img')].map(i=>i.decode().catch(()=>0))).then(()=>document.title='ready');});
+</script></body></html>

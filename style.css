@@ -244,6 +244,10 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 .page .desc{margin:18px 0 0;max-width:62ch;font-size:15.5px;line-height:1.55}
 .page h4{margin:16px 0 0;font-size:12.5px;font-weight:600;color:rgba(244,244,245,.42)}
 .page .about{margin:6px 0 0;max-width:62ch;font-size:14.5px;line-height:1.55;color:var(--soft)}
+.page .places{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 0;padding:0;list-style:none}
+.page .places a{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 9px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font-size:13.5px;font-weight:500;text-decoration:none}
+.page .places a:hover{border-color:rgba(255,61,127,.5);color:#FF8DB2}
+.page .places svg{width:16px;height:16px;color:var(--pink)}
 .page .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .page .acts a,.page .acts button{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px;border-radius:14px;font:inherit;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer}
 .page .acts a{background:var(--solid);color:var(--on);border:0}

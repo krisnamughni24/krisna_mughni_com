@@ -191,7 +191,7 @@
   const shelf = window.WORK || [], wk = $('#work'), desk = wk.querySelector('.desk'), win = wk.querySelector('.win'), side = win.querySelector('.side'), list = win.querySelector('.items'), page = win.querySelector('.page'), find = win.querySelector('input'), seer = $('#work-open');
   let wanted = location.hash === '#work', here = null, item = -1, shown = [], reach = null;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="${d}"/></svg>`;
-  const GO = {back:'M15 5l-7 7 7 7', next:'m9 5 7 7-7 7', out:'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5', shut:'M6 6l12 12M18 6 6 18', folder:'M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z'};
+  const GO = {back:'M15 5l-7 7 7 7', next:'m9 5 7 7-7 7', out:'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5', shut:'M6 6l12 12M18 6 6 18', folder:'M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z', pin:'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z'};
   const pic = (it, big) => it.cover ? `<span class="pic cover ${it.cover}">${esc(it.name)}</span>` : `<img class="pic" src="work/${it.slug}${big ? '' : '-s'}.webp" alt="" loading="lazy" decoding="async">`;
   const named = f => f.short || f.name, count = f => `${f.items.length} ${f.unit}`;
   // the desktop: a folder for each part, with three of its pictures peeking out
@@ -214,6 +214,7 @@
     page.innerHTML = `<div class="top"><button type="button" class="back" aria-label="Back to ${esc(named(f))}">${icon(GO.back)}</button><span>${esc(named(f))} · ${i+1} of ${n}</span><button type="button" class="prev" aria-label="Previous project">${icon(GO.back)}</button><button type="button" class="next" aria-label="Next project">${icon(GO.next)}</button></div>
       <div class="head"><div class="media">${pic(it, true)}</div><div><h3 tabindex="-1">${esc(it.name)}</h3><ul class="chips">${it.chips.map(c => `<li>${esc(c)}</li>`).join('')}${it.role ? `<li class="role">${esc(it.role)}</li>` : ''}</ul></div></div>
       <p class="desc">${esc(it.desc)}</p>${it.about ? `<h4>About the work</h4><p class="about">${esc(it.about)}</p>` : ''}
+      ${it.places ? `<h4>${it.places.length > 1 ? 'Where to find it' : 'Where'}</h4><ul class="places">${it.places.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${icon(GO.pin)}${esc(n)}</a></li>`).join('')}</ul>` : ''}
       <div class="acts">${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener">${esc(it.link[0])}<i>${icon(GO.out)}</i></a>` : ''}${n > 1 ? `<button type="button" class="next">Next: ${esc(nx.name)}${icon('M5 12h14M13 6l6 6-6 6')}</button>` : ''}</div>`;
     page.hidden = false; win.classList.add('reading'); fill(); page.scrollTop = 0; page.querySelector('h3').focus({preventScroll:true});
   };

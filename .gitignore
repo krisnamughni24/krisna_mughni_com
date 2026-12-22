@@ -1,2 +1,4 @@
 __pycache__/
 studio/.samples/
+studio/maps/tiles/
+studio/maps/layout.json
