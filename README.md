@@ -66,7 +66,7 @@ To use your own recordings instead, keep the file names and put each cue at the 
 | `enter` | 5 s | the video starts | 0.1 to 0.8 line, 1.12 / 1.52 / 1.92 / 2.32 heartbeats, 2.46 eyes open, 2.765 to 2.8 silence, 2.8 he lets go (bar 1 of the battle), 2.8 to 5.3 camera circles |
 | `words` | 16 s | the name appears, 4.4 s into the video (bar 2) | 0.1 to 0.68 line, 1.0 full stop, 1.2 to 2.0 letters fill |
 
-`media/ambient.mp3` keeps the video's clock: its second *t* is second *t* of the entrance, so bar 1 starts at 2.8 s, and it loops from 0.25 s to 25.85 s (16 bars, 25.6 s). When the entrance plays with sound, the page starts the loop at the point where the video is and fades it in from 2.8 s, so the two play the same beats. The same numbers are in `CUES` and `ROUND` in `site.js` and in `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=3`).
+`media/ambient.mp3` keeps the video's clock: its second *t* is second *t* of the entrance, so bar 1 starts at 2.8 s, and it loops from 0.25 s to 25.85 s (16 bars, 25.6 s). When the entrance plays with sound, the page starts the loop at the point where the video is and fades it in from 2.8 s, so the two play the same beats. The same numbers are in `CUES` and `ROUND` in `site.js` and in `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=4`).
 
 ## About me
 
