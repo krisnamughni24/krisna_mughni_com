@@ -236,17 +236,17 @@ const drawWindow = (it, pics) => {
   return [canvas(1024, 260, (x, w, h) => { pane(x, w, h); tag(x, it.label ?? it.band);
     if (it.year) { x.font = '500 30px Host Grotesk'; const tw = x.measureText(it.year).width; round(x, w-40-tw-28, 28, tw+28, 46, 14); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.22)'; x.stroke(); x.fillStyle = 'rgba(244,244,245,.78)'; x.fillText(it.year, w-40-tw-14, 61); }
     round(x, 40, 92, 124, 124, 30); x.fillStyle = it.hot ? 'rgba(255,61,127,.24)' : 'rgba(255,255,255,.1)'; x.fill(); const i = pics[it.icon]; if (i) x.drawImage(i, 70, 122, 64, 64);
-    x.fillStyle = '#F4F4F5'; x.letterSpacing = '-1.4px'; say(x, it.title, 196, 146, w-236, 54, 40); x.fillStyle = 'rgba(244,244,245,.66)'; x.letterSpacing = '-.5px'; say(x, it.sub, 196, 200, w-236, 40, 30, 400); }), 260/1024];
+    x.fillStyle = '#F4F4F5'; x.letterSpacing = '-1.4px'; say(x, it.title, 196, 146, w-236, 54, 40); x.fillStyle = 'rgba(244,244,245,.66)'; x.letterSpacing = '-.5px'; say(x, it.sub, 196, 204, w-236, 44, 32, 400); }), 260/1024];
 };
 // a soft pink light round the window under the pointer or in the hand
 const glint = quiet(() => sheet(canvas(512, 160, (x, w, h) => { x.shadowColor = '#FF3D7F'; x.shadowBlur = 26; x.strokeStyle = 'rgba(255,140,180,.9)'; x.lineWidth = 7; round(x, 30, 30, w-60, h-60, 26); x.stroke(); }), 1, 1, {blending:T.AdditiveBlending, opacity:0, color:new T.Color('#FF6A9A').multiplyScalar(1.3)})); float.add(glint);
 // where each window floats: an angle round him that sweeps slowly to and fro on its own side (never in front of him), a height, a distance and a size
-const berth = i => { const f = k => ((i+1)*k)%1, side = i%2 ? 1 : -1; return pick({a0:.78, a1:2.75, side, y:-1+2.4*f(.381966), r:1.75+.5*f(.7548), s:.7+.16*f(.5698), w:.018+.016*f(.2876), u:f(.618034), ph:f(.1234)*TAU},
-  {a0:.55, a1:2.6, side, y:(i%4 < 2 ? 1 : -1)*(1.05+1.05*f(.381966)), r:.85+.3*f(.7548), s:.56+.1*f(.5698), w:.018+.016*f(.2876), u:f(.618034), ph:f(.1234)*TAU}); };
+const berth = i => { const f = k => ((i+1)*k)%1, side = i%2 ? 1 : -1; return pick({a0:.9, a1:2.75, side, y:-.8+1.85*f(.381966), r:1.1+.4*f(.7548), s:.6+.14*f(.5698), w:.018+.016*f(.2876), u:f(.618034), ph:f(.1234)*TAU},
+  {a0:.7, a1:2.6, side, y:(i%4 < 2 ? 1 : -1)*(.8+.75*f(.381966)), r:.62+.24*f(.7548), s:.44+.08*f(.5698), w:.018+.016*f(.2876), u:f(.618034), ph:f(.1234)*TAU}); };
 const fresh = () => { held = null; band = null; aim = -1; for (const w of wins) { w.pos.set(0, YW+CEN, 0); w.vel.set(0, 0, 0); w.size = 0; w.fade = 0; w.mesh.visible = false; } };
 // the column of a band, in camera space at depth D: the free part of the screen comes from site.js (view.free, in CSS pixels of the stage)
-const column = list => { const D = pick(4.4, 6.4), t = Math.tan(cam.fov*Math.PI/360), hh = D*t, hw = hh*cam.aspect, v = view ?? {dw:1, dh:1, ox:0, oy:0, free:[.6, .12, .94, .94]}, [x0, y0, x1, y1] = v.free, gap = 12, tot = list.reduce((s, w) => s+w.k, 0);
-  let cw = Math.min(x1-x0, pick(360, 440)); if (cw*tot+gap*(list.length-1) > y1-y0) cw = Math.max(40, (y1-y0-gap*(list.length-1))/tot);
+const column = list => { const D = pick(4.4, 6.4), t = Math.tan(cam.fov*Math.PI/360), hh = D*t, hw = hh*cam.aspect, v = view ?? {dw:1, dh:1, ox:0, oy:0, free:[.6, .12, .94, .94]}, [x0, y0, x1, y1] = v.free, gap = 10, tot = list.reduce((s, w) => s+w.k, 0);
+  let cw = Math.min(x1-x0, pick(300, 260)); if (cw*tot+gap*(list.length-1) > y1-y0) cw = Math.max(40, (y1-y0-gap*(list.length-1))/tot);
   const cx = pick(x1-cw/2, (x0+x1)/2); let y = (y0+y1)/2-(cw*tot+gap*(list.length-1))/2;
   return list.map(w => { const h = cw*w.k, cy = y+h/2; y += h+gap; return {X:((cx-v.ox)/v.dw*2-1)*hw, Y:(1-(cy-v.oy)/v.dh*2)*hh, D, s:cw/v.dw*2*hw}; }); };
 // each picture of the about part: az is where the camera looks from, at his middle (y)
