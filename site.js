@@ -138,7 +138,7 @@
     if (state === 'falling') { if (A?.k >= TEXT && !later && !root.classList.contains('me-in')) { root.classList.add('me-in'); $('#me-title').focus({preventScroll:true}); } if (A?.part === 'away') { state = 'away'; if (later) up(); } }
     else if (state === 'rising') { if (A?.part === 'back' && A.k >= HOME) root.classList.remove('me'); if (!A) { state = 'loop'; root.classList.remove('me'); } }
   };
-  // About me beside See my work opens it; Back in the header or Escape closes it; a link to #about opens it once the entrance is over
+  // About me beside See my work opens it; the home icon in the header or Escape closes it; a link to #about opens it once the entrance is over
   for (const b of [btn, opener]) { b.addEventListener('click', () => ['falling', 'away', 'me-still'].includes(state) ? back() : about()); b.addEventListener('pointerenter', () => sound.more()); }
   addEventListener('keydown', e => { if (e.key !== 'Escape' || !['falling', 'away', 'me-still'].includes(state)) return; if (band) return gather(null); back(); opener.focus({preventScroll:true}); });
   const after = settle; settle = () => { after(); if (asked) about(); else setTimeout(() => sound.more(), 1800); };

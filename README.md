@@ -71,7 +71,7 @@ To use your own recordings instead, keep the file names and put each cue at the 
 
 ## About me
 
-**About me**, in plain words beside **See my work** at the bottom of the landing page, opens it; **Back** in the header (there only while it is open) or Escape closes it, and a link to `#about` opens it after the entrance.
+**About me**, in plain words beside **See my work** at the bottom of the landing page, opens it; the home icon in the header (there only while it is open) or Escape closes it, and a link to `#about` opens it after the entrance.
 
 1. **Blast:** the floating cards crack, then burst into shards of glass with sparks and a shock bubble each; the blast throws him on his back.
 2. **Falling:** he falls back first, past streaks of dust, while the landing words stay behind. Startled, he looks behind him, then swings round and steadies himself, face down with arms and legs spread like a skydiver.
