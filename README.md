@@ -33,6 +33,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 - **Text and links:** `index.html`. After changing the name or the role, also change them in the two `::before` rules in `style.css`, then rebuild their wireframes: `python3 studio/mesh.py <font 600> <font 500>`. Both fonts are Host Grotesk `.woff2` files, for example from the npm package `@fontsource/host-grotesk`.
 - **Moving row of skills:** the `aria-label` of `.stack` in `index.html`.
 - **About me:** the `#me` section in `index.html`, taken from the LinkedIn profile.
+- **Avatar:** replace `studio/models/krisna.glb` with another VRM file, then put its size in bytes in the `loadBuddy` call in `studio/js/scene.js`; the loading heart follows the download by that number, because Vercel compresses the file and sends no length.
 
 ## The entrance
 

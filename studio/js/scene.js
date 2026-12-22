@@ -340,7 +340,7 @@ window.studio = {
   async load(w, h, ratio, tell = () => {}) {
     port = w < h; this.size(w, h, ratio); sc.environmentIntensity = .55;
     await Promise.all(WORKS.map(q => load(q[0]))); await Promise.all(['400','500'].map(q => document.fonts.load(q+' 40px "Host Grotesk"').catch(() => {})));
-    boy = await loadBuddy(new URL('../models/krisna.glb', import.meta.url).href, true, tell); sc.add(boy.g); shadeAvatar();
+    boy = await loadBuddy(new URL('../models/krisna.glb', import.meta.url).href, true, tell, 3425064); sc.add(boy.g); shadeAvatar();
     boy.vrm.scene.traverse(o => { if (o.name === 'Hair') markCurl(o, 2.8*boy.h/HIGH); }); boy.vrm.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (/HiLens/.test(m.name)) lens.push(m); });
     R.localClippingEnabled = true; boy.vrm.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { m.clippingPlanes = [wholeCut]; skin.push(m); } });
   },

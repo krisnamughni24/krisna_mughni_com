@@ -41,11 +41,13 @@ const STROKE = [[0, {down:-1.35, fwd:.15, tw:-.2, el:.12, hx:0, hz:0, curl:.3}],
   [.62, {down:.35, fwd:.85, tw:.2, el:1.5, hx:.1, hz:.1, curl:.5}], [.78, {down:.95, fwd:1.25, tw:.35, el:2.05, hx:.15, hz:.05, curl:.6}], [.92, {down:-.4, fwd:1.1, tw:.05, el:.9, hx:0, hz:0, curl:.4}], [1, {down:-1.35, fwd:.15, tw:-.2, el:.12, hx:0, hz:0, curl:.3}]];
 const stroke = ph => { ph = (ph%1+1)%1; let i = 0; while (ph > STROKE[i+1][0]) i++; const [a, A] = STROKE[i], [b, B] = STROKE[i+1], k = (ph-a)/(b-a), e = k*k*(3-2*k), o = {}; for (const q in A) o[q] = A[q]+(B[q]-A[q])*e; return o; };
 
-export async function loadBuddy(url, boy, onProgress = () => {}) {
+// bytes: the file's own size, for the progress when the server compresses it and sends no usable length
+export async function loadBuddy(url, boy, onProgress = () => {}, bytes = 0) {
   const res = await fetch(url); if (!res.ok) throw new Error('avatar '+res.status);
-  const total = +res.headers.get('content-length') || 0; let buf;
+  const total = (!res.headers.get('content-encoding') && +res.headers.get('content-length')) || bytes; let buf;
   if (res.body && total) { const rd = res.body.getReader(), parts = []; let got = 0; for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; onProgress(Math.min(1, got/total)); } const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } buf = out.buffer; } else buf = await res.arrayBuffer();
-  const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
+  // pictures inside the file are read as plain images: the default reader fetches blob: addresses, which pages with a strict content policy refuse
+  const loader = new GLTFLoader(); loader.register(p => { p.textureLoader = new T.TextureLoader(p.options.manager); return {name:'plain_images'}; }); loader.register(p => new VRMLoaderPlugin(p));
   const gltf = await loader.parseAsync(buf, ''), vrm = gltf.userData.vrm; if (!vrm) throw new Error('not a VRM');
   VRMUtils.removeUnnecessaryVertices(gltf.scene); VRMUtils.combineSkeletons?.(gltf.scene); VRMUtils.rotateVRM0(vrm);
   return new Buddy(vrm, boy);
