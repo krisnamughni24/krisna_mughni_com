@@ -1,8 +1,8 @@
 # krisnamughni.com
 
-Personal site of Krisna Mughni, built step by step. It currently has three parts: the loading screen, the entrance and the landing page. The site is in English and has one theme, dark.
+Personal site of Krisna Mughni, built step by step. It currently has four parts: the loading screen, the entrance, the landing page and about me. The site is in English and has one theme, dark.
 
-It is a static site: no build step, no framework and no 3D engine in the browser. The entrance and the portrait are short videos rendered in advance. Only the loading screen (an SVG), the headline and the pointer trail (a small WebGL shader) are drawn live. The sound is two short MP3 files.
+It is a static site: no build step and no framework. The 3D scene (three.js with a VRM avatar, from `studio/js/`) runs live in the browser, so a change to it shows on the next reload, with nothing to render. Visitors who ask their device for less motion or less data, or whose browser cannot draw it, get still pictures. The loading screen is an SVG, the headline and the pointer trail are drawn with CSS and a small WebGL shader, and the sound is three MP3 files.
 
 ## Run it
 
@@ -10,7 +10,7 @@ It is a static site: no build step, no framework and no 3D engine in the browser
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. Opening `index.html` straight from disk does not work, because the page fetches its video.
+Then open http://localhost:8000. Opening `index.html` straight from disk does not work, because the page fetches its scene and avatar.
 
 ## Deploy
 
@@ -21,12 +21,12 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 | Path | What it is |
 | --- | --- |
 | `index.html` | Header, landing text and loading screen |
-| `site.js` | The order of loading screen, entrance, loop and about me, the sound, and the pointer trail |
+| `site.js` | The order of loading screen, entrance, loop and about me, the drawing size and its pace, the sound, and the pointer trail |
 | `style.css` | All styles |
-| `media/` | For wide and tall screens: the entrance (`-intro.mp4`), the loop (`.mp4`), and a still of the loop (`.webp`); for about me, falling in (`-about-in.mp4`), swimming (`-about.mp4`), the way back (`-about-out.mp4`) and a still (`-about.webp`). The cues of the entrance (`sound.mp3`) and the loop under the page (`ambient.mp3`) |
+| `media/` | Stills for wide and tall screens, of the portrait (`.webp`) and of him swimming (`-about.webp`); the cues of the entrance (`sound.mp3`), of about me (`about.mp3`) and the loop under the page (`ambient.mp3`) |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
-| `vercel.json`, `.vercelignore` | Cache time for the videos, and what stays off the public site |
-| `studio/` | Source of both videos: a three.js scene, the pictures on its cards, and the script that renders it. Also `mesh.py`, which makes the wireframes of the headline, and `sound.py`, which makes all sound. Not deployed |
+| `vercel.json`, `.vercelignore` | Cache time for the media, and what stays off the public site |
+| `studio/` | The scene: `js/scene.js` (camera, light, cards, every moment), `js/buddy.js` (his body language), `models/krisna.glb` (the avatar) and `cards/` (the pictures on the cards), all loaded by the page. Also, not deployed: `render.py` and `about.py`, which draw the scene frame by frame for the stills, `mesh.py`, which makes the wireframes of the headline, and `sound.py`, which makes all sound |
 
 ## Common edits
 
@@ -39,7 +39,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 He is made, wakes up and floats free:
 
 1. **Loading:** the heart-shaped curl on his head is drawn in one stroke, following the real download. The whole heart waits for a touch, **Enter with sound** or **Enter without sound**, then beats once.
-2. **Wireframe:** the video opens on that same curl, in the same place. A line runs down from it and draws the rest of him as a wireframe.
+2. **Wireframe:** the scene opens on that same curl, in the same place. A line runs down from it and draws the rest of him as a wireframe.
 3. **Life:** curled up in empty space with his eyes closed, he gathers light in his hands. It spreads through him as clay, then colour.
 4. **Awake:** the camera moves in and he opens his eyes.
 5. **Free:** he opens his arms, the project cards fly out, and the camera circles him once while he floats.
@@ -47,7 +47,7 @@ He is made, wakes up and floats free:
 
 A click, a tap or a key skips to the end. Visitors who ask for reduced motion or less data get a still picture at once.
 
-The moments live in two places that must agree: `LOOSE`, `WORDS` and `SETTLED` in `site.js`, and the tracks in `shots()` in `studio/js/scene.js`. Each track is a list of `[second, value]` points for the camera, the body or the light. The size of the loading curl (`--w` in `style.css`) is its width in the first frame of the video; measure it again after changing the first camera point.
+The moments live in two places that must agree: `LOOSE`, `WORDS` and `SETTLED` in `site.js`, and the tracks in `shots()` in `studio/js/scene.js`. Each track is a list of `[second, value]` points for the camera, the body or the light. The size of the loading curl (`--w` in `style.css`) is its width in the first picture of the scene; measure it again after changing the first camera point. The picture is drawn in the shape it is framed for, 16:9 on wide screens and 9:16 on tall ones, and covers the window the way a video would (`object-fit` on `#c` in `style.css`); a slow device draws fewer pixels.
 
 ## Sound
 
@@ -62,11 +62,11 @@ To use your own recordings instead, keep the file names and put each cue at the 
 | Cue | Starts in the file | Plays when | Moments, in seconds from its start |
 | --- | --- | --- | --- |
 | `draw` | 0 s | the heart is drawn | 0 to 0.95 stroke |
-| `beat` | 2 s | the heart is whole | 0 beat; the video starts 0.42 s later |
-| `enter` | 5 s | the video starts | 0.1 to 0.8 line, 1.12 / 1.52 / 1.92 / 2.32 heartbeats, 2.46 eyes open, 2.765 to 2.8 silence, 2.8 he lets go (bar 1 of the battle), 2.8 to 5.3 camera circles |
-| `words` | 16 s | the name appears, 4.4 s into the video (bar 2) | 0.1 to 0.68 line, 1.0 full stop, 1.2 to 2.0 letters fill |
+| `beat` | 2 s | the heart is whole | 0 beat; the entrance starts 0.42 s later |
+| `enter` | 5 s | the entrance starts | 0.1 to 0.8 line, 1.12 / 1.52 / 1.92 / 2.32 heartbeats, 2.46 eyes open, 2.765 to 2.8 silence, 2.8 he lets go (bar 1 of the battle), 2.8 to 5.3 camera circles |
+| `words` | 16 s | the name appears, 4.4 s into the entrance (bar 2) | 0.1 to 0.68 line, 1.0 full stop, 1.2 to 2.0 letters fill |
 
-`media/ambient.mp3` keeps the video's clock: its second *t* is second *t* of the entrance, so bar 1 starts at 2.8 s, and it loops from 0.25 s to 25.85 s (16 bars, 25.6 s). When the entrance plays with sound, the page starts the loop at the point where the video is and fades it in from 2.8 s, so the two play the same beats. The same numbers are in `CUES` and `ROUND` in `site.js` and in `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=4`).
+`media/ambient.mp3` keeps the entrance's clock: its second *t* is second *t* of the entrance, so bar 1 starts at 2.8 s, and it loops from 0.25 s to 25.85 s (16 bars, 25.6 s). When the entrance plays with sound, the page starts the loop at the point where the entrance is and fades it in from 2.8 s, so the two play the same beats. The same numbers are in `CUES` and `ROUND` in `site.js` and in `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=4`).
 
 ## About me
 
@@ -77,27 +77,28 @@ To use your own recordings instead, keep the file names and put each cue at the 
 3. **Scan:** a ring of pink light opens below him and slows him down. As he sinks through it, every part that has passed turns into a pink wireframe mesh.
 4. **The world turns:** he comes to rest, all mesh, and the dark world with its dust and the portal turns over round him, 180 degrees.
 5. **Out from below:** a second portal opens above him; he rises up through it and is made whole again from the head down, into the plum empty space.
-6. **Swimming:** he settles beside the text with slow breaststrokes (the loop `-about.mp4`).
+6. **Swimming:** he settles beside the text with slow breaststrokes, for as long as the text is open.
 7. **Back:** the same the other way round: down through the second portal as a mesh, the world turns back, up through the first portal whole again, on up fast while the shards fly back together into the cards around him, and he lands on the first frame of the portrait loop.
 
-**No jumps.** The studio is stepped exactly as the renders were (`studio.emulate`), and everything the about part adds to the scene keeps the random numbers of the rest as they were (`quiet`), so every start begins on the very picture the visitor sees. A fall can start on any half second of the portrait loop, and the way back on any half second of the swimming loop; the page waits for the next one (half a second at most, a second near the loop's end). At the loop's end the main video takes over at its first frame. At any other half second a short start made for that moment plays first (`-about-in-N.mp4` and `-about-out-N.mp4`, N half seconds into the loop): the scene starts from exactly that picture, pulls the loop's own motion back within the first second, and melts into the main video, which takes over from the same frame (a key frame, so it starts at once). The times live in `IN`, `AWAY`, `BACK`, `BLAST`, `PASS`, `STOP`, `KEND`, the tracks in `setup()` and `AB.scan` in `studio/js/scene.js`, `HEAD`, `HEAD_BACK` and `STARTS` in `studio/about.py`, and `TEXT`, `HOME`, `HEAD` and `HEAD_BACK` in `site.js`. Visitors who ask for reduced motion get a still of him swimming.
+Each part starts at once, from wherever the scene is: the fall from any moment of the portrait loop, the way back from any moment of the swimming. **Back** during the fall closes the text at once, and he turns back as soon as he swims. The times live in `IN`, `AWAY`, `BACK`, `BLAST`, `PASS`, `STOP`, `KEND`, the tracks in `setup()` and `AB.scan` in `studio/js/scene.js`, and `TEXT` and `HOME` in `site.js`. Visitors who ask for reduced motion get a still of him swimming.
 
 **The panel** fits one screen: on wide screens all four cards at once (Now, Before, Studied, Languages and skills), each role with an icon and its years and each language with its flag (drawn in SVG, so they also show on Windows); on phones one card at a time, with tabs above and a sideways swipe.
 
 **Sound:** `media/about.mp3` holds two cues from `studio/sound.py`: `fall` (the cards crack and burst, a deep shock, rushing air with the violins falling step by step, uneasy horns as he looks behind, D major as he steadies, a glockenspiel and a cymbal swell into the portal, a quick climb on xylophone as he turns into a mesh, a swell with the air sweeping across as the world turns, a hit and a bright D major as he comes out whole, then a soft, far-off space) and `home` (the same journey backwards, glass breaking backwards as the shards return, and a bright chord as the cards close). The battle loop under the page drops back for the blast and sounds far away in the empty space, then comes back on the way home.
 
-## Re-render the videos
+## Change the scene
 
-Needed only when a card picture or the scene itself changes.
+Edit `studio/js/scene.js` or `studio/js/buddy.js` and reload the page. Each track is a list of `[second, value]` points.
+
+The stills in `media/` are only for visitors who get no motion. After a change that shows in them, draw them again:
 
 ```sh
 pip install playwright opencv-python-headless && playwright install chromium   # plus ffmpeg
-python3 studio/render.py         # both shapes
-python3 studio/render.py wide    # one shape
-python3 studio/about.py          # about me, after render.py (it ends on the portrait loop's first frame)
+python3 studio/render.py         # both shapes; the portrait still (wide.webp, tall.webp)
+python3 studio/about.py          # the still of him swimming (-about.webp)
 ```
 
-After a render, raise `v` in `file()` in `site.js`, because browsers keep the videos for a day.
+Both scripts still write videos into `media/` as well; the page does not use them, so delete them before a commit. After any change to a file in `media/`, raise `v` in `file()` and in the `fetch` of the sound files in `site.js`, because browsers keep media for a day.
 
 `WORKS` in `studio/js/scene.js` lists the floating cards; their pictures are in `studio/cards/`.
 

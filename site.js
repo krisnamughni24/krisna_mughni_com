@@ -1,22 +1,20 @@
-// krisnamughni.com: loading screen, entrance and landing page. Everything that moves is a short video; no 3D runs in the browser.
+// krisnamughni.com: loading screen, entrance, landing page and about me. The 3D scene runs live in the browser (studio/js/scene.js);
+// visitors who ask for less motion or less data, or whose browser cannot draw it, get still pictures.
 (() => {
   const $ = q => document.querySelector(q), root = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), clamp = v => Math.min(1, Math.max(0, v));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
-  const stage = $('#stage'), intro = $('#enter'), loop = $('#clip'), fall = $('#fall'), swim = $('#swim'), rise = $('#rise'), rest = $('#rest'); let live = intro;
+  const stage = $('#stage'), canvas = $('#c'), rest = $('#rest'); let live = canvas;
 
   // the moving row of skills above his name, from the label in index.html; four copies, so the row never runs out
   const skills = $('.stack').getAttribute('aria-label').split(': ')[1].split(', ');
   for (let k = 0; k < 4; k++) for (const w of skills) { const i = document.createElement('i'); i.textContent = w; $('.stack span').append(i); }
 
-  // moments of the entrance, in seconds of its video (studio/js/scene.js): the picture slides to its resting place from LOOSE on,
+  // moments of the entrance, in seconds from its start (studio/js/scene.js): the picture slides to its resting place from LOOSE on,
   // the words come in at WORDS, and SETTLED is where a click or a key skips to
   const LOOSE = 3.1, WORDS = 4.4, SETTLED = 5.3;
 
-  // ---------- files: the entrance, the loop and a still of it, per screen shape ----------
-  const kind = () => innerWidth/innerHeight < .9 ? 'tall' : 'wide', cache = new Map();
-  // a file as one piece; tell() hears how much of it has arrived, 0 to 1
-  const get = async (k, tell) => { const r = await fetch(k), all = +r.headers.get('content-length'), parts = []; if (!r.ok) throw Error(r.status); if (!tell || !all || !r.body) return r.blob(); const rd = r.body.getReader(); let n = 0; for (;;) { const {done, value} = await rd.read(); if (done) return new Blob(parts, {type:r.headers.get('content-type') || 'video/mp4'}); parts.push(value); tell(Math.min(1, (n += value.length)/all)); } };
-  const load = (k, tell) => { if (!cache.has(k)) cache.set(k, get(k, tell).then(b => URL.createObjectURL(b)).catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
+  // ---------- the shape of the picture: wide (16:9) or tall (9:16), drawn to cover the window as a video would (object-fit in style.css) ----------
+  const kind = () => innerWidth/innerHeight < .9 ? 'tall' : 'wide';
   // which part of the picture stays in view when the window is narrower than it: the middle at first, a little to the right once the cards are out (also object-position in style.css)
   const REST = .62; let pan = .5; const slide = () => kind() === 'wide' ? pan : .5, aim = t => { const k = clamp((t-LOOSE)/(SETTLED-LOOSE)); pan = .5+(REST-.5)*k*k*(3-2*k); stage.style.setProperty('--pan', pan*100+'%'); };
 
@@ -32,7 +30,7 @@
     const uR = gl.getUniformLocation(p, 'uR'), uC = gl.getUniformLocation(p, 'uC'), small = document.createElement('canvas'), sx = small.getContext('2d', {willReadFrequently:true}); let W, H, cell = 12, heat = null, gw = 0, gh = 0, hot = false;
     const size = () => { const q = Math.min(devicePixelRatio || 1, 1.5); W = c.width = Math.round(innerWidth*q); H = c.height = Math.round(stage.offsetHeight*q); cell = Math.max(13, innerWidth/72)*.75; gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); gl.uniform1f(uC, cell*q); };
     const trail = () => {
-      const src = live, sw = src.videoWidth || src.naturalWidth, s2 = src.videoHeight || src.naturalHeight; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (!hot || !sw) { hot = false; return; }
+      const src = live, sw = src.naturalWidth || src.width, s2 = src.naturalHeight || src.height; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (!hot || !sw) { hot = false; return; }
       const k = Math.max(gw/sw, gh/s2); sx.drawImage(src, (gw-sw*k)*slide(), (gh-s2*k)/2, sw*k, s2*k); const d = sx.getImageData(0, 0, gw, gh); let max = 0; for (let i = 0; i < heat.length; i++) { heat[i] *= .93; max = Math.max(max, heat[i]); d.data[i*4+3] = heat[i] > .3 ? 255 : 0; }
       if (max > .3) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.drawArrays(gl.TRIANGLES, 0, 3); requestAnimationFrame(trail); } else hot = false;
     };
@@ -85,103 +83,61 @@
     stage.addEventListener('click', click); addEventListener('keydown', key); }); };
 
   // ---------- the show: loading, entrance, loop ----------
-  let shape = kind(), state = 'load', arrived = 0; const file = (n, ext) => `media/${shape}${n}.${ext}?v=4`; // raise v after a new render, so nobody keeps an old video beside a new page
+  let shape = kind(), state = 'load', arrived = 0, scene = null, quality = 1, run = false, last = 0, slow = [];
+  const file = (n, ext) => `media/${shape}${n}.${ext}?v=4`; // the still pictures
   // the words; a wireframe that does not match its letters (say, the font did not load) is left out
   const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); if (state === 'intro') sound.cue('words'); };
-  const quit = () => { state = 'still'; rest.src = file('', 'webp'); rest.classList.add('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); };
-  const frame = v => new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(r) : v.addEventListener('timeupdate', r, {once:true}));
-  // the loop takes over once its first frame is really on screen, so there is no gap
-  let settle = async () => { if (state === 'loop') return; state = 'loop'; pan = REST; words(); try { const k = shape, src = await load(file('', 'mp4')); if (k !== shape) return; loop.src = src; loop.poster = file('', 'webp'); const seen = frame(loop); await loop.play(); await Promise.race([seen, wait(400)]); if (k !== shape) return; loop.classList.add('on'); live = loop; rest.classList.remove('on'); intro.classList.remove('on'); intro.pause(); } catch { quit(); } };
-  // the entrance for this shape of screen, ready to play
-  let ready; const bring = async () => { const k = shape, src = await load(file('-intro', 'mp4'), n => arrived = Math.max(arrived, n*.9)); if (k !== shape) return ready; load(file('', 'mp4')).catch(() => {}); intro.src = src; await new Promise((ok, no) => { intro.addEventListener('canplay', ok, {once:true}); intro.addEventListener('error', no, {once:true}); }); };
+  const quit = () => { run = false; state = 'still'; live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); };
+  // the drawing: its size in CSS pixels, in the shape the scene is framed for, and pixels per CSS pixel, at most about two million pixels in all
+  const fit = () => { const a = shape === 'wide' ? 16/9 : 9/16, w = Math.max(innerWidth, stage.offsetHeight*a), h = w/a; return [Math.round(w), Math.round(h), Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.1e6/(w*h)))*quality]; };
+  // a slow device draws fewer pixels: after each second that averages under 40 pictures a second, a fifth fewer per side, down to half
+  const pace = dt => { slow.push(dt); if (slow.length < 60) return; const avg = slow.reduce((a, b) => a+b)/slow.length; slow = []; if (avg > 1/40 && quality > .55) { quality *= .8; scene.size(...fit()); } };
+  const tick = t => { if (!run) return; const dt = Math.min(.05, (t-last)/1000); last = t; scene.tick(dt); if (state !== 'intro') pace(dt); watch(); requestAnimationFrame(tick); };
+  const go = () => { if (run || !scene || document.hidden) return; run = true; last = performance.now(); requestAnimationFrame(tick); };
+  // the scene, its avatar and its card pictures; the curl is drawn as they arrive
+  let ready; const bring = () => ready ??= (async () => { if (fx) canvas.dataset.keep = ''; await import('./studio/js/scene.js'); scene = window.studio; await scene.live(...fit(), n => arrived = Math.max(arrived, n*.9)); })();
   const enter = async () => {
-    const line = drawn(), cues = sound.load(); ready = bring(); try { await ready; await Promise.race([cues, wait(4000)]); arrived = 1; } catch { return quit(); }
-    await line; await ask(); if (state !== 'load') return; root.classList.add('whole'); sound.cue('beat'); await wait(420);
-    try { await ready; const seen = frame(intro); await intro.play(); await Promise.race([seen, wait(400)]); } catch { return quit(); }
-    if (state !== 'load') return; state = 'intro'; intro.classList.add('on'); root.classList.add('start'); sound.cue('enter', intro.currentTime); sound.rise(2.8, 5, intro.currentTime);
-    (function watch() { if (state !== 'intro') return; aim(intro.currentTime); if (intro.currentTime >= WORDS) words(); if (intro.ended) return settle(); requestAnimationFrame(watch); })();
+    const line = drawn(), cues = sound.load(); try { await bring(); await Promise.race([cues, wait(4000)]); arrived = 1; } catch { return quit(); }
+    await line; await ask(); if (state !== 'load') return; root.classList.add('whole'); sound.cue('beat'); await wait(420); if (state !== 'load') return;
+    try { scene.draw(); } catch { return quit(); }
+    state = 'intro'; canvas.classList.add('on'); root.classList.add('start'); sound.cue('enter'); sound.rise(2.8, 5, 0); go();
   };
+  // each picture: the entrance's moments, then the portrait loop, and the moments of the about part
+  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else follow(); };
+  let settle = () => { state = 'loop'; pan = REST; aim(99); words(); };
   // the whole entrance once more, from the empty screen
-  const replay = () => { state = 'load'; root.classList.add('cut'); root.classList.remove('start', 'open', 'whole'); for (const v of [intro, loop, rest]) v.classList.remove('on'); loop.pause(); live = intro; pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); enter(); };
-  const skip = e => { if (state !== 'intro' || intro.currentTime >= SETTLED || e.target.closest?.('a, button')) return; intro.currentTime = SETTLED; sound.hush('enter', .6); sound.rise(0, 3); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
-  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); if (kind() === shape) return; shape = kind(); if (state === 'load') { ready = bring(); return ready.catch(() => {}); } if (state === 'me-still') { rest.src = file('-about', 'webp'); return; } if (['falling', 'away', 'rising'].includes(state)) return jump(); if (state === 'still' || calm) return quit(); state = 'turn'; root.classList.add('start'); sound.hush('enter', .6); settle(); }, 200); });
-  document.addEventListener('visibilitychange', () => { if (!['intro', 'loop', 'falling', 'away', 'rising'].includes(state)) return; if (document.hidden) live.pause(); else live.play().catch(() => {}); });
+  const replay = () => { state = 'load'; run = false; root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
+  const skip = e => { if (state !== 'intro' || scene.time+scene.INTRO >= SETTLED || e.target.closest?.('a, button')) return; scene.skip(SETTLED-scene.INTRO-scene.time); sound.hush('enter', .6); sound.rise(0, 3); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
+  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); const k = kind(), turned = k !== shape; shape = k; if (scene) scene.size(...fit()); if (!turned) return; if (state === 'me-still') rest.src = file('-about', 'webp'); else if (state === 'still') rest.src = file('', 'webp'); }, 200); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising'].includes(state)) go(); });
 
   // ---------- about me: the cards burst, he falls on his back, steadies himself, turns into a mesh through a portal, the world turns over, and he rises whole through a second portal to swim beside the text ----------
-  // Seconds of the videos (studio/js/scene.js, studio/about.py): the text comes in at TEXT, once he is whole again past the second portal; on the way back the cards are whole again at HOME.
-  // A fall starts on a half second of the portrait loop and the way back on a half second of the swimming loop, so the picture never jumps: at the loop's end
-  // the main video takes over at its first frame; at any other half second a short start made for that moment plays first, and hands over to the main video
-  // at its own last frame (HEAD or HEAD_BACK seconds, a key frame of the main video).
-  const TEXT = 8.6, HOME = 5, HEAD = 30/24, HEAD_BACK = 42/24, STARTS = 10, me = $('#me'), btn = $('#about'), fallhead = $('#fallhead'), risehead = $('#risehead');
-  const canplay = v => new Promise((ok, no) => { if (v.readyState >= 3) return ok(); v.addEventListener('canplay', ok, {once:true}); v.addEventListener('error', no, {once:true}); });
-  let asked = location.hash === '#about';
-  // v shows src paused at `at`, its frame ready to be put on screen
-  const hold = async (v, src, at = 0) => {
-    if (v.src !== src) v.src = src; v.pause();
-    if (v.readyState < 2) await new Promise((ok, no) => { v.addEventListener('loadeddata', ok, {once:true}); v.addEventListener('error', no, {once:true}); });
-    if (Math.abs(v.currentTime-at) > .001) await new Promise(ok => { v.addEventListener('seeked', ok, {once:true}); v.currentTime = at; });
-  };
-  // the next start in the looping video v at least `ahead` seconds away: when (in its seconds), which short start (0: the main video at the loop's end), and whether the loop has to come round first
-  const next = (v, ahead) => { const d = v.duration || 6, t = v.currentTime+ahead; for (let n = 1; n <= STARTS; n++) if (n/2 >= t) return [n/2, n, false]; return t <= d-.05 ? [d, 0, false] : [.5, 1, true]; };
-  // resolves on the last frame before `at` (after the loop has come round, with lap), or false if v stops first
-  const reach = (v, at, lap = false) => new Promise(r => { let last = v.currentTime, round = !lap; const tick = (_, m) => { if (v.paused || v !== live) return r(false); const c = m?.mediaTime ?? v.currentTime; if (c < last-.5) round = true; last = c; if (round && c >= at-1/24-.012) return r(true); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else requestAnimationFrame(tick); }; tick(); });
-  // `to`, paused on its first frame, takes the screen from `from` at once
-  const cut = (from, to) => { to.style.transition = ''; to.style.zIndex = 1; from.style.zIndex = 0; to.classList.add('on'); live = to; to.play().catch(() => {}); requestAnimationFrame(() => requestAnimationFrame(() => { if (live !== from) { from.classList.remove('on'); from.pause(); } })); };
-  // `to` takes over from `from` at its first frame: at once when `from` has just come round to where `to` starts, otherwise in a short fade
-  const near = v => v.loop && v.duration-v.currentTime < .5, round = v => new Promise(r => { let t = v.currentTime; (function look() { if (v.currentTime < t || v.paused) return r(); t = v.currentTime; requestAnimationFrame(look); })(); });
-  const swap = async (from, to, fade, at = 0) => { to.currentTime = at; const seen = frame(to); await to.play(); await Promise.race([seen, wait(400)]); to.style.zIndex = 1; from.style.zIndex = 0; to.style.transition = fade ? 'opacity .32s, object-position 2.4s cubic-bezier(.4,0,.2,1)' : ''; to.classList.add('on'); live = to; if (fade) await wait(340); if (live === to) { from.classList.remove('on'); from.pause(); } };
-  // waits for the next start in `from`, with the short start for it ready if one is needed; the main video waits paused where it takes over
-  const prepare = async (from, head, main, name, mainAt, busy) => {
-    for (let i = 0; i < 4; i++) {
-      const [at, n, lap] = next(from, i ? .12 : .25), src = n && await load(file(`-${name}-${n}`, 'mp4')); if (busy()) return null;
-      await Promise.all([n ? hold(head, src) : null, hold(main, main.src, n ? mainAt : 0)]); if (busy()) return null;
-      const [again] = next(from, .04); if (lap || again <= at+.001) return {at, n, lap};
-    }
-    return null;
-  };
+  // Seconds into the about part (studio/js/scene.js): the text comes in at TEXT, once he is whole again past the second portal; on the way back the cards are whole again at HOME.
+  // The scene starts each part from wherever it is, at once. Back during the fall closes the text at once, and he turns back as soon as he swims.
+  const TEXT = 8.6, HOME = 5, me = $('#me'), btn = $('#about'); let asked = location.hash === '#about', later = false;
   const open = on => { btn.setAttribute('aria-expanded', on); me.inert = !on; history.replaceState(null, '', on ? '#about' : location.pathname+location.search); };
-  const about = async () => {
-    if (!['loop', 'still'].includes(state)) { asked = state === 'load' || state === 'intro' || state === 'turn'; return; } asked = false; open(true);
+  const about = () => {
+    if (!['loop', 'still'].includes(state)) { asked = state === 'load' || state === 'intro'; return; } asked = false; open(true);
     if (state === 'still') { state = 'me-still'; rest.src = file('-about', 'webp'); root.classList.add('me', 'me-in'); $('#me-title').focus({preventScroll:true}); return; }
-    state = 'falling'; root.classList.add('me'); sound.more();
-    const busy = () => k !== shape || state !== 'falling', k = shape;
-    try {
-      const [a, b] = await Promise.all([load(file('-about-in', 'mp4')), load(file('-about', 'mp4'))]); load(file('-about-out', 'mp4')).catch(() => {}); if (busy()) return;
-      swim.poster = file('-about', 'webp'); await Promise.all([hold(fall, a), hold(swim, b)]);
-      const go = await prepare(loop, fallhead, fall, 'about-in', HEAD, busy); if (busy()) return;
-      if (go && await reach(loop, go.at, go.lap) && !busy()) {
-        const first = go.n ? fallhead : fall; cut(loop, first); root.classList.add('aside'); sound.cue('fall'); sound.away('fall');
-        if (go.n) { await reach(fallhead, HEAD); if (!busy() && live === fallhead) cut(fallhead, fall); }
-      } else if (!busy()) { await swap(loop, fall, true); root.classList.add('aside'); sound.cue('fall'); sound.away('fall'); }
-      (function watch() { if (state !== 'falling') return; if (fall.currentTime >= TEXT && !root.classList.contains('me-in')) { root.classList.add('me-in'); $('#me-title').focus({preventScroll:true}); } if (live === fall && fall.duration-fall.currentTime < .2) return reach(fall, fall.duration).then(() => { if (state !== 'falling') return; state = 'away'; cut(fall, swim); }); requestAnimationFrame(watch); })();
-    } catch { state = 'loop'; quit(); about(); }
+    if (!scene.fall()) return; state = 'falling'; later = false; root.classList.add('me', 'aside'); sound.more(); sound.cue('fall'); sound.away('fall');
   };
-  const back = async () => {
+  const up = () => { if (!scene.rise()) return; state = 'rising'; root.classList.remove('aside'); sound.cue('home'); sound.away('home'); };
+  const back = () => {
     if (state === 'me-still') { state = 'still'; open(false); root.classList.remove('me', 'me-in'); rest.src = file('', 'webp'); return; }
-    if (state !== 'away' && state !== 'falling') return; open(false); const from = live, early = state === 'falling'; state = 'rising'; root.classList.remove('me-in');
-    const busy = () => k !== shape || state !== 'rising', k = shape;
-    try {
-      const src = await load(file('-about-out', 'mp4')); if (busy()) return; await hold(rise, src); if (busy()) return;
-      const go = !early && from === swim && await prepare(swim, risehead, rise, 'about-out', HEAD_BACK, busy); if (busy()) return;
-      if (go && await reach(swim, go.at, go.lap) && !busy()) {
-        const first = go.n ? risehead : rise; cut(swim, first); root.classList.remove('aside'); sound.cue('home'); sound.away('home');
-        if (go.n) { await reach(risehead, HEAD_BACK); if (!busy() && live === risehead) cut(risehead, rise); }
-      } else if (!busy()) { await swap(from, rise, true); root.classList.remove('aside'); sound.hush('fall', .4); sound.cue('home'); sound.away('home'); }
-      for (const v of [fall, fallhead]) if (v !== live) v.pause(); await hold(loop, loop.src);
-      await new Promise(r => (function watch() { if (state !== 'rising') return r(); if (live === rise && rise.currentTime >= HOME) root.classList.remove('me'); if (live === rise && rise.duration-rise.currentTime < .2) return reach(rise, rise.duration).then(r); requestAnimationFrame(watch); })());
-      if (state !== 'rising') return; state = 'loop'; root.classList.remove('me'); cut(rise, loop);
-    } catch { state = 'loop'; root.classList.remove('me', 'me-in', 'aside'); settle(); }
+    if (state !== 'falling' && state !== 'away') return; open(false); root.classList.remove('me-in');
+    if (state === 'falling') later = true; else up();
   };
-  // a new shape of window while he is away: straight to the swimming loop of that shape
-  const jump = async () => { state = 'away'; open(true); root.classList.add('me', 'me-in', 'aside'); try { const k = shape, src = await load(file('-about', 'mp4')); if (k !== shape) return; for (const v of [fall, rise, fallhead, risehead]) { v.classList.remove('on'); v.pause(); } swim.poster = file('-about', 'webp'); swim.src = src; await canplay(swim); await swim.play(); swim.classList.add('on'); live = swim; } catch { state = 'still'; rest.src = file('-about', 'webp'); rest.classList.add('on'); } };
+  const follow = () => {
+    const A = scene.about();
+    if (state === 'falling') { if (A?.k >= TEXT && !later && !root.classList.contains('me-in')) { root.classList.add('me-in'); $('#me-title').focus({preventScroll:true}); } if (A?.part === 'away') { state = 'away'; if (later) up(); } }
+    else if (state === 'rising') { if (A?.part === 'back' && A.k >= HOME) root.classList.remove('me'); if (!A) { state = 'loop'; root.classList.remove('me'); } }
+  };
   // the same button opens and closes it; Escape closes it; a link to #about opens it once the entrance is over
   btn.addEventListener('click', () => ['falling', 'away', 'me-still'].includes(state) ? back() : about());
-  // a pointer on the button: fetch what the fall needs, and the short starts of the next second and a half
-  btn.addEventListener('pointerenter', () => { if (state !== 'loop') return; for (const n of ['-about-in', '-about']) load(file(n, 'mp4')).catch(() => {}); const [, n] = next(loop, .3); for (let i = 0; i < 3; i++) if (n+i >= 1 && n+i <= STARTS) load(file(`-about-in-${n+i}`, 'mp4')).catch(() => {}); sound.more(); });
+  btn.addEventListener('pointerenter', () => sound.more());
   addEventListener('keydown', e => { if (e.key === 'Escape' && ['falling', 'away', 'me-still'].includes(state)) { back(); btn.focus(); } });
-  // once the landing has settled, the fall is fetched quietly, so About me answers at once
-  const warm = () => { if (state !== 'loop') return; for (const n of ['-about-in', '-about']) load(file(n, 'mp4')).catch(() => {}); sound.more(); };
-  const after = settle; settle = async () => { await after(); if (asked && state === 'loop') about(); else setTimeout(warm, 1800); };
+  const after = settle; settle = () => { after(); if (asked) about(); else setTimeout(() => sound.more(), 1800); };
+
   // on a phone the cards sit side by side and show one at a time: a tab scrolls to its card, and a swipe moves the tabs along
   const deck = $('#me .cards'), tabs = [...document.querySelectorAll('.tabs button')], step = () => deck.children[1].offsetLeft-deck.children[0].offsetLeft;
   tabs.forEach((b, i) => b.addEventListener('click', () => deck.scrollTo({left:i*step(), behavior:calm ? 'auto' : 'smooth'})));

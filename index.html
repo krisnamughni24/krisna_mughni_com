@@ -17,6 +17,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="studio/js/scene.js">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 <noscript><style>header,.shade,#stage article,#stage article *{opacity:1!important;transform:none!important;filter:none!important}#plain{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#intro,.mesh{display:none!important}</style></noscript>
@@ -32,7 +34,7 @@
 </header>
 
 <main id="stage">
-  <video id="enter" muted playsinline aria-hidden="true"></video><video id="clip" muted loop playsinline aria-hidden="true"></video><video id="fall" muted playsinline aria-hidden="true"></video><video id="swim" muted loop playsinline aria-hidden="true"></video><video id="rise" muted playsinline aria-hidden="true"></video><video id="fallhead" muted playsinline aria-hidden="true"></video><video id="risehead" muted playsinline aria-hidden="true"></video><img id="rest" alt=""><canvas id="dots" aria-hidden="true"></canvas><noscript><img id="plain" alt="" src="media/wide.webp"></noscript><div class="shade"></div>
+  <canvas id="c" data-live aria-hidden="true"></canvas><img id="rest" alt=""><canvas id="dots" aria-hidden="true"></canvas><noscript><img id="plain" alt="" src="media/wide.webp"></noscript><div class="shade"></div>
   <article>
     <div class="lead"><p class="stack" role="img" aria-label="Skills: AI, GameDev, Backend, DevOps, RnD, Audio Engineer, Composer"><span></span></p>
       <!-- the wireframes are made by studio/mesh.py -->
@@ -86,6 +88,7 @@
     <use class="ghost" href="#hair"/><use class="ring" href="#hair"/><use class="ring" href="#hair"/><use href="#hair" mask="url(#ink)"/></svg></div>
   <div id="gate"><button class="pill" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="8.1" y="5" width="2.6" height="14" rx="1.3"/><rect x="13.2" y="7.5" width="2.6" height="9" rx="1.3"/><rect x="18.3" y="10" width="2.6" height="4" rx="1.3"/></svg>Enter with sound</button><button id="mute" type="button">Enter without sound</button></div>
 </main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script>
 <script src="site.js"></script>
 </body>
 </html>

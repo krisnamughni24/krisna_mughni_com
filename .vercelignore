@@ -1,2 +1,6 @@
-studio
+# what stays off the public site: the scripts that make the stills, the wireframes and the sound, and their working files
 README.md
+studio/*.py
+studio/__pycache__
+studio/.samples
+studio/index.html

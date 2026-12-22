@@ -1,5 +1,5 @@
-// Studio for the landing page: an entrance of about six seconds that runs straight into a looping portrait.
-// It runs offline, frame by frame; visitors only get the finished videos. The cards show the pictures in cards/.
+// The scene of the landing page: an entrance of about six seconds that runs straight into a looping portrait, and the about part.
+// The page runs it live (`studio.live`, `studio.tick`); studio/index.html runs it frame by frame for the still pictures. The cards show the pictures in cards/.
 import * as T from 'three';
 import {loadBuddy} from './buddy.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -17,7 +17,8 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, k) 
 // a smooth curve through [second, value] points that never overshoots them
 const track = pts => { const n = pts.length, d = pts.slice(1).map((p, i) => (p[1]-pts[i][1])/(p[0]-pts[i][0])), m = pts.map((_, i) => !i || i === n-1 || d[i-1]*d[i] <= 0 ? 0 : 2*d[i-1]*d[i]/(d[i-1]+d[i])); return u => { if (u <= pts[0][0]) return pts[0][1]; if (u >= pts[n-1][0]) return pts[n-1][1]; let i = 0; while (u > pts[i+1][0]) i++; const h = pts[i+1][0]-pts[i][0], k = (u-pts[i][0])/h, a = k*k*(3-2*k), b = k*(1-k)*(1-k), c = k*k*(k-1); return pts[i][1]+(pts[i+1][1]-pts[i][1])*a+h*(m[i]*b+m[i+1]*c); }; };
 
-const R = new T.WebGLRenderer({canvas:document.querySelector('#c'), antialias:false, preserveDrawingBuffer:true});
+// the page marks its canvas data-live; it keeps each picture after it is shown (data-keep) only when the pointer trail reads it
+const C = document.querySelector('#c'), R = new T.WebGLRenderer({canvas:C, antialias:false, preserveDrawingBuffer:!C.hasAttribute('data-live') || C.hasAttribute('data-keep'), powerPreference:'high-performance'});
 R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1;
 const sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .1, 60);
 { // soft boxes for reflections
@@ -30,7 +31,7 @@ const ember = new T.PointLight('#FF7FA8', 0, 0, 1.6); // the light of what he ho
 sc.add(key, key.target, rim, rim.target, hemi, ember);
 
 // ---------- drawing helpers ----------
-const pictures = {}, load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { pictures[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = `cards/${n}.webp`; });
+const pictures = {}, load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { pictures[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = new URL(`../cards/${n}.webp`, import.meta.url).href; });
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const cover = (x, img, a, b, w, h) => { const k = Math.max(w/img.width, h/img.height), sw = w/k, sh = h/k; x.drawImage(img, (img.width-sw)/2, (img.height-sh)/2, sw, sh, a, b, w, h); };
 const round = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
@@ -274,6 +275,7 @@ const comp = new EffectComposer(R, new T.WebGLRenderTarget(4, 4, {type:T.HalfFlo
 comp.addPass(new Making()); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(smaa);
 let now = 0, rest = 0, drawn = false; const spot = new T.Vector3(), head = () => boy.vrm.humanoid.getRawBoneNode('head').getWorldPosition(spot);
 // where the about part is at time t: null in the entrance and the portrait; otherwise which part, how far into it, and the portrait's own clock
+let loop0 = 0; // the portrait loop's clock is now-loop0: it starts again from its first picture when he is back from the about part
 const away = t => { const a = t-START; if (a < 0 || a >= BACKAT+BACK) return null; const part = a < IN ? 'in' : a < BACKAT ? 'away' : 'back', k = part === 'in' ? a : part === 'away' ? a-IN : a-BACKAT; return {part, k, tl:((part === 'back' ? k-BACK : a+PH*(1-smooth(a, 0, .9)))%LOOP+LOOP)%LOOP}; };
 const centre = new T.Vector3(), up = new T.Vector3();
 // while he falls the air streams up past him, so his hair is pulled up instead of down
@@ -281,12 +283,13 @@ let hair; const wind = w => { if (!hair) hair = [...(boy.vrm.springBoneManager?.
 const frame = (dt, draw = true) => {
   const was = now+INTRO; now += dt; const u = now+INTRO; for (const [at, name] of EVENTS) if (was < at && u >= at) boy.gesture(name);
   if (u < 5) { boy.nextBlink = Math.max(boy.nextBlink, .5); boy.glance.next = Math.max(boy.glance.next, 1); } // no stray blink or glance during the entrance
-  const A = away(now), tl = A ? A.tl : now, v = A ? AB[A.part === 'back' ? 'back' : 'in'] : null, k = A ? (A.part === 'away' ? IN : A.k) : 0, Q = {};
+  if (START < 1e11 && now-START >= BACKAT+BACK) { loop0 = START+BACKAT+BACK; START = 1e12; }
+  const A = away(now), tl = A ? A.tl : now-loop0, v = A ? AB[A.part === 'back' ? 'back' : 'in'] : null, k = A ? (A.part === 'away' ? IN : A.k) : 0, Q = {};
   if (A?.part === 'in' && A.k >= .3 && A.k-dt < .3) boy.feel('surprised', 2.4);
   // no stray glance or blink while the starts of a fall or of the way back are still being pulled together
   if (A) { boy.glance.next = Math.max(boy.glance.next, 2); boy.glance.until = Math.min(boy.glance.until, boy.t+.2); if ((A.part === 'in' && A.k < 1.4) || (A.part === 'back' && A.k < 1.9)) boy.nextBlink = Math.max(boy.nextBlink, .3); }
   step(tl); boy.g.scale.setScalar(HIGH/boy.h);
-  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(now, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(now)*.04, wave(now, 1, 2)*.022); }
+  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04, wave(tl, 1, 2)*.022); }
   else {
     // he turns about the middle of his body, not his feet
     const yawHome = S.face(99)+wave(tl)*.04, rollHome = wave(tl, 1, 2)*.022, bobHome = wave(tl, 1, .6)*.07, b = A.part === 'in' ? A.k-IN : A.part === 'away' ? A.k : A.k+AWAY+PB*(1-smooth(A.k, 0, 1.5)), bd = b, bob = Math.sin(TAU*b/AWAY)*.08, wob = Math.sin(TAU*b/AWAY+1)*.04, surge = Math.sin(TAU*b/STROKE)*.03;
@@ -296,7 +299,7 @@ const frame = (dt, draw = true) => {
     boy.g.rotation.order = 'YXZ'; boy.g.rotation.set(pitch, yaw, roll); centre.set(0, y, 0); boy.g.position.copy(centre).sub(up.set(0, CEN, 0).applyQuaternion(boy.g.quaternion));
     Object.assign(Q, {y, m, fall:v.fall(k), blown:v.blown(k), blast:v.blast(k), crack:v.crack(k), tau:A.part === 'in' ? A.k-BLAST : A.part === 'back' ? (KEND-A.k)*1.1 : 9, turn:v.turn(k), exit:v.exit(k), scan:AB.scan(A.part, k), box:v.box(k), look:v.look(k), reach:v.reach(k), shock:v.shock(k), wind:v.wind(k), swim:v.swim(k), gaze:v.gaze(k), stroke:b/STROKE, about:v.about(k), dark:v.dark(k), portal:v.portal(k), flash:v.flash(k), rain:v.rain(k), drift:v.drift(k), b, bd});
   }
-  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about) : S.px(u)+wave(now, 1, 1)*.06, py:A ? 0 : S.nod(u), lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
+  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about) : S.px(u)+wave(tl, 1, 1)*.06, py:A ? 0 : S.nod(u), lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
   wind(A ? Q.wind : 0);
   rim.color.set('#DDE6FF'); deep.visible = rain.visible = drift.visible = gate.visible = exit.visible = false; scanH = A ? Q.scan : -1e9; wholeCut.constant = -scanH; meshCut.constant = scanH;
   // the dark world turned over round him
@@ -334,13 +337,28 @@ window.studio = {
   // (drawing a picture also brings every object's world matrix up to date, which the springs of his hair read in the next step, so that is done here too)
   // The first picture is really drawn, because three.js makes some of its objects on the first draw and each takes random numbers for its id.
   emulate(blurs) { const dt = 1/24; blurs.forEach((b, k) => { frame(dt/2, false); for (let i = 0; i < b; i++) { frame(dt/2/b, !k && !drawn); sc.updateMatrixWorld(); } drawn ||= !k; }); },
-  async load(w, h, ratio) {
-    port = w < h; R.setPixelRatio(ratio); R.setSize(w, h, false); comp.setPixelRatio(ratio); comp.setSize(w, h); cam.aspect = w/h; cam.updateProjectionMatrix(); sc.environmentIntensity = .55;
+  async load(w, h, ratio, tell = () => {}) {
+    port = w < h; this.size(w, h, ratio); sc.environmentIntensity = .55;
     await Promise.all(WORKS.map(q => load(q[0]))); await Promise.all(['400','500'].map(q => document.fonts.load(q+' 40px "Host Grotesk"').catch(() => {})));
-    boy = await loadBuddy('models/krisna.glb', true); sc.add(boy.g); shadeAvatar();
+    boy = await loadBuddy(new URL('../models/krisna.glb', import.meta.url).href, true, tell); sc.add(boy.g); shadeAvatar();
     boy.vrm.scene.traverse(o => { if (o.name === 'Hair') markCurl(o, 2.8*boy.h/HIGH); }); boy.vrm.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (/HiLens/.test(m.name)) lens.push(m); });
     R.localClippingEnabled = true; boy.vrm.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { m.clippingPlanes = [wholeCut]; skin.push(m); } });
   },
+  // the drawing size in CSS pixels, and pixels per CSS pixel; a new shape of screen (wide or tall) lays the scene out again for it
+  size(w, h, ratio) { const was = port; port = w < h; R.setPixelRatio(ratio); R.setSize(w, h, false); comp.setPixelRatio(ratio); comp.setSize(w, h); cam.aspect = w/h; cam.updateProjectionMatrix(); if (boy && S && was !== port) { const keep = seed; seed = 7; stage.clear(); setup(); seed = keep; } },
+  // ---------- live, on the page ----------
+  async live(w, h, ratio, tell) { await this.load(w, h, ratio, tell); this.play(); },
+  // the entrance from its first picture; nothing of the about part going on
+  play() { START = 1e12; BACKAT = 1e9; PH = PB = 0; loop0 = 0; this.open(); },
+  draw() { frame(0, true); },
+  tick(dt) { frame(Math.min(dt, 1/20), true); },
+  get time() { return now; },
+  // he falls now, from wherever the portrait loop is; true when that starts
+  fall() { if (START < 1e11) return false; START = now; PH = short(now-loop0); BACKAT = 1e9; PB = 0; return true; },
+  // the way back, from wherever the swimming loop is; only once he swims
+  rise() { const a = now-START; if (START > 1e11 || a < IN || BACKAT < 1e8) return false; BACKAT = a; PB = short(a-IN); return true; },
+  // where the about part is: null, or {part: 'in', 'away' or 'back', k: seconds into that part}
+  about() { const A = away(now); return A && {part:A.part, k:A.k}; },
   // back to the first frame of the entrance, after the breathing and the hair have settled
   open() { stage.clear(); seed = 7; setup(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
