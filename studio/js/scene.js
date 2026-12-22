@@ -37,12 +37,15 @@ const cover = (x, img, a, b, w, h) => { const k = Math.max(w/img.width, h/img.he
 const round = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
 const sheet = (map, w, h, o = {}) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map, transparent:true, side:T.DoubleSide, depthWrite:false, ...o})); return m; };
 
-// a pane of tinted glass that holds one project
-const card = (img, name, kind) => sheet(canvas(800, 600, (x, w, h) => {
-  round(x, 6, 6, w-12, h-12, 62); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(120,120,130,.62)'); g.addColorStop(1, 'rgba(52,52,58,.6)');
+// a window of tinted glass that holds one project, like the windows of See my work: three lights, its name and its folder in the title bar
+const card = (img, name, folder) => sheet(canvas(800, 600, (x, w, h) => {
+  round(x, 6, 6, w-12, h-12, 46); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(120,120,130,.62)'); g.addColorStop(1, 'rgba(52,52,58,.6)');
   x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke();
-  x.fillStyle = '#FFFFFF'; x.font = '500 50px Host Grotesk'; x.letterSpacing = '-2px'; x.fillText(name, 44, 84); x.font = '400 32px Host Grotesk'; x.letterSpacing = '-.6px'; x.globalAlpha = .66; x.fillText(kind, 44, 128); x.globalAlpha = 1;
-  x.save(); round(x, 32, 158, w-64, h-190, 40); x.clip(); cover(x, img, 32, 158, w-64, h-190); x.restore();
+  [['#FF3D7F', 1], ['#FFFFFF', .32], ['#FFFFFF', .32]].forEach(([c, a], i) => { x.globalAlpha = a; x.fillStyle = c; x.beginPath(); x.arc(50+i*36, 57, 11.5, 0, TAU); x.fill(); }); x.globalAlpha = 1;
+  x.fillStyle = '#FFFFFF'; x.font = '500 40px Host Grotesk'; x.letterSpacing = '-1.4px'; x.fillText(name, 156, 71);
+  x.font = '500 28px Host Grotesk'; x.letterSpacing = '-.4px'; x.textAlign = 'right'; x.globalAlpha = .6; x.fillText(folder, w-42, 67); x.globalAlpha = 1; x.textAlign = 'left';
+  x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(6, 106, w-12, 2);
+  x.save(); round(x, 26, 124, w-52, h-150, 30); x.clip(); cover(x, img, 26, 124, w-52, h-150); x.restore();
 }), 1, .75);
 
 // ---------- backdrop: the neutral tone curve deepens dark greys, so these are lighter than they look ----------
@@ -55,7 +58,8 @@ const shadeAvatar = () => boy.vrm.scene.traverse(o => { if (o.isMesh) for (const
 
 // ---------- the picture: [wide, tall] values side by side ----------
 const pick = (a, b) => port ? b : a, stage = new T.Group(); sc.add(stage); let step;
-const WORKS = [['kokoro-ai','Kokoro.AI','AI companion'],['nusantara-opera','Nusantara Opera','Music toy'],['stronghold','Stronghold: Nusantara','Strategy game'],['nusantara-music','Nusantara Music','Music game'],['mba-lab','MBA Lab','Business simulations'],['mba-draw','MBA Draw','Diagram editor'],['natuna','Kampung Nusantara','Story game'],['laga-klenik','Laga Klenik','Battle game'],['perkembangan-ai','Perkembangan AI','Book series']];
+// [picture in cards/, name, folder's label, folder] for each card; the folders are those of See my work in site.js and work.js, in their order
+const WORKS = [['kokoro-ai','Kokoro.AI','R&D','rnd'],['nusantara-opera','Nusantara Opera','R&D','rnd'],['stronghold','Stronghold: Nusantara','R&D','rnd'],['nusantara-music','Nusantara Music','R&D','rnd'],['mba-lab','MBA Lab','E-Learning','learn'],['mba-draw','MBA Draw','E-Learning','learn'],['let-me-out','Let Me Out','GameDev','game'],['laga-klenik','Laga Klenik','R&D','rnd'],['unrivaled-heroes','Unrivaled Heroes','GameDev','game']], FOLDERS = ['biz','game','rnd','learn'];
 // ---------- the entrance, in seconds from its first frame ----------
 // He is made. Out of the heart-shaped curl of the loading screen a line draws his wireframe; curled up in empty space, eyes closed,
 // he gathers light in his hands; it spreads through him as clay, then colour; he opens his eyes, lets go, and the cards fly out while the camera circles him once.
@@ -146,7 +150,10 @@ let S, dust, gather, core; const PINK = new T.Color('#FF3D7F'), hands = new T.Ve
   gather = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({map:halo, size:.13, vertexColors:true, blending:T.AdditiveBlending, transparent:true, depthWrite:false})); gather.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(G*3), 3)); gather.geometry.setAttribute('color', new T.BufferAttribute(new Float32Array(G*3), 3)); gather.frustumCulled = false; stage.add(gather);
   step = t => {
     const u = t+INTRO, az = S.az(u);
-    cards.forEach((c, i) => { const k = clamp((u-BURST-i*.045)/1.75), e = 1-(1-k)**4, over = 1+Math.sin(k*Math.PI)*.32*(1-k), a = at[i][0]+wave(t, 1, i*.2)*.13-(1-e)*2.7, y = mix(1.5, at[i][1], e)+wave(t, 1, i*1.7)*.045; c.visible = k > 0; c.scale.setScalar(Math.max(.001, at[i][2]*Math.min(1, e*1.12))); c.position.set(Math.sin(a)*rx*e*over, y, Math.cos(a)*rz*e*over); c.rotation.set(wave(t, 1, i)*.03, az+Math.sin(at[i][0]+wave(t, 1, i*.2)*.13)*.72, Math.sin(i*2.1)*.1+.05+(1-e)*(i%2 ? 1.1 : -1.1)); });
+    cards.forEach((c, i) => { const k = clamp((u-BURST-i*.045)/1.75), e = 1-(1-k)**4, over = 1+Math.sin(k*Math.PI)*.32*(1-k), a = at[i][0]+wave(t, 1, i*.2)*.13-(1-e)*2.7, y = mix(1.5, at[i][1], e)+wave(t, 1, i*1.7)*.045; c.visible = k > 0; c.scale.setScalar(Math.max(.001, at[i][2]*Math.min(1, e*1.12))); c.position.set(Math.sin(a)*rx*e*over, y, Math.cos(a)*rz*e*over); c.rotation.set(wave(t, 1, i)*.03, az+Math.sin(at[i][0]+wave(t, 1, i*.2)*.13)*.72, Math.sin(i*2.1)*.1+.05+(1-e)*(i%2 ? 1.1 : -1.1));
+      // See my work: each card flies into its folder on the screen, getting smaller, and fades out as it arrives; they leave one after another
+      const q = WK.at[FOLDERS.indexOf(WORKS[i][3])], f = q ? smooth(WK.k, i*.04, i*.04+.64) : 0; c.material.opacity = 1-smooth(f, .72, 1);
+      if (f > 0) { c.position.lerp(q, f*f*(3-2*f)); c.scale.multiplyScalar(mix(1, .14, f)); c.rotation.z *= 1-f; c.visible = c.visible && f < .999; } });
     const q = u-BURST+.03; dust.visible = q > 0 && q < 1.5; if (dust.visible) { const p = dust.geometry.attributes.position, m = (1-Math.exp(-q*2.6))/2.6*2.2; for (let i = 0; i < N*3; i++) p.array[i] = home[i]+go[i]*m-(i%3 === 1 ? q*q*.25 : 0); p.needsUpdate = true; dust.material.opacity = (1-q/1.5)**1.5; }
     gather.visible = u > .6 && u < BURST; if (gather.visible) { const p = gather.geometry.attributes.position, c = gather.geometry.attributes.color, at = [.0, .0, .0]; seeds.forEach((s, i) => { const k = clamp((u-s.at)/s.dur), d = s.r*(1-k)**1.5, a = s.a+k*k*2.6, b = k <= 0 || k >= 1 ? 0 : Math.min(1, k*4)*(.35+k*1.3); p.setXYZ(i, hands.x+Math.sin(a)*Math.cos(s.e)*d, hands.y+Math.sin(s.e)*d, hands.z+Math.cos(a)*Math.cos(s.e)*d); c.setXYZ(i, ...at.map((_, j) => mix(PINK.toArray()[j], 1, s.pale*.8)*b)); }); p.needsUpdate = c.needsUpdate = true; }
     const l = S.light(u), z = l*(1+beat(u)*.45); ember.color.set('#FF7FA8'); core.visible = z > .01; core.position.copy(hands); core.scale.setScalar(Math.max(.001, z)); ember.position.set(hands.x, hands.y+.1, hands.z+.25); ember.intensity = z*.8;
@@ -223,6 +230,33 @@ let rain, drift, gate, exit, old; const deep = quiet(() => new T.Mesh(new T.Plan
 // A click gathers the windows of one part of his life (a band: Now, Before, ...) into a ring round his waist, the others step back; a click on empty space lets them go.
 const float = quiet(() => new T.Group()); float.visible = false; sc.add(float);
 let wins = [], aim = -1, held = null, band = null, view = null, startle = 0; const gazeAt = {x:0, y:0};
+// See my work: k goes 0..1 as the cards fly into the folders (to: where it is going); dirs are the folders on the screen, in the drawing's -1..1, and at the points the cards fly to;
+// peek goes 0..1 as the camera lowers so that he looks over the top of the open folder's window; reach is his touch of a folder, while it lasts
+const WK = {to:0, k:0, dirs:[], at:[], peek:0, peekTo:0}, V6 = new T.Vector3(); let reach = null;
+const toward = (nx, ny, d, out = new T.Vector3()) => { ray.setFromCamera(P2.set(nx, ny), cam); return out.copy(ray.ray.direction).multiplyScalar(d).add(ray.ray.origin); };
+// He floats to the folder, touches it and floats back to where he was, in seconds from the click: there by .9, the touch at TOUCH, home again by 2.3.
+// Which hand, how far and which way the arm points are worked out once, at the first frame: the hand on the folder's side reaches for a point on the folder's line of sight,
+// a little in front of his shoulder, and his body moves so that the outstretched arm just gets there; he turns part of the way towards it.
+export const TOUCH = .95;
+const touchNow = (dt, tl) => {
+  const r = reach; r.t += dt; const t = r.t, go = smooth(t, 0, .9)*(1-smooth(t, 1.25, 2.3)), w = smooth(t, .3, .88)*(1-smooth(t, 1.12, 1.75));
+  if (!r.D) { boy.g.updateWorldMatrix(true, true); const bone = n => boy.vrm.humanoid.getRawBoneNode(n), at = n => bone(n).getWorldPosition(new T.Vector3());
+    const p0 = toward(r.at[0], r.at[1], 1), near = new T.Vector3(); cam.getWorldDirection(V5);
+    // the hand on the folder's side of him, as the screen shows it
+    const mid = at('hips').project(cam); r.side = r.at[0] < mid.x ? 'R' : 'L'; const sd = r.side === 'R' ? 'right' : 'left', S0 = at(sd+'UpperArm');
+    const L = [[sd+'UpperArm', sd+'LowerArm'], [sd+'LowerArm', sd+'Hand'], [sd+'Hand', sd+'MiddleDistal']].reduce((m, [a, b]) => m+(bone(b) ? at(a).distanceTo(at(b)) : 0), 0);
+    // the point: where the line of sight through the folder passes the plane just in front of his shoulder
+    plane.setFromNormalAndCoplanarPoint(V5, near.copy(S0).addScaledVector(V5, -pick(.28, .32))); ray.setFromCamera(P2.set(r.at[0], r.at[1]), cam); const P = ray.ray.intersectPlane(plane, new T.Vector3()) ?? p0;
+    // he goes most of the way sideways, but only a little up, down or nearer, so that he stays in the picture; the arm makes up the rest
+    let dir = P.clone().sub(S0).normalize(); const D = P.distanceTo(S0) < L*.9 ? new T.Vector3() : P.clone().addScaledVector(dir, -L*.9).sub(S0), cr = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), cu = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    const dx = D.dot(cr), dy = clamp(D.dot(cu), -pick(.45, .55), pick(.1, .2)), dz = clamp(D.dot(V5), -.1, .1); r.D = cr.multiplyScalar(dx).addScaledVector(cu, dy).addScaledVector(V5, dz); dir = P.clone().sub(S0).sub(r.D).normalize();
+    const face = boy.g.rotation.y, fl = Math.atan2(dir.x, dir.z); r.yaw = clamp((fl-face)*.4, -.55, .55); r.roll = clamp(-dir.x*.08, -.08, .08);
+    // the arm in his own frame, facing +z with his left at +x: down below the shoulder, then swung forward (buddy.js)
+    const dl = dir.clone().applyAxisAngle(V6.set(0, 1, 0), -(face+r.yaw)), lat = r.side === 'R' ? -dl.x : dl.x, down = Math.acos(clamp(lat, -1, 1)), fwd = Math.atan2(dl.z, -dl.y);
+    r.aim = {side:r.side, down, fwd, turn:clamp(-r.yaw, -.6, .6)}; r.look = [clamp(dl.x*1.3, -1, 1), clamp(dl.y*1.2, -.8, .8)]; }
+  boy.g.position.addScaledVector(r.D, go); boy.g.rotation.y += r.yaw*go; boy.g.rotation.z += r.roll*go;
+  if (t > 2.45) reach = null; return {w, go, aim:r.aim, look:r.look};
+};
 const ray = new T.Raycaster(), plane = new T.Plane(), P2 = new T.Vector2(), V5 = new T.Vector3(), SIDE = new T.Vector3(), UP = new T.Vector3(), AHEAD = new T.Vector3(), Q6 = new T.Quaternion(), E6 = new T.Euler(0, 0, 0, 'YXZ');
 // the glass of a window, as on the cards; text shrinks to fit, then is cut short
 const pane = (x, w, h) => { round(x, 6, 6, w-12, h-12, 46); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(120,120,130,.68)'); g.addColorStop(1, 'rgba(52,52,58,.66)'); x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke(); };
@@ -388,8 +422,9 @@ const frame = (dt, draw = true) => {
   if (A?.part === 'in' && A.k >= .3 && A.k-dt < .3) boy.feel('surprised', 2.4);
   // no stray glance or blink while the starts of a fall or of the way back are still being pulled together
   if (A) { boy.glance.next = Math.max(boy.glance.next, 2); boy.glance.until = Math.min(boy.glance.until, boy.t+.2); if ((A.part === 'in' && A.k < 1.4) || (A.part === 'back' && A.k < 1.9)) boy.nextBlink = Math.max(boy.nextBlink, .3); }
-  step(tl); boy.g.scale.setScalar(HIGH/boy.h);
-  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04, wave(tl, 1, 2)*.022); }
+  WK.k = clamp(WK.k+dt*(WK.to ? 1/1.2 : -1/1.1)); WK.peek += (WK.peekTo-WK.peek)*(1-Math.exp(-dt*2.6)); WK.at = WK.dirs.map((q, j) => q && toward(q[0], q[1], pick(3.2, 4.2), WK.at[j] || new T.Vector3()));
+  step(tl); boy.g.scale.setScalar(HIGH/boy.h); let tt = null;
+  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04, wave(tl, 1, 2)*.022); if (reach) tt = touchNow(dt, tl); }
   else {
     // he turns about the middle of his body, not his feet
     const yawHome = S.face(99)+wave(tl)*.04, rollHome = wave(tl, 1, 2)*.022, bobHome = wave(tl, 1, .6)*.07, b = A.part === 'in' ? A.k-IN : A.part === 'away' ? A.k : A.k+AWAY+PB*(1-smooth(A.k, 0, 1.5)), bd = b, bob = Math.sin(TAU*b/AWAY)*.08, wob = Math.sin(TAU*b/AWAY+1)*.04, surge = Math.sin(TAU*b/STROKE)*.03;
@@ -399,7 +434,8 @@ const frame = (dt, draw = true) => {
     boy.g.rotation.order = 'YXZ'; boy.g.rotation.set(pitch, yaw, roll); centre.set(0, y, 0); boy.g.position.copy(centre).sub(up.set(0, CEN, 0).applyQuaternion(boy.g.quaternion));
     Object.assign(Q, {y, m, fall:v.fall(k), blown:v.blown(k), blast:v.blast(k), crack:v.crack(k), tau:A.part === 'in' ? A.k-BLAST : A.part === 'back' ? (KEND-A.k)*1.1 : 9, exit:v.exit(k), scan:AB.scan(A.part, k), box:v.box(k), look:v.look(k), reach:v.reach(k), shock:v.shock(k), wind:v.wind(k), swim:v.swim(k), gaze:v.gaze(k), stroke:b/STROKE, about:v.about(k), dark:v.dark(k), portal:v.portal(k), flash:v.flash(k), rain:v.rain(k), drift:v.drift(k), b, bd});
   }
-  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about)+gazeAt.x*.7*Q.about : S.px(u)+wave(tl, 1, 1)*.06, py:A ? gazeAt.y*.6*Q.about : S.nod(u), lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
+  const lk = tt ? smooth(tt.go, 0, .55) : 0; // while he reaches for a folder he looks at it; while he peeks over its window he looks down into it
+  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about)+gazeAt.x*.7*Q.about : mix(S.px(u)+wave(tl, 1, 1)*.06, tt?.look[0] ?? 0, lk), py:A ? gazeAt.y*.6*Q.about : mix(S.nod(u), tt?.look[1] ?? 0, lk)-WK.peek*.3, touch:tt?.w || 0, aim:tt?.aim, lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
   wind(A ? Q.wind : 0);
   rim.color.set('#DDE6FF'); deep.visible = rain.visible = drift.visible = gate.visible = exit.visible = false; scanH = A ? Q.scan : -1e9; wholeCut.constant = -scanH; meshCut.constant = scanH;
   back.material.color.setScalar(1);
@@ -417,7 +453,7 @@ const frame = (dt, draw = true) => {
   }
   if (u < BURST) { boy.g.updateWorldMatrix(true, true); const h = n => boy.vrm.humanoid.getRawBoneNode(n).getWorldPosition(new T.Vector3()); hands.addVectors(h('leftHand'), h('rightHand')).multiplyScalar(.5); hands.z += .06; }
   if (!draw) return;
-  let d, a, e, x, y, roll; if (!A) { const at = head(); d = S.dist(u); a = S.az(u); e = S.el(u); x = S.x(u)+at.x*S.follow(u); y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); roll = S.roll(u); }
+  let d, a, e, x, y, roll; if (!A) { const at = head(); d = S.dist(u); a = S.az(u); e = S.el(u); x = S.x(u)+at.x*S.follow(u); y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); roll = S.roll(u); y -= WK.peek*2*d*Math.tan(cam.fov*Math.PI/360)*pick(.22, .21); }
   else { const kk = A.part === 'away' ? IN : A.k, sway = Math.sin(TAU*Q.b/AWAY)*.04; d = v.dist(kk); a = v.az(kk)+sway*Q.m; e = v.el(kk); x = v.tx(kk); cam.fov = v.fov(kk); roll = v.roll(kk);
     // falling in, the camera lets him drop away from the cards, then catches up with him; in the empty space it frames him beside the text
     y = A.part === 'back' ? mix(Q.y+mix(SW.ty, AB.Y0-CEN, v.frame(A.k)), AB.Y0, smooth(A.k, 5.2, 5.9))-v.ahead(A.k) : mix(AB.Y0+drop(kk)*smooth(kk, .35, 1.3), Q.y+mix(AB.Y0-CEN, SW.ty, smooth(kk, 7.6, 9.6)), smooth(kk, 4.4, 6))-v.ahead(kk);
@@ -485,10 +521,20 @@ window.studio = {
   front(i) { const w = wins[i]; if (!w || w.band !== band) return; const n = w.n; let d = ((w.j-Math.round(turnTo))%n+n)%n; if (d > n/2) d -= n; turnTo = Math.round(turnTo)+d; },
   // the ring now: its band, the window at the front (0-based), how many, and where the bottom of the front window is (CSS pixels of the stage)
   ring() { if (!band) return null; const n = wins.filter(w => w.band === band).length; return {band, front:((Math.round(turnTo)%n)+n)%n, count:n, at:ringAt}; },
+  // See my work. on: the cards fly into the folders at dirs (one [x, y] for each folder of FOLDERS, in the drawing's -1..1, or null), off: they fly back out;
+  // touch: he floats to the point (the drawing's -1..1), touches it at TOUCH seconds and floats back (touching: seconds since he began, -1 when he is not);
+  // peek: the camera lowers so that he looks over the top of an open window, and back up
+  TOUCH,
+  work(on, dirs) { WK.to = on ? 1 : 0; if (dirs) WK.dirs = dirs; if (!on) WK.peekTo = 0; },
+  touch(nx, ny) { if (away(now)) return false; reach = {t:0, at:[nx, ny]}; return true; },
+  touching() { return reach ? reach.t : -1; },
+  // for tests: where his hands are, in the drawing's -1..1, and the arm of the touch
+  hands() { boy.g.updateWorldMatrix(true, true); const at = n => boy.vrm.humanoid.getRawBoneNode(n).getWorldPosition(new T.Vector3()).project(cam); return {L:at('leftMiddleDistal'), R:at('rightMiddleDistal'), aim:reach?.aim, D:reach?.D}; },
+  peek(on) { WK.peekTo = on ? 1 : 0; },
   // where the about part is: null, or {part: 'in', 'away' or 'back', k: seconds into that part}
   about() { const A = away(now); return A && {part:A.part, k:A.k}; },
   // back to the first frame of the entrance, after the breathing and the hair have settled
-  open() { stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
+  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0}); reach = null; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
   next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };

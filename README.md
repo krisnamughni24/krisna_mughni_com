@@ -1,6 +1,6 @@
 # krisnamughni.com
 
-Personal site of Krisna Mughni, built step by step. It currently has four parts: the loading screen, the entrance, the landing page and about me. The site is in English and has one theme, dark.
+Personal site of Krisna Mughni, built step by step. It currently has five parts: the loading screen, the entrance, the landing page, about me and see my work. The site is in English and has one theme, dark.
 
 It is a static site: no build step and no framework. The 3D scene (three.js with a VRM avatar, from `studio/js/`) runs live in the browser, so a change to it shows on the next reload, with nothing to render. Visitors who ask their device for less motion or less data, or whose browser cannot draw it, get still pictures. The loading screen is an SVG, the headline and the pointer trail are drawn with CSS and a small WebGL shader, and the sound is three MP3 files.
 
@@ -20,8 +20,10 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Header, landing text and loading screen |
-| `site.js` | The order of loading screen, entrance, loop and about me, the drawing size and its pace, the sound, and the pointer trail |
+| `index.html` | Header, landing text, loading screen, about me, and the empty desktop and window of see my work |
+| `work.js` | What is in see my work: the four folders and every project in them, with its pictures in `work/` |
+| `work/` | The projects' pictures: `<slug>-s.webp` for the grid and the list, `<slug>.webp` for a project's page |
+| `site.js` | The order of loading screen, entrance, loop, about me and see my work, the drawing size and its pace, the sound, and the pointer trail |
 | `style.css` | All styles |
 | `media/` | Stills for wide and tall screens, of the portrait (`.webp`) and of him swimming (`-about.webp`); the cues of the entrance (`sound.mp3`), of about me (`about.mp3`) and the loop under the page (`ambient.mp3`) |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
@@ -33,6 +35,8 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 - **Text and links:** `index.html`. After changing the name or the role, also change them in the two `::before` rules in `style.css`, then rebuild their wireframes: `python3 studio/mesh.py <font 600> <font 500>`. Both fonts are Host Grotesk `.woff2` files, for example from the npm package `@fontsource/host-grotesk`.
 - **Moving row of skills:** the `aria-label` of `.stack` in `index.html`.
 - **About me:** the `#me` section in `index.html`, taken from the LinkedIn profile.
+- **See my work:** `work.js`. Each project has a `slug` (its pictures in `work/`, or a `cover` colour for a business without photos yet), a name, a short `meta` line, `chips`, `desc` and a `link`; `role` and `about` (what I did) show on its page only once they are filled in. Businesses can have a `group` (Pet and Poultry, Distro and Clothing), which the folder shows as headings.
+- **Cards on the landing page:** `WORKS` in `studio/js/scene.js`, with their pictures in `studio/cards/` (800 × 600 is drawn, so anything about 1280 × 800 is plenty). Each card says which folder of see my work it belongs to, and flies into that folder.
 - **Avatar:** replace `studio/models/krisna.glb` with another VRM file, then put its size in bytes in the `loadBuddy` call in `studio/js/scene.js`; the loading heart follows the download by that number, because Vercel compresses the file and sends no length.
 
 ## The entrance
@@ -92,6 +96,18 @@ Each part starts at once, from wherever the scene is: the fall from any moment o
 The ring is laid out in CSS pixels of the screen, which `look()` in `site.js` measures (`studio.view`), so it looks the same on every screen and stays clear of the buttons. The cards stay in the page for screen readers, and visitors who get the still picture see them as before: all four at once on wide screens, one at a time on phones.
 
 **Sound:** `media/about.mp3` holds four cues from `studio/sound.py`: `fall` (the cards crack and burst, a deep shock, rushing air with the violins falling step by step, uneasy horns as he looks behind, D major as he steadies, a glockenspiel and a cymbal swell into the portal, a quick climb on xylophone as he turns into a mesh, the glockenspiel falling back and a soft low hit as the portal closes, a roll and a swell as it opens again, a hit and a bright D major as he comes out whole, then a soft, far-off space), `home` (the same journey backwards, glass breaking backwards as the shards return, and a bright chord as the cards close), `pick` (a glass tick when a window is grabbed) and `fly` (air and a climbing glockenspiel when a part of his life gathers). `python3 studio/sound.py about` makes only this file. The battle loop under the page drops back for the blast and sounds far away in the empty space, then comes back on the way home.
+
+## See my work
+
+**See my work**, beside About me at the bottom of the landing page, turns the empty space into a desktop. The name and the moving skills leave, and the cards fly into four folders, each into its own one: **Gurita Bisnis**, **GameDev**, **Research and Development** and **E-Learning** (`work.js`). The folders sit low on the left on wide screens and in a row along the bottom on phones, like a dock.
+
+1. **Touch:** pick a folder and he floats over to it, turning towards it, stretches out the hand on its side, touches it (it lights up and gives a little), and floats back to where he was. His body goes most of the way sideways and only a little up, down or nearer, so he stays in the picture; the arm makes up the rest.
+2. **The window:** the folder opens as he lets go, as a window like a computer's: its projects as a grid or a list, a search box, and the folders down the side (a row of tabs on phones). The camera lowers, so that he looks over the top of the window into it.
+3. **A project:** its picture, what it is, the chips (studio, publisher, year, or kind of shop and city), what I did (`about`), and a link: Steam, the app itself, or the shop. The list stays beside it on wide screens; on phones the page fills the window.
+
+The close light of the window closes the folder, the home icon in the header closes the desktop, and Escape goes back one step at a time; a link to `#work` opens it after the entrance. Over the still picture, for visitors who get no motion, the folders open at once without his touch.
+
+The times live in `touchNow` and `TOUCH` in `studio/js/scene.js` (there by 0.9 s, the touch at 0.95 s, home again by 2.3 s), and the folder opens 0.38 s after the touch (`touched` in `site.js`). How far the camera lowers is `WK.peek` in the camera of `frame`.
 
 ## Change the scene
 

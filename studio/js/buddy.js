@@ -72,8 +72,9 @@ export class Buddy {
   hush() { this.sayEnd = 0; }
   // in: px, py = pointer -1..1; run = -1..1 travel speed; sleep, sit = 0..1; lids = 1 closes the eyes
   // weightless: air = 0..1 lets arms and legs hang loose, tuck = 0..1 curls him up, hold = 0..1 cups his hands before his chest, sway = phase of the slow drift
+  // see my work: touch = 0..1 reaches out with one arm along aim (below)
   // about part: blown = 0..1 throws him on his back, arms and legs up, shock = 0..1 startles him, look = 0..1 twists him round to look back, reach = 0..1 reaches up with the left hand, box = 0..1 steadies him spread out; fall = 0..1 raises the arms as he falls, swim = 0..1 swims, stroke = how many strokes so far, gaze lifts (below 0) or lowers the head
-  update(dt, {px = 0, py = 0, run = 0, still = false, sleep = 0, sit = 0, lids = 0, air = 0, tuck = 0, hold = 0, sway = 0, fall = 0, blown = 0, box = 0, look = 0, reach = 0, shock = 0, swim = 0, stroke: at = 0, gaze = 0, idle = 1, clock} = {}) {
+  update(dt, {px = 0, py = 0, run = 0, still = false, sleep = 0, sit = 0, lids = 0, air = 0, tuck = 0, hold = 0, sway = 0, fall = 0, blown = 0, box = 0, look = 0, reach = 0, shock = 0, swim = 0, stroke: at = 0, gaze = 0, idle = 1, clock, touch = 0, aim = null} = {}) {
     this.t += dt; const t = this.t, tc = clock ?? t, P = {}, boy = this.boy, talking = t < this.sayEnd; for (const k of KEYS) P[k] = 0;
     for (const s of ['L','R']) Object.assign(P, {[s+'.down']:1.22, [s+'.fwd']:.14, [s+'.el']:.3, [s+'.hx']:.05, [s+'.hz']:.12, [s+'.curl']:1, [s+'.sh']:-.04});
     // idle
@@ -92,6 +93,8 @@ export class Buddy {
     if (shock > .01) { for (const s of ['L','R']) { P[s+'.sh'] += .16*shock; P[s+'.el'] += .35*shock; P[s+'.curl'] -= .3*shock; } P['chest.x'] -= .1*shock; P['neck.x'] -= .08*shock; }
     if (box > .01) { both(P, BOX, box); P['spine.x'] -= .14*box; P['chest.x'] -= .06*box; }
     if (reach > .01) arm(P, 'L', REACH, reach);
+    // touch = 0..1 stretches one arm out to touch something, aim = {side: 'L' or 'R', down, fwd: the arm's angles below the shoulder and forward, turn: how far the chest turns with it}
+    if (touch > .01 && aim) { arm(P, aim.side, {sh:.1, down:aim.down, fwd:aim.fwd, tw:-.3, el:.16, hx:-.32, hz:0, curl:.26}, touch); P['chest.y'] += aim.turn*.35*touch; P['spine.y'] += aim.turn*.2*touch; P['spine.x'] += .06*touch; }
     if (look > .01) { P['head.y'] += .8*look; P['neck.y'] += .35*look; P['chest.y'] += .3*look; P['spine.y'] += .2*look; P['head.z'] += .15*look; P.eyeX += 1.2*look; }
     if (swim > .01) { both(P, stroke(at), swim); P['spine.x'] -= .1*swim; P['chest.x'] -= .06*swim; }
     P['head.x'] += gaze; P['neck.x'] += gaze*.4;

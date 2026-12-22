@@ -86,10 +86,10 @@
 
   // ---------- the show: loading, entrance, loop ----------
   let shape = kind(), state = 'load', arrived = 0, scene = null, quality = 1, run = false, last = 0, slow = [];
-  const file = (n, ext) => `media/${shape}${n}.${ext}?v=4`; // the still pictures
+  const file = (n, ext) => `media/${shape}${n}.${ext}?v=${n ? 4 : 5}`; // the still pictures
   // the words; a wireframe that does not match its letters (say, the font did not load) is left out
   const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); if (state === 'intro') sound.cue('words'); };
-  const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); };
+  const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); else if (wanted) setTimeout(() => work(), 0); };
   // the drawing: its size in CSS pixels, in the shape the scene is framed for, and pixels per CSS pixel, at most about two million pixels in all
   const fit = () => { const a = shape === 'wide' ? 16/9 : 9/16, w = Math.max(innerWidth, stage.offsetHeight*a), h = w/a; return [Math.round(w), Math.round(h), Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.1e6/(w*h)))*quality]; };
   // a slow device draws fewer pixels: after each second that averages under 40 pictures a second, a fifth fewer per side, down to half
@@ -106,15 +106,15 @@
     state = 'intro'; canvas.classList.add('on'); root.classList.add('start'); sound.cue('enter'); sound.rise(2.8, 5, 0); go();
   };
   // each picture: the entrance's moments, then the portrait loop, and the moments of the about part
-  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else follow(); };
+  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else { follow(); touched(); } };
   let settle = () => { state = 'loop'; pan = REST; aim(99); words(); };
   // the whole entrance once more, from the empty screen
-  const replay = () => { state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
+  const replay = () => { shut(true); state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
   // the heart in the header: everything again from the loading screen, in the page (a modified click still opens the link)
   $('header .dot').addEventListener('click', e => { if (calm || !scene || state === 'load' || state === 'still' || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); scrollTo(0, 0); replay(); });
   const skip = e => { if (state !== 'intro' || scene.time+scene.INTRO >= SETTLED || e.target.closest?.('a, button')) return; scene.skip(SETTLED-scene.INTRO-scene.time); sound.hush('enter', .6); sound.rise(0, 3); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
-  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); const k = kind(), turned = k !== shape; shape = k; if (scene) scene.size(...fit()); if (!turned) return; if (state === 'me-still') rest.src = file('-about', 'webp'); else if (state === 'still') rest.src = file('', 'webp'); }, 200); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising'].includes(state)) go(); });
+  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); const k = kind(), turned = k !== shape; shape = k; if (scene) scene.size(...fit()); if (state === 'work') requestAnimationFrame(() => scene.work(true, dirs())); if (!turned) return; if (state === 'me-still') rest.src = file('-about', 'webp'); else if (state === 'still') rest.src = file('', 'webp'); }, 200); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising', 'work'].includes(state)) go(); });
 
   // ---------- about me: the cards burst, he falls on his back, steadies himself, turns into a mesh through a portal, it closes and opens again above him, and he rises whole through it to swim among the windows of his life ----------
   // Seconds into the about part (studio/js/scene.js): the words come in at TEXT, once he is whole again past the portal; on the way back the cards are whole again at HOME.
@@ -184,6 +184,70 @@
   // a finger leaves no pointer behind, so nothing stays lit after a tap
   const lift = e => { if (!press) return; const p = press; press = null; if (p.ring) { if (p.moved) scene.settle(); else gather(null); return; } scene.drop(); stage.style.cursor = ''; if (e?.pointerType === 'touch') scene.hover(9, 9); if (!p.moved) { const b = scene.band(p.i); if (band && b === band) scene.front(p.i); else gather(b); } };
   stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift); stage.addEventListener('pointerleave', () => { if (!press && scene && playing()) scene.hover(9, 9); });
+
+  // ---------- see my work: the cards fly into four folders on a desktop; he floats to the one picked, touches it, floats back, and it opens as a window over him ----------
+  // The folders and what is in them come from work.js. The scene (studio/js/scene.js) sends the cards into the folders and back (work), makes his touch (touch, touching, TOUCH)
+  // and lowers the camera so that he looks over the top of the window (peek). Without the scene, over the still picture, a folder opens at once.
+  const shelf = window.WORK || [], wk = $('#work'), desk = wk.querySelector('.desk'), win = wk.querySelector('.win'), side = win.querySelector('.side'), list = win.querySelector('.items'), page = win.querySelector('.page'), find = win.querySelector('input'), seer = $('#work-open');
+  let wanted = location.hash === '#work', here = null, item = -1, shown = [], reach = null;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="${d}"/></svg>`;
+  const GO = {back:'M15 5l-7 7 7 7', next:'m9 5 7 7-7 7', out:'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5', shut:'M6 6l12 12M18 6 6 18', folder:'M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z'};
+  const pic = (it, big) => it.cover ? `<span class="pic cover ${it.cover}">${esc(it.name)}</span>` : `<img class="pic" src="work/${it.slug}${big ? '' : '-s'}.webp" alt="" loading="lazy" decoding="async">`;
+  const named = f => f.short || f.name, count = f => `${f.items.length} ${f.unit}`;
+  // the desktop: a folder for each part, with three of its pictures peeking out
+  desk.innerHTML = shelf.map((f, i) => `<button class="ico" type="button" data-f="${f.id}" style="--i:${i}" aria-label="${esc(f.name)}, ${count(f)}"><span class="fold" aria-hidden="true"><span class="bk"></span><span class="pp">${f.items.slice(0, 3).map(it => it.cover ? `<span class="cover ${it.cover}"></span>` : `<img src="work/${it.slug}-s.webp" alt="" loading="lazy">`).join('')}</span><span class="fr"></span></span><b><span class="long">${esc(f.name)}</span><span class="short">${esc(named(f))}</span></b><em>${count(f)}</em></button>`).join('');
+  side.innerHTML = '<p>Folders</p>'+shelf.map(f => `<button type="button" data-f="${f.id}">${icon(GO.folder)}<span>${esc(named(f))}</span><em>${f.items.length}</em></button>`).join('');
+  const icons = [...desk.children], folders = [...side.querySelectorAll('button')];
+  // where each folder is in the drawing's -1..1, for the cards to fly into, and the point of a folder for his hand: the side of it nearest him
+  const drawn2 = (x, y) => { const v = look(), r = stage.getBoundingClientRect(); return [(x-r.left-v.ox)/v.dw*2-1, 1-(y-r.top-v.oy)/v.dh*2]; };
+  const dirs = () => icons.map(b => { const q = b.firstElementChild.getBoundingClientRect(); return drawn2(q.left+q.width/2, q.top+q.height/2); });
+  const touchAt = b => { const q = b.firstElementChild.getBoundingClientRect(), r = stage.getBoundingClientRect(), hx = r.left+r.width*.5, hy = r.top+r.height*.42; return drawn2(Math.min(q.right+4, Math.max(q.left-4, hx)), Math.min(q.bottom-10, Math.max(q.top+12, hy))); };
+  // the folder's contents, as a grid or a list, sorted into its groups where it has them, and narrowed by the search box
+  const fill = () => {
+    const f = shelf.find(x => x.id === here), q = find.value.trim().toLowerCase(); shown = f.items.map((it, i) => [it, i]).filter(([it]) => !q || (it.name+' '+it.meta+' '+(it.group || '')).toLowerCase().includes(q));
+    let out = '', grp = null; for (const [it, i] of shown) { if (it.group && it.group !== grp) { grp = it.group; out += `<p class="grp">${esc(grp)}</p>`; } out += `<button class="tile" type="button" data-i="${i}"${i === item ? ' aria-current="true"' : ''}>${pic(it)}<b>${esc(it.name)}</b><span>${esc(it.meta)}</span></button>`; }
+    list.innerHTML = `<p class="n">${q ? `${shown.length} of ${count(f)}` : count(f)}</p>`+(shown.length ? `<div class="grid">${out}</div>` : `<p class="empty">Nothing here matches “${esc(find.value.trim())}”.</p>`);
+  };
+  // one project: its picture, what it is, what I did, and where to see it
+  const read = i => {
+    const f = shelf.find(x => x.id === here), it = f.items[i], n = f.items.length, nx = f.items[(i+1)%n]; item = i;
+    page.innerHTML = `<div class="top"><button type="button" class="back" aria-label="Back to ${esc(named(f))}">${icon(GO.back)}</button><span>${esc(named(f))} · ${i+1} of ${n}</span><button type="button" class="prev" aria-label="Previous project">${icon(GO.back)}</button><button type="button" class="next" aria-label="Next project">${icon(GO.next)}</button></div>
+      <div class="head"><div class="media">${pic(it, true)}</div><div><h3 tabindex="-1">${esc(it.name)}</h3><ul class="chips">${it.chips.map(c => `<li>${esc(c)}</li>`).join('')}${it.role ? `<li class="role">${esc(it.role)}</li>` : ''}</ul></div></div>
+      <p class="desc">${esc(it.desc)}</p>${it.about ? `<h4>About the work</h4><p class="about">${esc(it.about)}</p>` : ''}
+      <div class="acts">${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener">${esc(it.link[0])}<i>${icon(GO.out)}</i></a>` : ''}${n > 1 ? `<button type="button" class="next">Next: ${esc(nx.name)}${icon('M5 12h14M13 6l6 6-6 6')}</button>` : ''}</div>`;
+    page.hidden = false; win.classList.add('reading'); fill(); page.scrollTop = 0; page.querySelector('h3').focus({preventScroll:true});
+  };
+  const unread = () => { item = -1; page.hidden = true; win.classList.remove('reading'); fill(); };
+  // a folder opens as a window; he looks over the top of it
+  const open2 = id => { here = id; item = -1; find.value = ''; page.hidden = true; win.classList.remove('reading'); const f = shelf.find(x => x.id === id); $('#win-title').textContent = f.name;
+    for (const b of icons) b.classList.toggle('on', b.dataset.f === id); for (const b of folders) b.setAttribute('aria-current', b.dataset.f === id); fill(); win.hidden = false; scene?.peek?.(true); $('#win-title').focus({preventScroll:true}); };
+  const close2 = () => { here = null; item = -1; win.hidden = true; for (const b of icons) b.classList.remove('on', 'hit'); scene?.peek?.(false); };
+  // a folder on the desktop: where the scene runs, he floats over and touches it first, and it opens at his touch (touched, each frame)
+  const pick2 = b => { if (reach || !b) return; const id = b.dataset.f;
+    if (state === 'work' && scene?.touch?.(...touchAt(b))) { reach = {b, id, hit:false}; for (const x of icons) x.classList.toggle('on', x === b); sound.cue('fly'); return; }
+    open2(id); sound.cue('pick'); };
+  const touched = () => { if (!reach) return; const t = scene.touching(); if (!reach.hit && (t >= scene.TOUCH || t < 0)) { reach.hit = true; reach.b.classList.remove('hit'); void reach.b.offsetWidth; reach.b.classList.add('hit'); sound.cue('pick'); }
+    // the folder opens as he lets go of it and floats back
+    if (reach.hit && !reach.open && (t >= scene.TOUCH+.38 || t < 0)) { reach.open = true; open2(reach.id); } if (t < 0) reach = null; };
+  // the desktop comes and goes: the name and the skills leave, the cards fly into the folders, and the folders come in as they arrive
+  const work = () => { if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
+    state = state === 'still' ? 'work-still' : 'work'; wk.inert = false; seer.setAttribute('aria-expanded', true); history.replaceState(null, '', '#work'); root.classList.add('work'); sound.more();
+    if (state === 'work') { requestAnimationFrame(() => scene.work(true, dirs())); sound.cue('fly'); } requestAnimationFrame(() => root.classList.add('work-in')); setTimeout(() => icons[0].focus({preventScroll:true}), 650); };
+  const shut = quick => { if (state !== 'work' && state !== 'work-still') return; close2(); reach = null; wk.inert = true; seer.setAttribute('aria-expanded', false); root.classList.remove('work', 'work-in'); if (!quick) history.replaceState(null, '', location.pathname+location.search);
+    if (state === 'work') { scene.work(false); if (!quick) sound.cue('fly'); } state = state === 'work' ? 'loop' : 'still'; };
+  seer.addEventListener('click', work); seer.addEventListener('pointerenter', () => sound.more());
+  btn.addEventListener('click', () => { if (state === 'work' || state === 'work-still') { shut(); seer.focus({preventScroll:true}); } });
+  desk.addEventListener('click', e => pick2(e.target.closest('.ico')));
+  side.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.f !== here) { open2(b.dataset.f); sound.cue('pick'); } });
+  list.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) { read(+b.dataset.i); sound.cue('pick'); } });
+  page.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = shelf.find(x => x.id === here).items.length;
+    if (b.classList.contains('back')) { unread(); list.querySelector(`[data-i="${item}"]`)?.focus(); } else if (b.classList.contains('next')) read((item+1)%n); else if (b.classList.contains('prev')) read((item-1+n)%n); });
+  win.querySelector('.shut').addEventListener('click', () => { const b = icons.find(x => x.dataset.f === here); close2(); b?.focus({preventScroll:true}); });
+  for (const b of win.querySelectorAll('.views button')) b.addEventListener('click', () => { const v = b.dataset.view; win.classList.toggle('list', v === 'list'); for (const x of win.querySelectorAll('.views button')) x.setAttribute('aria-pressed', x === b); });
+  find.addEventListener('input', fill);
+  // Escape goes back one step: from a project to its folder, from the folder to the desktop, from the desktop to the landing page
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || (state !== 'work' && state !== 'work-still')) return; if (item >= 0) { const i = item; unread(); list.querySelector(`[data-i="${i}"]`)?.focus(); } else if (here) win.querySelector('.shut').click(); else { shut(); seer.focus({preventScroll:true}); } });
+  const before = settle; settle = () => { before(); if (wanted) work(); };
 
   if (calm) quit(); else { fx?.size(); enter(); }
 })();
