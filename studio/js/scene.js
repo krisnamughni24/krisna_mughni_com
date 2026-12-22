@@ -277,28 +277,33 @@ const drawWindow = (it, pics) => {
 // a small square of glass with only the window's icon: what a window looks like at rest on a phone, where there is no room for its words
 const drawMini = (it, pics) => canvas(256, 256, (x, w) => { round(x, 8, 8, w-16, w-16, 64); const g = x.createLinearGradient(0, 0, w, w); g.addColorStop(0, 'rgba(120,120,130,.7)'); g.addColorStop(1, 'rgba(52,52,58,.68)'); x.fillStyle = g; x.fill(); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke();
   round(x, 60, 60, 136, 136, 38); x.fillStyle = it.hot ? 'rgba(255,61,127,.26)' : 'rgba(255,255,255,.1)'; x.fill(); const i = pics[it.icon]; if (i) x.drawImage(i, 84, 84, 88, 88); });
+// the window that holds a band, at rest: the edges of the windows in it behind it, its icon, its name, how many there are and (full, on wide screens) the first of them
+const drawCover = (it, pics, full) => { const W = full ? 1024 : 640, H = full ? 266 : 204, y0 = full ? 42 : 34, s = full ? 1 : .78;
+  return [canvas(W, H, (x, w, h) => {
+    for (const [i, a] of [[2, .28], [1, .44]]) { round(x, 6+i*26*s+20*s, y0-i*15*s-4, w-12-i*52*s-40*s, 70*s, 34*s); x.fillStyle = `rgba(110,110,122,${a})`; x.fill(); x.lineWidth = 2.5; x.strokeStyle = `rgba(255,255,255,${a*.42})`; x.stroke(); }
+    round(x, 6, y0, w-12, h-y0-6, 46*s); const g = x.createLinearGradient(0, y0, w, h); g.addColorStop(0, 'rgba(128,128,140,.74)'); g.addColorStop(1, 'rgba(54,54,62,.72)'); x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = it.hot ? 'rgba(255,140,180,.5)' : 'rgba(255,255,255,.3)'; x.stroke();
+    const b = full ? 136 : 106, bx = full ? 40 : 30, by = y0+(full ? 40 : 32); round(x, bx, by, b, b, b*.25); x.fillStyle = it.hot ? 'rgba(255,61,127,.26)' : 'rgba(255,255,255,.1)'; x.fill(); const i = pics[it.icon], is = b*.54; if (i) x.drawImage(i, bx+(b-is)/2, by+(b-is)/2, is, is);
+    const tx = bx+b+(full ? 32 : 24), room = w-tx-(full ? 40 : 30); x.font = `500 ${full ? 34 : 32}px Host Grotesk`; const n = String(it.count), nw = x.measureText(n).width+(full ? 34 : 30), ph = full ? 52 : 48;
+    x.fillStyle = '#F4F4F5'; x.letterSpacing = full ? '-1.6px' : '-1.2px'; say(x, it.label, tx, full ? y0+106 : y0+82, room-(full ? nw+18 : 0), full ? 74 : 64, 44); x.letterSpacing = '0px';
+    const px = full ? w-40-nw : tx, py = full ? y0+56 : y0+100; round(x, px, py, nw, ph, ph*.3); x.fillStyle = it.hot ? 'rgba(255,61,127,.3)' : 'rgba(255,255,255,.1)'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.2)'; x.stroke();
+    x.font = `500 ${full ? 34 : 32}px Host Grotesk`; x.fillStyle = '#F4F4F5'; x.textAlign = 'center'; x.fillText(n, px+nw/2, py+ph*.7); x.textAlign = 'left';
+    if (full) { x.fillStyle = 'rgba(244,244,245,.64)'; x.letterSpacing = '-.4px'; say(x, it.peek.join(', '), tx, y0+168, room, 40, 32, 400); x.letterSpacing = '0px'; } }), H/W]; };
 // a soft pink light round the window under the pointer or in the hand
 const glint = quiet(() => sheet(canvas(512, 160, (x, w, h) => { x.shadowColor = '#FF3D7F'; x.shadowBlur = 26; x.strokeStyle = 'rgba(255,140,180,.9)'; x.lineWidth = 7; round(x, 30, 30, w-60, h-60, 26); x.stroke(); }), 1, 1, {blending:T.AdditiveBlending, opacity:0, color:new T.Color('#FF6A9A').multiplyScalar(1.3)})); float.add(glint);
-// At rest, the atom: one tilted orbit for each part of his life (a band), turned from the others in the picture and turning at its own speed;
-// its windows ride it all the way round, in front of him and behind, and a tag names it. [wide, tall]; r in metres, phi the turn in the picture, w radians a second
-const ATOM = () => pick({r:[1.52, 1.38, 1.28, 1.06], phi:[-.12, .75, -.85, 1.55], tilt:1.32, w:[.2, -.16, .24, -.13], s:.7},
-  {r:[.8, .77, .75, 1.15], phi:[-.1, .8, -.85, 1.57], tilt:1.3, w:[.2, -.16, .24, -.13], s:.62});
-// Picked, the ring: the band's windows leave their orbit for one flat ring round his waist, seen a little from above. It is laid out in the picture, in CSS pixels
+// At rest, four windows: one for each part of his life (a band), floating round him clear of his face; pick one and its windows come out of it into the ring.
+// They are laid out in the picture: on wide screens each one's place from his middle, as fractions of the drawing's height (at, in the order of the page: now, before,
+// studied, languages), and its width (w, the same, at least least and at most most CSS pixels); on tall screens two by two in the free part between him and the buttons
+const REST = () => pick({at:[[.44, -.2], [.48, .14], [-.45, .15], [-.42, -.2]], w:.46, least:280, most:400, deep:.6}, {w:.21, deep:.5});
+// Picked, the ring: the band's windows come out of its window into one flat ring round his waist, seen a little from above. It is laid out in the picture, in CSS pixels
 // as fractions of the drawing's height (rx, ry; dx, dy from his middle), and in depth round him (deep, metres each way), so it looks the same on any screen. The window
 // at the front is big enough to read (front, CSS pixels wide); the others ride round behind him, smaller and dimmer. spin is which one is at the front (turnTo where it is going).
 const RING = () => pick({rx:.65, ry:.164, dx:.082, dy:.145, deep:1.3, front:360, near:230, far:140}, {rx:.21, ry:.066, dx:.022, dy:.142, deep:.9, front:300, near:150, far:96});
 let spin = 0, turnTo = 0, ringAt = null, bands = [];
 const RINGPTS = 160, unit = n => { const g = new T.BufferGeometry().setFromPoints(Array.from({length:n}, (_, i) => new T.Vector3(Math.cos(i/n*TAU), Math.sin(i/n*TAU), 0))); return g; };
 const loop = () => new T.LineLoop(unit(RINGPTS), new T.LineBasicMaterial({color:'#FFFFFF', transparent:true, opacity:0, depthWrite:false}));
-const orbits = quiet(() => [0, 1, 2, 3].map(() => { const l = loop(); float.add(l); return l; })), hoop = quiet(() => { const l = loop(); float.add(l); return l; });
-// a tag for each band: a dot and its name, from the band's label (site.js), drawn once the windows are known
-let tags = [];
-const tagOf = (name, n) => { const t = canvas(256, 64, (x, w, h) => { round(x, 2, 2, w-4, h-4, 20); x.fillStyle = 'rgba(20,14,26,.62)'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,157,190,.45)'; x.stroke(); x.fillStyle = '#FF3D7F'; x.beginPath(); x.arc(28, 32, 7, 0, TAU); x.fill();
-  x.fillStyle = '#F4F4F5'; x.font = '500 28px Host Grotesk'; x.fillText(name, 46, 42); const nw = x.measureText(name).width; x.fillStyle = 'rgba(244,244,245,.6)'; x.fillText(String(n), 60+nw, 42); }); const s = new T.Sprite(new T.SpriteMaterial({map:t, transparent:true, opacity:0, depthTest:false, depthWrite:false})); s.renderOrder = 5; float.add(s); return s; };
-// the basis of an orbit: U along its long axis in the picture, V across it, tipped by tilt towards the camera; az turns it to face the camera
-const basis = (phi, tilt, az, U, V) => { const c = Math.cos(phi), s = Math.sin(phi), ca = Math.cos(az), sa = Math.sin(az); U.set(c*ca, s, -c*sa); V.set(-s*Math.cos(tilt)*ca+Math.sin(tilt)*sa, c*Math.cos(tilt), s*Math.cos(tilt)*sa+Math.sin(tilt)*ca); };
-const U3 = new T.Vector3(), V3 = new T.Vector3(), N3 = new T.Vector3(), TOWARD = new T.Vector3();
-const fresh = () => { held = null; band = null; aim = -1; spin = turnTo = 0; ringAt = null; for (const w of wins) { w.pos.set(0, YW+CEN, 0); w.vel.set(0, 0, 0); w.size = 0; w.fade = 0; w.obj.visible = false; } };
+const hoop = quiet(() => { const l = loop(); float.add(l); return l; });
+let opened = 0;
+const fresh = () => { held = null; band = null; aim = -1; spin = turnTo = 0; ringAt = null; for (const w of wins) { w.pos.set(0, YW+CEN, 0); w.vel.set(0, 0, 0); w.size = 0; w.fade = 0; w.out = false; w.obj.visible = false; } };
 // CSS pixels to metres, at a distance from the camera, from the drawing's height on the page (view, from site.js)
 const perPx = dist => 2*dist*Math.tan(cam.fov*Math.PI/360)/(view?.dh ?? innerHeight);
 // each picture of the about part: az is where the camera looks from, y his middle
@@ -306,47 +311,55 @@ const glide = (A, y, dt, az) => {
   const on = !A ? 0 : A.part === 'in' ? smooth(A.k, 8.1, 8.5) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, .8);
   float.visible = on > 0 && wins.length > 0; if (!float.visible) { aim = -1; glint.material.opacity = 0; ringAt = null; return; }
   if (A.part === 'back') { band = null; held = null; aim = -1; }
-  cam.updateMatrixWorld(); const t = now, k = 1-Math.exp(-dt*7), ahead = cam.getWorldDirection(AHEAD), atom = ATOM(), ring = RING(), lit = held ? held.w.band : aim >= 0 ? wins[aim].band : null;
-  const crew = band ? wins.filter(w => w.band === band).sort((a, b) => a.at-b.at) : [], n = crew.length; spin += (turnTo-spin)*(1-Math.exp(-dt*6));
+  cam.updateMatrixWorld(); const t = now, k = 1-Math.exp(-dt*7), ahead = cam.getWorldDirection(AHEAD), ring = RING(), rest = REST();
+  const crew = band ? wins.filter(w => !w.cover && w.band === band).sort((a, b) => a.at-b.at) : [], n = crew.length; spin += (turnTo-spin)*(1-Math.exp(-dt*6));
   const front = ((Math.round(spin)%Math.max(1, n))+n)%Math.max(1, n); ringAt = null;
-  // the ring in the picture: where his middle is, and a point of it at angle th as CSS pixels and a depth
+  // the picture: where his middle is, and a point in it (CSS pixels of the stage) at a distance from the camera as a point in the world
   const v = view ?? {dw:innerWidth, dh:innerHeight, ox:0, oy:0, free:[16, 70, innerWidth-16, innerHeight-80], dock:innerHeight-80}, mid = new T.Vector3(0, y, 0), far = cam.position.distanceTo(mid), c = mid.clone().project(cam), tn = Math.tan(cam.fov*Math.PI/360);
-  const rx = Math.min(ring.rx*v.dh, (v.free[2]-v.free[0])/2-12), ry = ring.ry*v.dh, cx = v.ox+(c.x+1)/2*v.dw+ring.dx*v.dh, fh = ring.front*.254, cy = Math.min(v.oy+(1-c.y)/2*v.dh+ring.dy*v.dh, (v.dock ?? v.dh)-56-fh/2-ry);
-  const right = SIDE.setFromMatrixColumn(cam.matrixWorld, 0), upv = UP.setFromMatrixColumn(cam.matrixWorld, 1);
-  const spot = (th, out) => { const z = Math.sin(th), px = cx+rx*Math.cos(th), py = cy+ry*z, D = far-ring.deep*z, hh = D*tn, hw = hh*cam.aspect; return out.copy(cam.position).addScaledVector(right, ((px-v.ox)/v.dw*2-1)*hw).addScaledVector(upv, (1-(py-v.oy)/v.dh*2)*hh).addScaledVector(ahead, D); };
-  // the orbits and their tags
-  orbits.forEach((l, b) => { const mine = bands[b] === band, o = on*(mine ? 0 : band ? .07 : bands[b] === lit ? .4 : .15), r = atom.r[b]*(band ? 1.25 : 1); basis(atom.phi[b]+t*.012, atom.tilt, az, U3, V3); N3.crossVectors(U3, V3);
-    l.material.opacity += (o-l.material.opacity)*k; l.visible = l.material.opacity > .005; l.matrixAutoUpdate = false; l.matrix.makeBasis(U3, V3, N3).scale(V5.setScalar(r)).setPosition(0, y, 0);
-    const tg = tags[b]; if (tg) { const q = -.38; tg.position.set(0, y, 0).addScaledVector(U3, r*Math.cos(q)).addScaledVector(V3, r*Math.sin(q)); const ts = pick(.4, .3)*perPx(cam.position.distanceTo(tg.position))/perPx(pick(8.6, 11)); tg.scale.set(ts, ts/4, 1); tg.material.opacity += ((band ? 0 : bands[b] === lit ? 1 : .78)*on-tg.material.opacity)*k; tg.visible = tg.material.opacity > .01; } });
+  const right = SIDE.setFromMatrixColumn(cam.matrixWorld, 0), upv = UP.setFromMatrixColumn(cam.matrixWorld, 1), mx = v.ox+(c.x+1)/2*v.dw, my = v.oy+(1-c.y)/2*v.dh;
+  const at = (px, py, D, out) => { const hh = D*tn, hw = hh*cam.aspect; return out.copy(cam.position).addScaledVector(right, ((px-v.ox)/v.dw*2-1)*hw).addScaledVector(upv, (1-(py-v.oy)/v.dh*2)*hh).addScaledVector(ahead, D); };
+  // the ring: its size and middle, and a point of it at angle th
+  const rx = Math.min(ring.rx*v.dh, (v.free[2]-v.free[0])/2-12), ry = ring.ry*v.dh, cx = mx+ring.dx*v.dh, fh = ring.front*.254, cy = Math.min(my+ring.dy*v.dh, (v.dock ?? v.dh)-56-fh/2-ry);
+  const spot = (th, out) => { const z = Math.sin(th); return at(cx+rx*Math.cos(th), cy+ry*z, far-ring.deep*z, out); };
+  // where each band's window rests: CSS pixels of the stage and its width
+  const home = b => { const f = v.free; if (!port) { const w = clamp(rest.w*v.dh, rest.least, rest.most), h = w*.26, [ax, ay] = rest.at[b] ?? [0, 0];
+      return {x:clamp(mx+ax*v.dh, f[0]+w/2+8, f[2]-w/2-8), y:clamp(my+ay*v.dh, f[1]+h/2+6, (v.dock ?? v.dh)-18-h/2), w}; }
+    const w = Math.min((f[2]-f[0]-14)/2, rest.w*v.dh), h = w*.32, east = b < 2; return {x:east ? f[2]-w/2-2 : f[0]+w/2+2, y:f[3]-h/2-(b === 0 || b === 3 ? h+14 : 0), w}; };
   hoop.material.opacity += ((n ? .24 : 0)*on-hoop.material.opacity)*k; hoop.visible = hoop.material.opacity > .005;
   if (hoop.visible && n) { const pa = hoop.geometry.attributes.position; for (let q = 0; q < RINGPTS; q++) { spot(q/RINGPTS*TAU, V5); pa.setXYZ(q, V5.x, V5.y, V5.z); } pa.needsUpdate = true; hoop.geometry.computeBoundingSphere(); hoop.matrixAutoUpdate = false; hoop.matrix.identity(); }
+  const coverOf = {}; for (const w of wins) if (w.cover) coverOf[w.band] = w;
   wins.forEach((w, i) => {
-    const born = A.part === 'in' ? smooth(A.k, 8.15+i*.05, 9.1+i*.05) : on, j = crew.indexOf(w), on_ = held?.w === w || aim === i ? 1 : 0, to = new T.Vector3(), look = new T.Quaternion(); let size, fade = 1, mini = port ? 1 : 0;
-    if (j >= 0) {
-      // on the ring: billboards, sized in pixels by how near the front they are
+    const b = Math.max(0, bands.indexOf(w.band)), j = crew.indexOf(w), on_ = held?.w === w || aim === i ? 1 : 0, to = new T.Vector3(), look = new T.Quaternion(); let size, fade = 1, mini = port ? 1 : 0, born = on;
+    if (w.cover) {
+      // at rest, bobbing a little and turned a little towards him; when its band is picked it gives way to the ring, and so do the others
+      born = A.part === 'in' ? smooth(A.k, 8.15+b*.12, 8.95+b*.12) : on; const p = home(b), D = far-rest.deep, open = band === w.band, other = band && !open;
+      at(p.x+Math.sin(t*.5+b*1.7)*5, p.y+Math.sin(t*.7+b*2.3)*7, D, to); size = p.w*perPx(D)*(open ? .7 : other ? .82 : 1); fade = open || other ? 0 : 1;
+      look.copy(cam.quaternion).multiply(Q6.setFromEuler(E6.set(Math.sin(t*.4+b)*.05, -Math.sign(p.x-mx)*.14+Math.sin(t*.33+b*2)*.08, Math.sin(t*.27+b*3)*.025)));
+    } else if (j >= 0) {
+      // on the ring: billboards, sized in pixels by how near the front they are; they come out of their band's window one after another
       const th = Math.PI/2+(j-spin)*TAU/n, z = Math.sin(th), lead = Math.max(0, Math.cos(th-Math.PI/2))**10, wpx = mix(mix(ring.far, ring.near, (z+1)/2), ring.front, lead); spot(th, to);
       size = wpx*perPx(far-ring.deep*z); fade = mix(.45, 1, (z+1)/2); mini = 0; look.copy(cam.quaternion);
-      if (j === front) ringAt = {x:cx+rx*Math.cos(th), y:cy+ry*z+wpx*w.k/2};
+      const home_ = coverOf[w.band]; if (home_ && t-opened < j*.045) { to.copy(home_.pos); size = home_.size*.5; fade = 0; }
+      w.out = true; if (j === front) ringAt = {x:cx+rx*Math.cos(th), y:cy+ry*z+wpx*w.k/2};
     } else {
-      // on its band's orbit
-      const b = Math.max(0, bands.indexOf(w.band)), m = w.n || 1, th = (w.j ?? i)*TAU/m+b*.9+atom.w[b]*t, r = atom.r[b]*(band ? 1.25 : 1)*mix(.15, 1, born); basis(atom.phi[b]+t*.012, atom.tilt, az, U3, V3);
-      to.set(0, y, 0).addScaledVector(U3, r*Math.cos(th)).addScaledVector(V3, r*Math.sin(th)); to.y += Math.sin(t*.6+i)*.03; const off = to.clone().sub(V5.set(0, y, 0));
-      size = atom.s*(band ? .85 : 1); fade = (band ? .3 : 1)*(1-.3*smooth(off.dot(TOWARD.set(Math.sin(az), 0, Math.cos(az))), .35, 1.2)*(1-on_)); if (lit && lit === w.band && !band) fade = 1;
-      look.setFromEuler(E6.set(Math.sin(t*.4+i)*.04-off.y*.05, az+Math.sin(Math.atan2(off.x, off.z))*.4, Math.sin(t*.27+i*2)*.05)); }
+      // put away in its band's window: it flies back in and fades as it gets there
+      // (out: it has been on the ring; until then it stays unseen inside it)
+      const home_ = coverOf[w.band]; if (home_) to.copy(home_.pos); else to.set(0, y, 0); const near = smooth(w.pos.distanceTo(to), .03, .7); if (near < .02) w.out = false;
+      size = (home_?.size ?? .5)*mix(.3, .85, near); fade = w.out ? near*.9 : 0; mini = 0; look.copy(cam.quaternion); }
     if (born < .01) to.set(0, y, 0);
     if (held?.w === w) { const v = V5.clone().copy(held.to).sub(w.pos).divideScalar(Math.max(dt, 1/120)).clampLength(0, 9); w.vel.lerp(v, .5); w.pos.copy(held.to);
       const turn = new T.Vector3().crossVectors(ahead, w.vel), nn = turn.length(); look.copy(cam.quaternion); if (nn > 1e-4) look.premultiply(Q6.setFromAxisAngle(turn.divideScalar(nn), Math.min(.55, w.vel.length()*.07))); }
     // a spring towards its place, in steps of at most 1/60 s so it moves the same at any frame rate
     else { const K = 24, Cd = 8.2, s = Math.ceil(dt*60-1e-6), h = dt/Math.max(1, s); for (let q = 0; q < s; q++) { w.vel.addScaledVector(V5.copy(to).sub(w.pos), K*h).multiplyScalar(1-Cd*h); w.pos.addScaledVector(w.vel, h); } }
-    w.size += (size*born*(1+on_*.07)-w.size)*k; w.fade += (fade*born-w.fade)*k; w.m += (mini-w.m)*k; w.obj.quaternion.slerp(look, held?.w === w ? .5 : k); w.obj.position.copy(w.pos);
-    w.full.scale.setScalar(Math.max(.001, w.size)); w.mini.scale.setScalar(Math.max(.001, w.size*.42)); w.full.material.opacity = w.fade*(1-w.m); w.mini.material.opacity = w.fade*w.m; w.full.visible = w.full.material.opacity > .01; w.mini.visible = w.mini.material.opacity > .01;
-    w.full.material.color.setScalar(mix(.92, 1.08, on_)); w.mini.material.color.setScalar(mix(.92, 1.1, on_)); w.obj.visible = w.fade > .01; w.full.renderOrder = w.mini.renderOrder = j >= 0 ? 2+(j === front ? 1 : 0) : 0;
+    w.size += (size*born*(1+on_*.07)-w.size)*k; w.fade += (fade*born-w.fade)*(fade < w.fade && (w.cover || !w.out) ? 1-Math.exp(-dt*12) : k); w.m += (mini-w.m)*k; w.obj.quaternion.slerp(look, held?.w === w ? .5 : k); w.obj.position.copy(w.pos);
+    w.full.scale.setScalar(Math.max(.001, w.size)); w.mini.scale.setScalar(Math.max(.001, w.size*w.ms)); w.full.material.opacity = w.fade*(1-w.m); w.mini.material.opacity = w.fade*w.m; w.full.visible = w.full.material.opacity > .01; w.mini.visible = w.mini.material.opacity > .01;
+    w.full.material.color.setScalar(mix(.94, 1.08, on_)); w.mini.material.color.setScalar(mix(.94, 1.1, on_)); w.obj.visible = w.fade > .01; w.full.renderOrder = w.mini.renderOrder = j >= 0 ? 2+(j === front ? 1 : 0) : w.cover ? 1 : 0;
     // thrown at him: he flinches
     if (held?.w !== w && w.vel.length() > 2.6 && t > startle && boy && w.pos.distanceTo(head()) < .75) { boy.feel('surprised', 1.4); startle = t+2.5; }
   });
   // the light round the window in the hand or under the pointer, and where he looks
-  const g = held?.w ?? (aim >= 0 ? wins[aim] : null); glint.material.opacity += ((g ? .85 : 0)-glint.material.opacity)*k;
-  if (g) { glint.position.copy(g.pos).addScaledVector(ahead, .01); glint.quaternion.copy(g.obj.quaternion); const mm = g.m > .5; glint.scale.set(mm ? g.size*.5 : g.size*1.1, mm ? g.size*.5 : g.size*(g.k+.08)*1.1, 1); glint.renderOrder = (mm ? g.mini : g.full).renderOrder-1; }
+  const g = held?.w ?? (aim >= 0 && wins[aim].fade > .25 ? wins[aim] : null); glint.material.opacity += ((g ? .85 : 0)-glint.material.opacity)*k;
+  if (g) { const mm = g.m > .5, gw = mm ? g.size*g.ms : g.size, gk = mm ? g.km : g.k; glint.position.copy(g.pos).addScaledVector(ahead, .01); glint.quaternion.copy(g.obj.quaternion); glint.scale.set(gw*1.1, gw*(gk+.08)*1.1, 1); glint.renderOrder = (mm ? g.mini : g.full).renderOrder-1; }
   const see = g ?? (n ? crew[front] : null); let gx = 0, gy = 0; if (see && boy) { const p = see.pos.clone().project(cam), h = head().project(cam); gx = clamp((p.x-h.x)*1.4, -1, 1); gy = clamp((p.y-h.y)*1.4, -1, 1); }
   gazeAt.x += (gx-gazeAt.x)*(1-Math.exp(-dt*3)); gazeAt.y += (gy-gazeAt.y)*(1-Math.exp(-dt*3));
 };
@@ -494,14 +507,16 @@ window.studio = {
   // the way back, from wherever the swimming loop is; only once he swims
   rise() { const a = now-START; if (START > 1e11 || a < IN || BACKAT < 1e8) return false; BACKAT = a; PB = short(a-IN); return true; },
   // the windows of the about part: a list of {band, label, title, sub, year, icon, hot} (icon: an SVG document), {band, label, langs:[{flag, name}]} or {band, label, chips:[...]};
-  // band is the part of his life a window belongs to, label what its corner says, at its place in that part's column
+  // band is the part of his life a window belongs to, label what its corner says, at its place in that part's column; and one {band, cover:true, label, icon, hot, count, peek:[...]}
+  // for each band: the window it rests in, with its name, how many windows it holds and the first of them (peek)
   async windows(list) {
     const pics = {}; await Promise.all([...new Set(list.flatMap(it => [it.icon, ...(it.langs ?? []).map(l => l.flag)]).filter(Boolean))].map(svg => new Promise(ok => { const i = new Image(); i.onload = () => { pics[svg] = i; ok(); }; i.onerror = ok; i.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); })));
-    quiet(() => { for (const w of wins) { float.remove(w.obj); for (const m of [w.full, w.mini]) { m.material.map.dispose(); m.material.dispose(); } } for (const tg of tags) { float.remove(tg); tg.material.map.dispose(); tg.material.dispose(); }
-      wins = list.map(it => { const [map, k] = drawWindow(it, pics), full = sheet(map, 1, k), mini = sheet(drawMini(it, pics), 1, 1), obj = new T.Group(); obj.add(full, mini); obj.visible = false; float.add(obj); return {obj, full, mini, k, band:it.band, label:it.label, at:it.at ?? 0, pos:new T.Vector3(), vel:new T.Vector3(), size:0, fade:0, m:0}; });
+    quiet(() => { for (const w of wins) { float.remove(w.obj); for (const m of [w.full, w.mini]) { m.material.map.dispose(); m.material.dispose(); } } 
+      wins = list.map(it => { const [map, k] = it.cover ? drawCover(it, pics, true) : drawWindow(it, pics), [mm, km] = it.cover ? drawCover(it, pics, false) : [drawMini(it, pics), 1], full = sheet(map, 1, k), mini = sheet(mm, 1, km), obj = new T.Group(); obj.add(full, mini); obj.visible = false; float.add(obj);
+        return {obj, full, mini, k, km, ms:it.cover ? 1 : .42, cover:!!it.cover, band:it.band, label:it.label, at:it.at ?? 0, pos:new T.Vector3(), vel:new T.Vector3(), size:0, fade:0, m:0}; });
       // the bands in the order of the page, and each window's place in its own band
-      bands = [...new Set([...wins].sort((a, b) => a.at-b.at).map(w => w.band))]; for (const b of bands) { const mine = wins.filter(w => w.band === b).sort((a, c) => a.at-c.at); mine.forEach((w, j) => { w.j = j; w.n = mine.length; }); }
-      tags = bands.map(b => { const ws = wins.filter(w => w.band === b), first = [...ws].sort((a, c) => a.at-c.at)[0]; return tagOf(b === 'speaks' ? 'Languages' : first.label, ws.length); }); return 0; }); fresh();
+      bands = [...new Set(wins.filter(w => !w.cover).sort((a, b) => a.at-b.at).map(w => w.band))]; for (const b of bands) { const mine = wins.filter(w => !w.cover && w.band === b).sort((a, c) => a.at-c.at); mine.forEach((w, j) => { w.j = j; w.n = mine.length; }); }
+      return 0; }); fresh();
   },
   // the stage as the page shows it: the drawing's size and offset in CSS pixels (dw, dh, ox, oy)
   view(v) { view = v; },
@@ -512,15 +527,15 @@ window.studio = {
   drop() { held = null; },
   band(i) { return wins[i]?.band ?? null; },
   // where each window is in the drawing's -1..1, for tests: {band, x, y, shown}
-  spots() { return wins.map(w => { const p = w.pos.clone().project(cam); return {band:w.band, x:p.x, y:p.y, shown:w.obj.visible && w.fade > .5}; }); },
+  spots() { return wins.map(w => { const p = w.pos.clone().project(cam); return {band:w.band, cover:w.cover, x:p.x, y:p.y, shown:w.obj.visible && w.fade > .5}; }); },
   // gather a band into the ring (null lets it go); the ring: turn it by steps (by), by hand (drag, in CSS pixels, then settle), or bring a window of it to the front
-  gather(name) { if ((name || null) !== band) spin = turnTo = 0; band = name || null; },
+  gather(name) { if ((name || null) !== band) { spin = turnTo = 0; opened = now; } band = name || null; },
   turn(by) { turnTo = Math.round(turnTo)+by; },
-  drag(px) { const n = band ? wins.filter(w => w.band === band).length : 0; if (n) turnTo = spin = spin-px/pick(260, 170); },
+  drag(px) { const n = band ? wins.filter(w => !w.cover && w.band === band).length : 0; if (n) turnTo = spin = spin-px/pick(260, 170); },
   settle() { turnTo = Math.round(spin); },
-  front(i) { const w = wins[i]; if (!w || w.band !== band) return; const n = w.n; let d = ((w.j-Math.round(turnTo))%n+n)%n; if (d > n/2) d -= n; turnTo = Math.round(turnTo)+d; },
+  front(i) { const w = wins[i]; if (!w || w.cover || w.band !== band) return; const n = w.n; let d = ((w.j-Math.round(turnTo))%n+n)%n; if (d > n/2) d -= n; turnTo = Math.round(turnTo)+d; },
   // the ring now: its band, the window at the front (0-based), how many, and where the bottom of the front window is (CSS pixels of the stage)
-  ring() { if (!band) return null; const n = wins.filter(w => w.band === band).length; return {band, front:((Math.round(turnTo)%n)+n)%n, count:n, at:ringAt}; },
+  ring() { if (!band) return null; const n = wins.filter(w => !w.cover && w.band === band).length; return {band, front:((Math.round(turnTo)%n)+n)%n, count:n, at:ringAt}; },
   // See my work. on: the cards fly into the folders at dirs (one [x, y] for each folder of FOLDERS, in the drawing's -1..1, or null), off: they fly back out;
   // touch: he floats to the point (the drawing's -1..1), touches it at TOUCH seconds and floats back (touching: seconds since he began, -1 when he is not);
   // peek: the camera lowers so that he looks over the top of an open window, and back up

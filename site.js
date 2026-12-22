@@ -148,8 +148,8 @@
   tabs.forEach((b, i) => b.addEventListener('click', () => { if (root.classList.contains('float')) return gather(band === b.getAttribute('aria-controls') ? null : b.getAttribute('aria-controls')); deck.scrollTo({left:i*step(), behavior:calm ? 'auto' : 'smooth'}); }));
   deck.addEventListener('scroll', () => { const i = Math.round(deck.scrollLeft/step()); tabs.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); }, {passive:true});
 
-  // ---------- about me, live: the windows float round him; grab one and throw it, or pick one to gather its part of his life (a band: the id of its card) ----------
-  // what the windows say, from the cards: one window for each role or school, one for the languages and one for the skills
+  // ---------- about me, live: four windows float round him, one for each part of his life (a band: the id of its card); pick one and its windows come out of it into a ring, or grab one and throw it ----------
+  // what the windows say, from the cards: one window for each role or school, one for the languages and one for the skills, and the window each part rests in
   const entries = () => {
     const doc = (svg, w, h, ink) => { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', w); c.setAttribute('height', h); c.removeAttribute('class');
       for (const n of c.querySelectorAll('.s')) { n.removeAttribute('class'); for (const [k, v] of Object.entries({fill:'none', stroke:ink, 'stroke-width':2, 'stroke-linecap':'round', 'stroke-linejoin':'round'})) n.setAttribute(k, v); } return new XMLSerializer().serializeToString(c); };
@@ -159,8 +159,10 @@
       if (card.id === 'speaks') { const icon = doc(card.querySelector('h3 svg'), 96, 96, '#F4F4F5'); out.push({band, label, icon, langs:[...card.querySelectorAll('.langs li')].map(li => ({flag:doc(li.querySelector('svg'), 120, 80), name:li.textContent.trim()}))}); out.push({band, label:card.querySelector('h4').textContent.trim(), icon, chips:[...card.querySelectorAll('.skills li')].map(li => li.textContent.trim())}); continue; }
       for (const li of card.querySelectorAll('li')) out.push({band, label, title:li.querySelector('b').textContent.trim(), sub:li.querySelector('span').textContent.trim(), year:li.querySelector('em').textContent.trim(), icon:doc(li.querySelector('svg'), 96, 96, card.id === 'now' ? '#FF3D7F' : '#F4F4F5'), hot:card.id === 'now'});
     }
-    // mixed, so the parts of his life float among each other; at keeps each one's place in its own part
-    out.forEach((it, i) => it.at = i); return out.map((it, i) => [((i*7)%out.length), it]).sort((a, b) => a[0]-b[0]).map(p => p[1]);
+    // at keeps each window's place in its own part; then the window each part rests in: its name, its icon, how many and the first of them
+    out.forEach((it, i) => it.at = i);
+    const rests = [...me.querySelectorAll('.card')].map(card => { const mine = out.filter(it => it.band === card.id); return {band:card.id, cover:true, label:card.querySelector('h3').textContent.trim(), icon:doc(card.querySelector('h3 svg'), 96, 96, card.id === 'now' ? '#FF3D7F' : '#F4F4F5'), hot:card.id === 'now', count:mine.length, peek:mine.flatMap(it => it.langs ? it.langs.map(l => l.name) : [it.title ?? it.label])}; });
+    return [...out, ...rests];
   };
   const float = on => { root.classList.toggle('float', on); for (const b of tabs) if (on) { b.removeAttribute('aria-current'); b.setAttribute('aria-pressed', 'false'); } else { b.removeAttribute('aria-pressed'); } if (!on) tabs[0]?.setAttribute('aria-current', 'true'); };
   let band = null, press = null; const hoop = $('#me .ring'), tally = hoop.querySelector('.count');
