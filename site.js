@@ -119,8 +119,8 @@
   // ---------- about me: the cards burst, he falls on his back, steadies himself, turns into a mesh through a portal, it closes and opens again above him, and he rises whole through it to swim among the windows of his life ----------
   // Seconds into the about part (studio/js/scene.js): the words come in at TEXT, once he is whole again past the portal; on the way back the cards are whole again at HOME.
   // The scene starts each part from wherever it is, at once. Back during the fall closes the text at once, and he turns back as soon as he swims.
-  const TEXT = 8.6, HOME = 5, me = $('#me'), btn = $('#about'); let asked = location.hash === '#about', later = false;
-  const open = on => { btn.setAttribute('aria-expanded', on); me.inert = !on; history.replaceState(null, '', on ? '#about' : location.pathname+location.search); };
+  const TEXT = 8.6, HOME = 5, me = $('#me'), btn = $('#about'), opener = $('#me-open'); let asked = location.hash === '#about', later = false;
+  const open = on => { btn.setAttribute('aria-expanded', on); opener.setAttribute('aria-expanded', on); me.inert = !on; history.replaceState(null, '', on ? '#about' : location.pathname+location.search); };
   const about = () => {
     if (!['loop', 'still'].includes(state)) { asked = state === 'load' || state === 'intro'; return; } asked = false; open(true);
     if (state === 'still') { state = 'me-still'; rest.src = file('-about', 'webp'); root.classList.add('me', 'me-in'); $('#me-title').focus({preventScroll:true}); return; }
@@ -138,10 +138,9 @@
     if (state === 'falling') { if (A?.k >= TEXT && !later && !root.classList.contains('me-in')) { root.classList.add('me-in'); $('#me-title').focus({preventScroll:true}); } if (A?.part === 'away') { state = 'away'; if (later) up(); } }
     else if (state === 'rising') { if (A?.part === 'back' && A.k >= HOME) root.classList.remove('me'); if (!A) { state = 'loop'; root.classList.remove('me'); } }
   };
-  // the same button opens and closes it; Escape closes it; a link to #about opens it once the entrance is over
-  btn.addEventListener('click', () => ['falling', 'away', 'me-still'].includes(state) ? back() : about());
-  btn.addEventListener('pointerenter', () => sound.more());
-  addEventListener('keydown', e => { if (e.key !== 'Escape' || !['falling', 'away', 'me-still'].includes(state)) return; if (band) return gather(null); back(); btn.focus(); });
+  // About me beside See my work opens it; Back in the header or Escape closes it; a link to #about opens it once the entrance is over
+  for (const b of [btn, opener]) { b.addEventListener('click', () => ['falling', 'away', 'me-still'].includes(state) ? back() : about()); b.addEventListener('pointerenter', () => sound.more()); }
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || !['falling', 'away', 'me-still'].includes(state)) return; if (band) return gather(null); back(); opener.focus({preventScroll:true}); });
   const after = settle; settle = () => { after(); if (asked) about(); else setTimeout(() => sound.more(), 1800); };
 
   // on a phone the cards sit side by side and show one at a time: a tab scrolls to its card, and a swipe moves the tabs along
@@ -167,11 +166,12 @@
   let band = null, press = null;
   // gather one band into a column (null lets it go); quiet when the way back does it
   const gather = (b, hush) => { if (b === band) return; band = b; scene?.gather(b); for (const t of tabs) t.setAttribute('aria-pressed', t.getAttribute('aria-controls') === b); if (b && !hush) sound.cue('fly'); };
-  // the stage as the page shows it: the drawing covers it as a video would (style.css), so part of it may be cut off; and the free part of it for a column
+  // the stage as the page shows it: the drawing covers it as a video would (style.css), so part of it may be cut off; and the free part of it for a gathered band
+  // (on wide screens the whole right side, down to the bottom unless the buttons reach across; on phones between the words and the buttons)
   const look = () => {
     const r = stage.getBoundingClientRect(), sw = r.width, sh = r.height, a = shape === 'wide' ? 16/9 : 9/16, dw = sw/sh > a ? sw : sh*a, dh = dw/a, [px, py] = getComputedStyle(canvas).objectPosition.split(' '), at = (v, room) => v?.endsWith('%') ? room*parseFloat(v)/100 : parseFloat(v) || room/2;
     const box = q => { const b = q.getBoundingClientRect(); return {l:b.left-r.left, t:b.top-r.top, r:b.right-r.left, b:b.bottom-r.top}; }, top = box($('header')).b, m = box($('#me .sheet')), hint = box($('#me .hint')), words = box($('#me .motto'));
-    return {dw, dh, ox:at(px, sw-dw), oy:at(py, sh-dh), free:shape === 'wide' ? [Math.max(sw*.56, m.l), top+10, m.r, hint.t-14] : [m.l, words.b+16, m.r, hint.t-14]};
+    return {dw, dh, ox:at(px, sw-dw), oy:at(py, sh-dh), free:shape === 'wide' ? [m.l, top+10, m.r, box($('#me .dock')).r < sw*.48 ? sh-24 : hint.t-14] : [m.l, words.b+16, m.r, hint.t-14]};
   };
   const ndc = e => { const v = look(), r = stage.getBoundingClientRect(); return [(e.clientX-r.left-v.ox)/v.dw*2-1, 1-(e.clientY-r.top-v.oy)/v.dh*2]; };
   const playing = () => root.classList.contains('float') && root.classList.contains('me-in') && (state === 'away' || state === 'falling');

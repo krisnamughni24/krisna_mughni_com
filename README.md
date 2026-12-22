@@ -71,25 +71,25 @@ To use your own recordings instead, keep the file names and put each cue at the 
 
 ## About me
 
-**About me** in the header opens it; the same button, now **Back**, or Escape closes it, and a link to `#about` opens it after the entrance.
+**About me**, in plain words beside **See my work** at the bottom of the landing page, opens it; **Back** in the header (there only while it is open) or Escape closes it, and a link to `#about` opens it after the entrance.
 
 1. **Blast:** the floating cards crack, then burst into shards of glass with sparks and a shock bubble each; the blast throws him on his back.
 2. **Falling:** he falls back first, past streaks of dust, while the landing words stay behind. Startled, he looks behind him, then swings round and steadies himself, face down with arms and legs spread like a skydiver.
-3. **Scan:** a ring of pink light opens below him and slows him down. As he sinks through it, every part that has passed turns into a white wireframe mesh, as in the entrance.
+3. **Scan:** a ring of white light opens below him and slows him down. As he sinks through it, every part that has passed turns into a white wireframe mesh, as in the entrance.
 4. **The portal closes:** he comes to rest just below it, all mesh, and it closes over him.
-5. **And opens again:** the portal opens again in the same place above him; he rises up through it and is made whole again from the head down, into the plum empty space.
+5. **And opens again:** the portal opens again in the same place above him, pink now, the colour of the other side; he rises up through it and is made whole again from the head down, into the plum empty space.
 6. **Swimming:** he swims with slow breaststrokes, and the windows of his life fly out of him and float round him (below).
-7. **Back:** the windows fly back into him, and the same the other way round: down through the portal as a mesh, it closes and opens again above him, up through it whole again, on up fast while the shards fly back together into the cards around him, and he lands on the first frame of the portrait loop.
+7. **Back:** the windows fly back into him, and the same the other way round: down through the pink portal as a mesh, it closes and opens again above him, white, up through it whole again, on up fast while the shards fly back together into the cards around him, and he lands on the first frame of the portrait loop.
 
 Each part starts at once, from wherever the scene is: the fall from any moment of the portrait loop, the way back from any moment of the swimming. **Back** during the fall closes the text at once, and he turns back as soon as he swims. The times live in `IN`, `AWAY`, `BACK`, `BLAST`, `PASS`, `STOP`, `KEND`, the tracks in `setup()` and `AB.scan` in `studio/js/scene.js`, and `TEXT` and `HOME` in `site.js`. Visitors who ask for reduced motion get a still of him swimming.
 
-**The windows:** every role and school in the cards of `#me` becomes a small glass window in the scene, with one for the languages (with their flags) and one for the skills; `entries()` in `site.js` reads them from the cards, and `drawWindow` in `studio/js/scene.js` draws them. They float round him on both sides and behind him, each sweeping slowly to and fro, never in front of his face.
+**The windows:** every role and school in the cards of `#me` becomes a small glass window in the scene, with one for the languages (with their flags) and one for the skills; `entries()` in `site.js` reads them from the cards, and `drawWindow` in `studio/js/scene.js` draws them. They circle him like electrons round an atom: three tilted orbits, turned a third of a turn from each other, six windows on each, passing in front of him and behind (`ATOM` and `berth` in `studio/js/scene.js`).
 
 - **Hover** a window and it lights up pink, and he looks at it.
 - **Grab** it and **throw** it: it tilts as it flies and drifts back to its place; thrown at his head, he flinches.
-- **Pick** a window, or one of the buttons at the bottom (Now, Before, Studied, Languages), and its whole part of his life flies into a column where it can be read (beside him on wide screens, in front of him on phones) while the others step back. Picking it again, a click on empty space or Escape lets them go; a second Escape closes about me.
+- **Pick** a window, or one of the buttons at the bottom (Now, Before, Studied, Languages), and its whole part of his life flies out of the orbits into a fan where it can be read, while the others step back: on wide screens the windows fan round his right side, turned a little towards him; on phones they bow gently in front of him (`fan`). Picking it again, a click on empty space or Escape lets them go; a second Escape closes about me.
 
-The column fits the free part of the screen, which `look()` in `site.js` measures (`studio.view`). The cards stay in the page for screen readers, and visitors who get the still picture see them as before: all four at once on wide screens, one at a time on phones.
+The fan fits the free part of the screen, which `look()` in `site.js` measures (`studio.view`). The cards stay in the page for screen readers, and visitors who get the still picture see them as before: all four at once on wide screens, one at a time on phones.
 
 **Sound:** `media/about.mp3` holds four cues from `studio/sound.py`: `fall` (the cards crack and burst, a deep shock, rushing air with the violins falling step by step, uneasy horns as he looks behind, D major as he steadies, a glockenspiel and a cymbal swell into the portal, a quick climb on xylophone as he turns into a mesh, the glockenspiel falling back and a soft low hit as the portal closes, a roll and a swell as it opens again, a hit and a bright D major as he comes out whole, then a soft, far-off space), `home` (the same journey backwards, glass breaking backwards as the shards return, and a bright chord as the cards close), `pick` (a glass tick when a window is grabbed) and `fly` (air and a climbing glockenspiel when a part of his life gathers). `python3 studio/sound.py about` makes only this file. The battle loop under the page drops back for the blast and sounds far away in the empty space, then comes back on the way home.
 
