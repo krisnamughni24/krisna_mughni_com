@@ -134,7 +134,7 @@
   };
   const follow = () => {
     const A = scene.about();
-    if ((state === 'falling' || state === 'away') && root.classList.contains('me-in')) scene.view(look());
+    if ((state === 'falling' || state === 'away') && root.classList.contains('me-in')) { scene.view(look()); place(); }
     if (state === 'falling') { if (A?.k >= TEXT && !later && !root.classList.contains('me-in')) { root.classList.add('me-in'); $('#me-title').focus({preventScroll:true}); } if (A?.part === 'away') { state = 'away'; if (later) up(); } }
     else if (state === 'rising') { if (A?.part === 'back' && A.k >= HOME) root.classList.remove('me'); if (!A) { state = 'loop'; root.classList.remove('me'); } }
   };
@@ -156,29 +156,33 @@
     const out = [];
     for (const card of me.querySelectorAll('.card')) {
       const label = card.querySelector('h3').textContent.trim(), band = card.id;
-      if (card.id === 'speaks') { out.push({band, label, langs:[...card.querySelectorAll('.langs li')].map(li => ({flag:doc(li.querySelector('svg'), 120, 80), name:li.textContent.trim()}))}); out.push({band, label:card.querySelector('h4').textContent.trim(), chips:[...card.querySelectorAll('.skills li')].map(li => li.textContent.trim())}); continue; }
+      if (card.id === 'speaks') { const icon = doc(card.querySelector('h3 svg'), 96, 96, '#F4F4F5'); out.push({band, label, icon, langs:[...card.querySelectorAll('.langs li')].map(li => ({flag:doc(li.querySelector('svg'), 120, 80), name:li.textContent.trim()}))}); out.push({band, label:card.querySelector('h4').textContent.trim(), icon, chips:[...card.querySelectorAll('.skills li')].map(li => li.textContent.trim())}); continue; }
       for (const li of card.querySelectorAll('li')) out.push({band, label, title:li.querySelector('b').textContent.trim(), sub:li.querySelector('span').textContent.trim(), year:li.querySelector('em').textContent.trim(), icon:doc(li.querySelector('svg'), 96, 96, card.id === 'now' ? '#FF3D7F' : '#F4F4F5'), hot:card.id === 'now'});
     }
     // mixed, so the parts of his life float among each other; at keeps each one's place in its own part
     out.forEach((it, i) => it.at = i); return out.map((it, i) => [((i*7)%out.length), it]).sort((a, b) => a[0]-b[0]).map(p => p[1]);
   };
   const float = on => { root.classList.toggle('float', on); for (const b of tabs) if (on) { b.removeAttribute('aria-current'); b.setAttribute('aria-pressed', 'false'); } else { b.removeAttribute('aria-pressed'); } if (!on) tabs[0]?.setAttribute('aria-current', 'true'); };
-  let band = null, press = null;
+  let band = null, press = null; const hoop = $('#me .ring'), tally = hoop.querySelector('.count');
   // gather one band into a column (null lets it go); quiet when the way back does it
-  const gather = (b, hush) => { if (b === band) return; band = b; scene?.gather(b); for (const t of tabs) t.setAttribute('aria-pressed', t.getAttribute('aria-controls') === b); if (b && !hush) sound.cue('fly'); };
+  const gather = (b, hush) => { if (b === band) return; band = b; scene?.gather(b); for (const t of tabs) t.setAttribute('aria-pressed', t.getAttribute('aria-controls') === b); if (!b) hoop.hidden = true; if (b && !hush) sound.cue('fly'); };
+  // the ring's buttons sit under its front window; they and the arrow keys turn it a window at a time
+  const place = () => { const r = band && scene?.ring(); if (!r?.at) { hoop.hidden = true; return; } hoop.hidden = false; tally.innerHTML = `<b>${r.front+1}</b> / ${r.count}`; const w = hoop.offsetWidth; hoop.style.transform = `translate(${Math.round(r.at.x-w/2)}px,${Math.round(r.at.y+12)}px)`; };
+  hoop.querySelector('.prev').addEventListener('click', () => { scene.turn(-1); sound.cue('pick'); }); hoop.querySelector('.next').addEventListener('click', () => { scene.turn(1); sound.cue('pick'); });
+  addEventListener('keydown', e => { if (!band || !playing() || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); scene.turn(e.key === 'ArrowLeft' ? -1 : 1); });
   // the stage as the page shows it: the drawing covers it as a video would (style.css), so part of it may be cut off; and the free part of it for a gathered band
   // (on wide screens the whole right side, down to the bottom unless the buttons reach across; on phones between the words and the buttons)
   const look = () => {
     const r = stage.getBoundingClientRect(), sw = r.width, sh = r.height, a = shape === 'wide' ? 16/9 : 9/16, dw = sw/sh > a ? sw : sh*a, dh = dw/a, [px, py] = getComputedStyle(canvas).objectPosition.split(' '), at = (v, room) => v?.endsWith('%') ? room*parseFloat(v)/100 : parseFloat(v) || room/2;
     const box = q => { const b = q.getBoundingClientRect(); return {l:b.left-r.left, t:b.top-r.top, r:b.right-r.left, b:b.bottom-r.top}; }, top = box($('header')).b, m = box($('#me .sheet')), hint = box($('#me .hint')), words = box($('#me h2'));
-    return {dw, dh, ox:at(px, sw-dw), oy:at(py, sh-dh), free:shape === 'wide' ? [m.l, top+10, m.r, box($('#me .dock')).r < sw*.48 ? sh-24 : hint.t-14] : [m.l, words.b+16, m.r, hint.t-14]};
+    return {dw, dh, ox:at(px, sw-dw), oy:at(py, sh-dh), dock:hint.t, free:shape === 'wide' ? [m.l, top+10, m.r, box($('#me .dock')).r < sw*.48 ? sh-24 : hint.t-14] : [m.l, words.b+16, m.r, hint.t-14]};
   };
   const ndc = e => { const v = look(), r = stage.getBoundingClientRect(); return [(e.clientX-r.left-v.ox)/v.dw*2-1, 1-(e.clientY-r.top-v.oy)/v.dh*2]; };
   const playing = () => root.classList.contains('float') && root.classList.contains('me-in') && (state === 'away' || state === 'falling');
-  stage.addEventListener('pointermove', e => { if (!playing()) return; const [x, y] = ndc(e); if (press) { if (Math.hypot(e.clientX-press.x, e.clientY-press.y) > 6) press.moved = true; scene.move(x, y); return; } stage.style.cursor = scene.hover(x, y) >= 0 ? 'grab' : ''; });
-  stage.addEventListener('pointerdown', e => { if (!playing() || e.button || e.target.closest('a, button')) return; const [x, y] = ndc(e), i = scene.grab(x, y); if (i < 0) return gather(null); press = {x:e.clientX, y:e.clientY, i}; stage.setPointerCapture?.(e.pointerId); stage.style.cursor = 'grabbing'; sound.cue('pick'); });
+  stage.addEventListener('pointermove', e => { if (!playing()) return; const [x, y] = ndc(e); if (press) { if (Math.hypot(e.clientX-press.x, e.clientY-press.y) > 6) press.moved = true; if (press.ring) { if (press.moved) scene.drag(e.clientX-press.lx); press.lx = e.clientX; } else scene.move(x, y); return; } stage.style.cursor = scene.hover(x, y) >= 0 ? 'grab' : ''; });
+  stage.addEventListener('pointerdown', e => { if (!playing() || e.button || e.target.closest('a, button')) return; const [x, y] = ndc(e), i = scene.grab(x, y); if (i < 0) { if (band) { press = {ring:true, x:e.clientX, y:e.clientY, lx:e.clientX}; stage.setPointerCapture?.(e.pointerId); } return; } press = {x:e.clientX, y:e.clientY, i}; stage.setPointerCapture?.(e.pointerId); stage.style.cursor = 'grabbing'; sound.cue('pick'); });
   // a finger leaves no pointer behind, so nothing stays lit after a tap
-  const lift = e => { if (!press) return; const p = press; press = null; scene.drop(); stage.style.cursor = ''; if (e?.pointerType === 'touch') scene.hover(9, 9); if (!p.moved) { const b = scene.band(p.i); gather(b === band ? null : b); } };
+  const lift = e => { if (!press) return; const p = press; press = null; if (p.ring) { if (p.moved) scene.settle(); else gather(null); return; } scene.drop(); stage.style.cursor = ''; if (e?.pointerType === 'touch') scene.hover(9, 9); if (!p.moved) { const b = scene.band(p.i); if (band && b === band) scene.front(p.i); else gather(b); } };
   stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift); stage.addEventListener('pointerleave', () => { if (!press && scene && playing()) scene.hover(9, 9); });
 
   if (calm) quit(); else { fx?.size(); enter(); }

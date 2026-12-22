@@ -44,6 +44,8 @@
   <!-- about me, from his LinkedIn profile; it comes in once he is through the portal. Where the scene runs, its entries become windows that float round him
        (studio/js/scene.js, made from these cards) and the buttons gather one part of his life; the cards stay for screen readers and for the still picture -->
   <section id="me" aria-labelledby="me-title" inert>
+    <!-- the ring of a picked part: turn it to bring the next window to the front -->
+    <div class="ring" hidden><button type="button" class="prev" aria-label="Previous window"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M15 5l-7 7 7 7"/></svg></button><span class="count" aria-live="polite"><b>1</b> / 5</span><button type="button" class="next" aria-label="Next window"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="m9 5 7 7-7 7"/></svg></button><span class="tip">Drag the ring</span></div>
     <div class="sheet">
       <h2 id="me-title" tabindex="-1">About me<i>.</i></h2>
       <p class="hint">Grab a window and throw it, or pick one to read.</p>

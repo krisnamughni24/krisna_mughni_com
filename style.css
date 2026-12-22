@@ -113,6 +113,11 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 .float .tabs button[aria-pressed=true]{background:var(--solid);border-color:var(--solid);color:var(--on)}.float .tabs button[aria-pressed=true] svg{color:var(--on)}
 .float.me-in #stage{touch-action:none}
 .me-in .hint{--d:.45s}.me-in .dock{--d:.55s}
+/* the ring's buttons, under the window at the front (placed by site.js) */
+.ring{position:absolute;left:0;top:0;z-index:6;display:flex;align-items:center;gap:8px;pointer-events:auto;transition:opacity .3s}.ring[hidden]{display:flex;opacity:0;pointer-events:none}
+.ring button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);cursor:pointer}.ring button:hover{background:var(--line)}.ring svg{width:16px;height:16px}
+.ring .count{min-width:44px;text-align:center;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}.ring .count b{color:var(--ink);font-weight:500}.ring .tip{margin-left:6px;color:var(--soft);font-size:12.5px;white-space:nowrap}
+@media(max-aspect-ratio:9/10){.ring .tip{display:none}}
 /* smaller words than the still panel's, so the windows lead */
 .float #me .sheet{top:clamp(84px,13vh,140px)}.float #me h2{font-size:clamp(30px,2.7vw,48px)}.float .motto{font-size:clamp(14px,1.05vw,18px);margin-bottom:0}
 .float .hint{font-size:13px}.float .tabs button{height:40px;font-size:14px;border-radius:13px}.float .tabs svg{width:15px;height:15px}
