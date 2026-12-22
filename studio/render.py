@@ -35,9 +35,10 @@ def picture(page, blur):
     return shots[0] if len(shots) == 1 else np.mean(shots, axis=0, dtype=np.float32).round().astype(np.uint8)
 
 
-def encode(frames, size, out, crf):
+def encode(frames, size, out, crf, keys=()):
+    """keys: frame numbers that must be key frames as well as the first, so the page can start the video there at once."""
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{size[0]}x{size[1]}', '-r', str(FPS), '-i', '-',
-           '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv444p,hqdn3d=1.5:1.5:4:4,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', str(crf), '-x264-params', 'chroma-qp-offset=-3', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', out]
+           '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv444p,hqdn3d=1.5:1.5:4:4,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', str(crf), '-x264-params', 'chroma-qp-offset=-3', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart'] + (['-force_key_frames', ','.join(f'{k/FPS:.4f}' for k in keys)] if keys else []) + [out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in frames:
         p.stdin.write(f.tobytes())

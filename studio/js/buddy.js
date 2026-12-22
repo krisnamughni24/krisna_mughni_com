@@ -32,6 +32,8 @@ const EXPR = {happy:.7, sad:.75, surprised:.7, relaxed:.75, angry:.7};
 const FALLING = {down:-.55, fwd:.3, tw:-.3, el:.65, hx:-.2, hz:.1, curl:.45, sh:.08};
 // steady in free fall, like a skydiver: arms out with the elbows bent, legs bent behind
 const BOX = {down:.08, fwd:.25, tw:-1.1, el:1.25, hx:-.15, hz:0, curl:.35, sh:.05};
+// thrown back by the blast: arms flung up in front of him, legs swung up
+const BLOWN = {down:-.35, fwd:1.05, tw:-.25, el:.55, hx:-.25, hz:.1, curl:.25, sh:.1};
 // reaching back up with the left hand
 const REACH = {down:-1.15, fwd:.55, tw:-.3, el:.25, hx:-.1, hz:0, curl:.2};
 // one breaststroke in empty space, in parts of a stroke: glide with the arms ahead, sweep out, pull in, hands to the chest, reach ahead again
@@ -68,12 +70,13 @@ export class Buddy {
   hush() { this.sayEnd = 0; }
   // in: px, py = pointer -1..1; run = -1..1 travel speed; sleep, sit = 0..1; lids = 1 closes the eyes
   // weightless: air = 0..1 lets arms and legs hang loose, tuck = 0..1 curls him up, hold = 0..1 cups his hands before his chest, sway = phase of the slow drift
-  // about part: shock = 0..1 startles him, look = 0..1 twists him round to look back, reach = 0..1 reaches up with the left hand, box = 0..1 steadies him spread out; fall = 0..1 raises the arms as he falls, swim = 0..1 swims, stroke = how many strokes so far, gaze lifts (below 0) or lowers the head
-  update(dt, {px = 0, py = 0, run = 0, still = false, sleep = 0, sit = 0, lids = 0, air = 0, tuck = 0, hold = 0, sway = 0, fall = 0, box = 0, look = 0, reach = 0, shock = 0, swim = 0, stroke: at = 0, gaze = 0} = {}) {
-    this.t += dt; const t = this.t, P = {}, boy = this.boy, talking = t < this.sayEnd; for (const k of KEYS) P[k] = 0;
+  // about part: blown = 0..1 throws him on his back, arms and legs up, shock = 0..1 startles him, look = 0..1 twists him round to look back, reach = 0..1 reaches up with the left hand, box = 0..1 steadies him spread out; fall = 0..1 raises the arms as he falls, swim = 0..1 swims, stroke = how many strokes so far, gaze lifts (below 0) or lowers the head
+  update(dt, {px = 0, py = 0, run = 0, still = false, sleep = 0, sit = 0, lids = 0, air = 0, tuck = 0, hold = 0, sway = 0, fall = 0, blown = 0, box = 0, look = 0, reach = 0, shock = 0, swim = 0, stroke: at = 0, gaze = 0, idle = 1, clock} = {}) {
+    this.t += dt; const t = this.t, tc = clock ?? t, P = {}, boy = this.boy, talking = t < this.sayEnd; for (const k of KEYS) P[k] = 0;
     for (const s of ['L','R']) Object.assign(P, {[s+'.down']:1.22, [s+'.fwd']:.14, [s+'.el']:.3, [s+'.hx']:.05, [s+'.hz']:.12, [s+'.curl']:1, [s+'.sh']:-.04});
     // idle
-    const br = Math.sin(t*1.7), ws = Math.sin(t*.42), G = this.glance; P['hips.z'] += ws*.018; P['spine.z'] -= ws*.03; P['chest.z'] -= ws*.012; P['hips.y'] += Math.sin(t*.23)*.03; P['head.z'] += (ws*.02+Math.sin(t*.6)*.015)*(boy ? .6 : 1.15); P['spine.x'] += br*.012; P['chest.x'] += br*.018; for (const s of ['L','R']) { P[s+'.sh'] += br*.012; P[s+'.down'] -= br*.015; }
+    // idle = 0..1 lets the about part leave out this slow life, so that its motion depends on its own clock only (`clock`, in seconds)
+    const br = Math.sin(t*1.7)*idle, ws = Math.sin(t*.42)*idle, G = this.glance; P['hips.z'] += ws*.018; P['spine.z'] -= ws*.03; P['chest.z'] -= ws*.012; P['hips.y'] += Math.sin(t*.23)*.03*idle; P['head.z'] += (ws*.02+Math.sin(t*.6)*.015*idle)*(boy ? .6 : 1.15); P['spine.x'] += br*.012; P['chest.x'] += br*.018; for (const s of ['L','R']) { P[s+'.sh'] += br*.012; P[s+'.down'] -= br*.015; }
     G.next -= dt; if (G.next <= 0) { G.y = (Math.random() < .5 ? -1 : 1)*(.15+Math.random()*.2); G.x = (Math.random()-.5)*.16; G.until = t+.8+Math.random()*1.2; G.next = 5+Math.random()*6; } if (t < G.until && !talking && !this.ges) { P['head.y'] += G.y; P['neck.y'] += G.y*.4; P['head.x'] += G.x; P.eyeX += G.y*1.4; }
     P['head.x'] -= py*.12; P['head.y'] += px*.3; P['neck.y'] += px*.14;
     // talk
@@ -82,11 +85,12 @@ export class Buddy {
     if (air > .01) { both(P, {down:.98, fwd:.12, tw:-.12, el:.46, hx:-.12, curl:.4}, air); P['L.down'] += Math.sin(sway)*.07*air; P['R.down'] += Math.sin(sway+1.9)*.07*air; P['L.fwd'] += Math.sin(sway+.8)*.08*air; P['R.fwd'] += Math.sin(sway+2.9)*.08*air; }
     if (tuck > .01) { P['spine.x'] += .3*tuck; P['chest.x'] += .1*tuck; P['neck.x'] += .06*tuck; }
     if (hold > .01) both(P, HOLD, hold);
-    if (fall > .01) { both(P, FALLING, fall); P['L.down'] += Math.sin(t*6.3)*.06*fall; P['R.down'] += Math.sin(t*5.7+1)*.06*fall; P['L.el'] += Math.sin(t*4.1)*.1*fall; P['R.el'] += Math.sin(t*4.6+2)*.1*fall; P['spine.x'] -= .08*fall; }
+    if (fall > .01) { both(P, FALLING, fall); P['L.down'] += Math.sin(tc*6.3)*.06*fall; P['R.down'] += Math.sin(tc*5.7+1)*.06*fall; P['L.el'] += Math.sin(tc*4.1)*.1*fall; P['R.el'] += Math.sin(tc*4.6+2)*.1*fall; P['spine.x'] -= .08*fall; }
+    if (blown > .01) { both(P, BLOWN, blown); P['L.down'] += Math.sin(tc*7.1)*.09*blown; P['R.down'] += Math.sin(tc*6.4+1.3)*.09*blown; P['L.fwd'] += Math.sin(tc*5.3+.4)*.07*blown; P['R.fwd'] += Math.sin(tc*5.9+2)*.07*blown; P['spine.x'] -= .12*blown; P['chest.x'] -= .08*blown; P['neck.x'] += .1*blown; }
     if (shock > .01) { for (const s of ['L','R']) { P[s+'.sh'] += .16*shock; P[s+'.el'] += .35*shock; P[s+'.curl'] -= .3*shock; } P['chest.x'] -= .1*shock; P['neck.x'] -= .08*shock; }
     if (box > .01) { both(P, BOX, box); P['spine.x'] -= .14*box; P['chest.x'] -= .06*box; }
     if (reach > .01) arm(P, 'L', REACH, reach);
-    if (look > .01) { P['head.y'] -= .75*look; P['neck.y'] -= .35*look; P['chest.y'] -= .3*look; P['spine.y'] -= .2*look; P.eyeX -= 1.2*look; }
+    if (look > .01) { P['head.y'] += .8*look; P['neck.y'] += .35*look; P['chest.y'] += .3*look; P['spine.y'] += .2*look; P['head.z'] += .15*look; P.eyeX += 1.2*look; }
     if (swim > .01) { both(P, stroke(at), swim); P['spine.x'] -= .1*swim; P['chest.x'] -= .06*swim; }
     P['head.x'] += gaze; P['neck.x'] += gaze*.4;
     // gesture
@@ -100,7 +104,7 @@ export class Buddy {
     // apply
     this.rot('hips', 0, C['hips.y'], C['hips.z']); for (const q of ['spine','chest','neck','head']) this.rot(q, C[q+'.x'], C[q+'.y'], C[q+'.z']);
     for (const [n, k] of [['left',1],['right',-1]]) { const u = sw*k; const f = air*(1-tuck), q = k > 0 ? sway : sway+2.4, kick = TAU2*at*2+(k > 0 ? 0 : Math.PI); let thigh = f*((k > 0 ? 1.15 : .25)+Math.sin(q)*.1)+tuck*(k > 0 ? 1.95 : 1.75), knee = f*((k > 0 ? 1.55 : .95)+Math.sin(q+.7)*.14)+tuck*(k > 0 ? 2.05 : 2.2);
-      thigh += (((k > 0 ? .55 : .2)+Math.sin(t*3.1+k)*.08)-thigh)*fall; knee += (((k > 0 ? 1 : .55)+Math.sin(t*2.7+k)*.1)-knee)*fall; thigh += ((.12+Math.sin(kick)*.22)-thigh)*swim; knee += ((.3+Math.max(0, Math.sin(kick+.6))*.4)-knee)*swim; thigh += ((k > 0 ? .3 : .22)+Math.sin(t*2.3+k)*.05-thigh)*box; knee += ((k > 0 ? 1.35 : 1.2)-knee)*box; this.rot(n+'UpperLeg', (-u*.95-.25)*r-1.42*sit-thigh, 0, -C['hips.z']+k*(.1*sit+.1*f+.06*tuck+.32*box)); this.rot(n+'LowerLeg', (Math.max(0, -Math.cos(this.phase)*k)*1.5+.3)*r+1.15*sit+knee, 0, 0); this.rot(n+'Foot', .2*r+f*.6+tuck*.5+swim*.35, 0, 0); }
+      thigh += (((k > 0 ? .55 : .2)+Math.sin(tc*3.1+k)*.08)-thigh)*fall; knee += (((k > 0 ? 1 : .55)+Math.sin(tc*2.7+k)*.1)-knee)*fall; thigh += ((k > 0 ? 1.2 : .95)+Math.sin(tc*2.9+k)*.08-thigh)*blown; knee += ((k > 0 ? 1.2 : 1.5)+Math.sin(tc*3.3+k)*.08-knee)*blown; thigh += ((.12+Math.sin(kick)*.22)-thigh)*swim; knee += ((.3+Math.max(0, Math.sin(kick+.6))*.4)-knee)*swim; thigh += ((k > 0 ? .3 : .22)+Math.sin(tc*2.3+k)*.05-thigh)*box; knee += ((k > 0 ? 1.35 : 1.2)-knee)*box; this.rot(n+'UpperLeg', (-u*.95-.25)*r-1.42*sit-thigh, 0, -C['hips.z']+k*(.1*sit+.1*f+.06*tuck+.32*box)); this.rot(n+'LowerLeg', (Math.max(0, -Math.cos(this.phase)*k)*1.5+.3)*r+1.15*sit+knee, 0, 0); this.rot(n+'Foot', .2*r+f*.6+tuck*.5+swim*.35, 0, 0); }
     this.vrm.scene.position.y = Math.abs(Math.cos(this.phase))*.09*r*this.h-sit*this.h*.2;
     for (const s of ['L','R']) { const k = s === 'L' ? 1 : -1, n = s === 'L' ? 'left' : 'right', c = q => C[s+'.'+q]; this.rot(n+'Shoulder', 0, 0, k*c('sh')); const up = this.bone(n+'UpperArm'); if (up) { this.qa.setFromAxisAngle(this.X, -c('fwd')); this.qb.setFromAxisAngle(this.Z, -k*c('down')); this.qc.setFromAxisAngle(this.X, c('tw')); up.quaternion.copy(this.qa).multiply(this.qb).multiply(this.qc); if (this.v0) { up.quaternion.x *= -1; up.quaternion.z *= -1; } }
       this.rot(n+'LowerArm', 0, -k*c('el'), 0); this.rot(n+'Hand', c('hx'), -k*.05, -k*c('hz')); const cl = Math.max(0, c('curl')); for (const f in FINGERS) [.22,.42,.32].forEach((a, i) => this.rot(n+f+['Proximal','Intermediate','Distal'][i], 0, 0, -k*Math.min(1.5, a*FINGERS[f]*cl))); const tc = Math.min(1.6, .6+cl*.4); this.rot(n+'ThumbMetacarpal', 0, k*.25*tc, k*.1); this.rot(n+'ThumbProximal', 0, k*.2*tc, 0); this.rot(n+'ThumbDistal', 0, k*.25*tc, 0); }

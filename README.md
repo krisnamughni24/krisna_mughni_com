@@ -55,7 +55,7 @@ Browsers keep a page silent until someone touches it; no code can change that. S
 
 The music is a short battle score in D minor at 150 beats a minute (a beat is 0.4 s, a bar 1.6 s). Before he lets go it runs on his heartbeat: low strings hammer sixteenths, the brass, a timpani roll, a snare roll and a cymbal swell grow, and the violins climb a semitone with each beat. Everything stops for 35 ms, then he lets go on the first beat of the battle: drums, gong and the whole brass section on D, and the horns play the theme over strings galloping in spiccato and big drums. The loop under the landing page carries the same battle on, quieter, for 16 bars.
 
-`python3 studio/sound.py` makes both files from recordings of real instruments: string sections (spiccato and tremolo), horns, trombones, tuba, trumpets, timpani, big ethnic drums, tenor drums, bass drum, snare, cymbals, gong, xylophone and glockenspiel. They come from the [Versilian Studios Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), public domain under CC0. The script fetches only the samples it needs into `studio/.samples` (about 1.5 GB, not in this repository) the first time, then reuses them. It needs `numpy`, `scipy`, `soundfile`, git and ffmpeg.
+`python3 studio/sound.py` makes the sound files from recordings of real instruments: string sections (spiccato and tremolo), horns, trombones, tuba, trumpets, timpani, big ethnic drums, tenor drums, bass drum, snare, cymbals, gong, xylophone and glockenspiel. They come from the [Versilian Studios Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), public domain under CC0. The script fetches only the samples it needs into `studio/.samples` (about 1.5 GB, not in this repository) the first time, then reuses them. It needs `numpy`, `scipy`, `soundfile`, git and ffmpeg.
 
 To use your own recordings instead, keep the file names and put each cue at the same place in `media/sound.mp3`:
 
@@ -72,13 +72,18 @@ To use your own recordings instead, keep the file names and put each cue at the 
 
 **About me** in the header opens it; the same button, now **Back**, or Escape closes it, and a link to `#about` opens it after the entrance.
 
-1. **Falling:** he drops away from the floating cards, past streaks of dust, while the landing words stay behind. It takes about 5 seconds, in three beats: he is startled, twists round to look behind him, then steadies himself with arms and legs spread like a skydiver.
-2. **Portal:** a ring of pink light opens below him; he falls through it, and the space turns from grey to plum.
-3. **Turning:** he turns round once, and the text comes in piece by piece while he turns.
-4. **Swimming:** he floats beside the text with slow breaststrokes (the loop `-about.mp4`).
-5. **Back:** he rises through the portal again, turning the other way, and lands on the first frame of the portrait loop.
+1. **Blast:** the floating cards crack, then burst into shards of glass with sparks and a shock bubble each; the blast throws him on his back.
+2. **Falling:** he falls back first, past streaks of dust, while the landing words stay behind. It takes about 5 seconds: startled, he looks behind him, then swings round and steadies himself, face down with arms and legs spread like a skydiver.
+3. **Portal:** a ring of pink light opens below him; he falls through it, and the space turns from grey to plum.
+4. **Turning:** he turns round once, and the text comes in piece by piece while he turns.
+5. **Swimming:** he floats beside the text with slow breaststrokes (the loop `-about.mp4`).
+6. **Back:** he rises through the portal again, turning the other way, the shards fly back together into the cards around him, and he lands on the first frame of the portrait loop.
 
-Each part starts at the first frame of its video. When the loop it starts from is about to come round, it waits for that and the cut is exact; otherwise it fades in over a third of a second. The times live in `IN`, `AWAY`, `BACK` and the tracks in `setup()` in `studio/js/scene.js`, and `TEXT` and `HOME` in `site.js`. Visitors who ask for reduced motion get a still of him swimming.
+**No jumps.** A fall can start on any half second of the portrait loop, and the way back on any half second of the swimming loop; the page waits for the next one (half a second at most, a second near the loop's end). At the loop's end the main video takes over at its first frame. At any other half second a short start made for that moment plays first (`-about-in-N.mp4` and `-about-out-N.mp4`, N half seconds into the loop): the scene starts from exactly that picture, pulls the loop's own motion back within the first second, and melts into the main video, which takes over from the same frame (a key frame, so it starts at once). The times live in `IN`, `AWAY`, `BACK`, `BLAST`, `KEND` and the tracks in `setup()` in `studio/js/scene.js`, `HEAD`, `HEAD_BACK` and `STARTS` in `studio/about.py`, and `TEXT`, `HOME`, `HEAD` and `HEAD_BACK` in `site.js`. Visitors who ask for reduced motion get a still of him swimming.
+
+**The panel** fits one screen: on wide screens all four cards at once (Now, Before, Studied, Languages and skills), each role with an icon and its years; on phones one card at a time, with tabs above and a sideways swipe.
+
+**Sound:** `media/about.mp3` holds two cues from `studio/sound.py`: `fall` (the cards crack and burst, a deep shock, rushing air with the violins falling step by step, uneasy horns as he looks behind, D major as he steadies, a glockenspiel and a cymbal swell into the portal, one deep hit, then a soft, far-off space) and `home` (rushing up, a hit at the portal, glass breaking backwards as the shards return, and a bright chord as the cards close). The battle loop under the page drops back for the blast and sounds far away in the empty space, then comes back on the way home.
 
 ## Re-render the videos
 
