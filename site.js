@@ -43,21 +43,24 @@
   // ---------- sound ----------
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
-    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5]}, ROUND = 24, LEVEL = .9, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, space, bed, late, loading, on = false, fresh = true;
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5]}, ROUND = 25.6, LEVEL = .9, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, space, bed, late, loading, on = false, fresh = true;
     if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}}; }
     const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
     // fresh: the entrance has not been heard yet, so the button offers to play it again
     const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
     const make = () => { if (ctx) return; ctx = new Ctx(); const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -5; cap.knee.value = 4; cap.ratio.value = 12; cap.attack.value = .002; cap.release.value = .16; out = ctx.createGain(); out.gain.value = LEVEL; out.connect(cap).connect(ctx.destination); ctx.onstatechange = show; };
-    const file = async n => { const r = await fetch(`media/${n}.mp3?v=2`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
+    const file = async n => { const r = await fetch(`media/${n}.mp3?v=3`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
     // the cues first; the loop is not needed until he is out, so it may arrive later
-    const load = () => loading ??= (async () => { make(); file('ambient').then(f => { space = f; if (late) rise(Math.max(0, late[0]-ctx.currentTime), late[1]); }, () => {}); cues = await file('sound'); })().catch(() => { btn.hidden = true; });
+    const load = () => loading ??= (async () => { make(); file('ambient').then(f => { space = f; if (!late) return; const [w, sec, at, t0] = late, t = ctx.currentTime; rise(Math.max(0, w-t), sec, at == null ? at : at+t-t0); }, () => {}); cues = await file('sound'); })().catch(() => { btn.hidden = true; });
     const node = (file, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = file; g.gain.value = vol; s.connect(g).connect(out); return {s, g}; };
     const hush = (name, sec = .25) => { const n = now[name]; if (!n) return; delete now[name]; const t = ctx.currentTime; n.g.gain.setTargetAtTime(0, t, sec/4); n.s.stop(t+sec*1.5); };
     // one cue; past is how far the picture already is
     const cue = (name, past = 0) => { if (!heard()) return; if (name === 'enter') fresh = false; hush(name, .05); const [at, len] = CUES[name]; if (past >= len) return; const n = now[name] = node(cues, 1); n.s.start(0, at+past, len-past); };
-    // the space under the page fades in
-    const rise = (after, sec) => { if (!heard()) return; const t = ctx.currentTime; if (!space) { late = [t+after, sec]; return; } late = null; if (!bed) { bed = node(space, 0); Object.assign(bed.s, {loop:true, loopStart:.25, loopEnd:.25+ROUND}); bed.s.start(0, .25); } const g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setValueAtTime(g.value, t+after); g.linearRampToValueAtTime(.42, t+after+sec); };
+        // the loop under the page fades in; at, when given, is where the entrance is now (the loop file keeps the entrance's clock), and the loop starts again from there so its beats fall on the entrance's beats
+    const rise = (after, sec, at) => { if (!heard()) return; const t = ctx.currentTime; if (!space) { late = [t+after, sec, at, t]; return; } late = null;
+      if (bed && at != null) { const old = bed; old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, .03); old.s.stop(t+.25); bed = null; }
+      if (!bed) { bed = node(space, 0); Object.assign(bed.s, {loop:true, loopStart:.25, loopEnd:.25+ROUND}); bed.s.start(0, .25+(((at || 0)-.25)%ROUND+ROUND)%ROUND); }
+      const g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setValueAtTime(g.value, t+after); g.linearRampToValueAtTime(.42, t+after+sec); };
     // start() has to be called straight from a click or a key, or the browser keeps the page quiet
     const start = async () => { make(); on = true; keep('on'); const go = ctx.resume().catch(() => {}); out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(LEVEL, ctx.currentTime, .05); await load(); await Promise.race([go, wait(400)]); if (!cues) on = false; show(); return heard(); };
     const stop = () => { on = false; keep('off'); show(); if (!ctx) return; out.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => { if (!on) ctx.suspend(); }, 450); };
@@ -89,7 +92,7 @@
     const line = drawn(), cues = sound.load(); ready = bring(); try { await ready; await Promise.race([cues, wait(4000)]); arrived = 1; } catch { return quit(); }
     await line; await ask(); if (state !== 'load') return; root.classList.add('whole'); sound.cue('beat'); await wait(420);
     try { await ready; const seen = frame(intro); await intro.play(); await Promise.race([seen, wait(400)]); } catch { return quit(); }
-    if (state !== 'load') return; state = 'intro'; intro.classList.add('on'); root.classList.add('start'); sound.cue('enter', intro.currentTime); sound.rise(2.6, 6);
+    if (state !== 'load') return; state = 'intro'; intro.classList.add('on'); root.classList.add('start'); sound.cue('enter', intro.currentTime); sound.rise(2.8, 5, intro.currentTime);
     (function watch() { if (state !== 'intro') return; aim(intro.currentTime); if (intro.currentTime >= WORDS) words(); if (intro.ended) return settle(); requestAnimationFrame(watch); })();
   };
   // the whole entrance once more, from the empty screen

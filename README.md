@@ -52,18 +52,20 @@ The moments live in two places that must agree: `LOOSE`, `WORDS` and `SETTLED` i
 
 Browsers keep a page silent until someone touches it; no code can change that. So the whole heart waits: a click anywhere, Enter or the space bar starts the entrance with sound, and **Enter without sound** starts it silently. Where the browser already allows sound, for example on a second visit, the entrance starts by itself, unless the sound was switched off last time. The button in the header is an on/off switch; after a silent entrance it reads **Play with sound** and plays the entrance again. People who ask their device for less motion or less data go straight to the landing page, in silence.
 
-`python3 studio/sound.py` makes both files from recordings of real instruments: string sections, harp, horns, timpani, bass drum, cymbals, glockenspiel and an upright piano. They come from the [Versilian Studios Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (public domain under CC0; the upright piano was sampled by Simon Dalzell of Ivy Audio). The script fetches only the samples it needs into `studio/.samples` (about 1 GB, not in this repository) the first time, then reuses them. It needs `numpy`, `scipy`, `soundfile`, git and ffmpeg.
+The music is a short battle score in D minor at 150 beats a minute (a beat is 0.4 s, a bar 1.6 s). Before he lets go it runs on his heartbeat: low strings hammer sixteenths, the brass, a timpani roll, a snare roll and a cymbal swell grow, and the violins climb a semitone with each beat. Everything stops for 35 ms, then he lets go on the first beat of the battle: drums, gong and the whole brass section on D, and the horns play the theme over strings galloping in spiccato and big drums. The loop under the landing page carries the same battle on, quieter, for 16 bars.
+
+`python3 studio/sound.py` makes both files from recordings of real instruments: string sections (spiccato and tremolo), horns, trombones, tuba, trumpets, timpani, big ethnic drums, tenor drums, bass drum, snare, cymbals, gong, xylophone and glockenspiel. They come from the [Versilian Studios Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), public domain under CC0. The script fetches only the samples it needs into `studio/.samples` (about 1.5 GB, not in this repository) the first time, then reuses them. It needs `numpy`, `scipy`, `soundfile`, git and ffmpeg.
 
 To use your own recordings instead, keep the file names and put each cue at the same place in `media/sound.mp3`:
 
 | Cue | Starts in the file | Plays when | Moments, in seconds from its start |
 | --- | --- | --- | --- |
 | `draw` | 0 s | the heart is drawn | 0 to 0.95 stroke |
-| `beat` | 2 s | the heart is whole | 0 beat |
-| `enter` | 5 s | the video starts | 0.1 to 0.8 line, 1.12 / 1.52 / 1.92 / 2.32 pulses, 2.46 eyes open, 2.8 he lets go, 2.8 to 5.3 camera circles |
-| `words` | 16 s | the name appears | 0.1 to 0.68 line, 1.0 full stop, 1.22 to 2.02 letters fill |
+| `beat` | 2 s | the heart is whole | 0 beat; the video starts 0.42 s later |
+| `enter` | 5 s | the video starts | 0.1 to 0.8 line, 1.12 / 1.52 / 1.92 / 2.32 heartbeats, 2.46 eyes open, 2.765 to 2.8 silence, 2.8 he lets go (bar 1 of the battle), 2.8 to 5.3 camera circles |
+| `words` | 16 s | the name appears, 4.4 s into the video (bar 2) | 0.1 to 0.68 line, 1.0 full stop, 1.2 to 2.0 letters fill |
 
-`media/ambient.mp3` loops from 0.25 s to 24.25 s. The same numbers are in `CUES` in `site.js` and `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=2`).
+`media/ambient.mp3` keeps the video's clock: its second *t* is second *t* of the entrance, so bar 1 starts at 2.8 s, and it loops from 0.25 s to 25.85 s (16 bars, 25.6 s). When the entrance plays with sound, the page starts the loop at the point where the video is and fades it in from 2.8 s, so the two play the same beats. The same numbers are in `CUES` and `ROUND` in `site.js` and in `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=3`).
 
 ## Re-render the videos
 
