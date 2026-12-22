@@ -17,7 +17,9 @@ header{position:fixed;z-index:9;top:0;left:0;right:0;display:flex;gap:9px;paddin
 
 /* ---------- landing ---------- */
 #stage{--heart:calc(.243*max(100vw,177.78svh));position:relative;height:100vh;height:100svh;min-height:340px;overflow:hidden;background:var(--bg)}
-#enter,#clip,#rest{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;opacity:0}#enter{object-position:var(--pan,50%) 50%}#enter.on,#clip.on,#rest.on{opacity:1}#dots{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#enter,#clip,#fall,#swim,#rise,#rest{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;opacity:0}
+/* about me: once he has fallen, the picture keeps him left of the text when the window is narrower than it */
+#fall,#swim,#rise{transition:object-position 2.4s cubic-bezier(.4,0,.2,1)}.aside :is(#fall,#swim){object-position:36% 50%}#rise{object-position:36% 50%}.me:not(.aside) #rise.on{object-position:62% 50%}#enter{object-position:var(--pan,50%) 50%}#enter.on,#clip.on,#fall.on,#swim.on,#rise.on,#rest.on{opacity:1}#dots{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,var(--ink) .7px,transparent 1px) 0 0/15px 15px;opacity:.05}
 .shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(25% 30% at 12% 31%,color-mix(in srgb,var(--bg) 78%,transparent) 42%,transparent),radial-gradient(64% 74% at 0 32%,color-mix(in srgb,var(--bg) 93%,transparent) 26%,transparent),linear-gradient(to top,color-mix(in srgb,var(--bg) 52%,transparent),transparent 26%),linear-gradient(to bottom,color-mix(in srgb,var(--bg) 43%,transparent),transparent 18%)}
 article{position:absolute;inset:0}.lead{--name:clamp(52px,6.3vw,122px);position:absolute;left:var(--x);top:clamp(92px,18.6vh,190px)}.lead h1{position:relative;width:max-content;margin-left:-.05em;font-weight:600;font-size:var(--name);letter-spacing:-.065em;line-height:.8;white-space:nowrap}.lead h1 span{display:inline-block}.role span{display:block}.lead h1 i{display:inline-block;font-style:normal;color:var(--pink);margin-left:.035em;transform-origin:50% 78%}
@@ -54,8 +56,33 @@ h1::before,.role::before{content:"Krisna\A Mughni" / "";position:absolute;left:0
 @media(max-aspect-ratio:9/10),(max-height:520px){h1 br,.mesh[data-part=name]{display:none}.mesh[data-part=line]{display:block}.lead h1{line-height:.95;--at:102.5% 79%;--far:6em}h1::before{content:"Krisna Mughni" / ""}.lead .stack{width:calc(var(--name)*5.72)}.lead .role{margin-top:clamp(6px,2.4vw,16px)}.open .role{--at:152% -1.1em;--far:15em}}
 @media(max-height:700px) and (min-aspect-ratio:9/10){#gate{flex-direction:row;justify-content:center;top:min(50% + var(--heart)*.43 + clamp(14px,4.6vh,46px),100% - 60px)}}
 @media(max-width:1000px){.note{display:none}}@media(max-width:640px){#sound{width:46px;padding:0}#sound span{display:none}}
-@media(max-aspect-ratio:9/10){#stage{--heart:calc(.443*max(100vw,56.25svh))}#enter,#clip,#rest{object-position:50% 50%}.shade{background:linear-gradient(to top,color-mix(in srgb,var(--bg) 92%,transparent) 20%,color-mix(in srgb,var(--bg) 60%,transparent) 37%,transparent 53%),linear-gradient(to bottom,color-mix(in srgb,var(--bg) 60%,transparent),transparent 18%)}
+@media(max-aspect-ratio:9/10){#stage{--heart:calc(.443*max(100vw,56.25svh))}#enter,#clip,#fall,#swim,#rise,#rest,.aside :is(#fall,#swim),.me:not(.aside) #rise.on{object-position:50% 50%}.shade{background:linear-gradient(to top,color-mix(in srgb,var(--bg) 92%,transparent) 20%,color-mix(in srgb,var(--bg) 60%,transparent) 37%,transparent 53%),linear-gradient(to bottom,color-mix(in srgb,var(--bg) 60%,transparent),transparent 18%)}
 .lead{--name:min(15.2vw,96px);top:auto;bottom:calc(var(--y) + 78px)}.stack{margin-bottom:14px}.role{font-size:clamp(20px,6.4vw,40px)}}
 @media(max-width:480px){header{gap:6px}.pill{font-size:15px;padding:0 14px}.pill.dot{width:46px}}
 @media(max-height:520px) and (min-aspect-ratio:9/10){.lead{--name:46px;top:84px}.stack{margin-bottom:12px}.role{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- about me: the landing words leave with him, and the text comes in while he turns round in the portal ---------- */
+#about .b,.me #about .a{display:none}.me #about .b{display:inline}
+article{transition:opacity .7s,transform 1.4s cubic-bezier(.4,0,.2,1)}.me article{opacity:0;transform:translateY(-14vh);pointer-events:none}.me .shade{opacity:0}
+#me{position:absolute;inset:0;z-index:4;pointer-events:none;visibility:hidden;transition:visibility 0s .6s}.me-in #me{visibility:visible;transition:none}
+#me .sheet{position:absolute;top:clamp(84px,12vh,118px);bottom:0;right:var(--x);width:min(740px,50vw);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:4px 4px var(--y);pointer-events:auto}
+#me .sheet::-webkit-scrollbar{display:none}
+#me h2{margin:0 0 .28em;font-weight:600;font-size:clamp(42px,4vw,76px);letter-spacing:-.065em;line-height:.85;outline:0}#me h2 i{font-style:normal;color:var(--pink);margin-left:.03em}
+.motto{margin:0 0 10px;color:var(--pink);font-weight:500;font-size:clamp(19px,1.55vw,27px);letter-spacing:-.035em;line-height:1.15}
+.intro{margin:0 0 20px;max-width:66ch;color:var(--soft);font-size:15.5px;line-height:1.45;letter-spacing:-.01em}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.card{padding:15px 18px 15px;border-radius:22px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.card h3{margin:0 0 10px;color:var(--soft);font-size:14px;font-weight:500;letter-spacing:-.01em}
+.card ul{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.card b{display:block;font-weight:500;font-size:15px;line-height:1.25;letter-spacing:-.015em}.card li span{display:block;margin-top:1px;color:var(--soft);font-size:13.5px;line-height:1.3}
+.langs{margin:0 0 16px;font-size:15.5px;font-weight:500;line-height:1.35}
+.card .pill{height:40px;padding:0 14px;font-size:14.5px;gap:7px}.card .pill svg{width:16px;height:16px}
+/* each piece comes in turn, as he turns */
+#me .sheet>*,.card{opacity:0;transform:translateY(18px) scale(.98);filter:blur(6px);transition:opacity .4s,transform .4s,filter .4s}
+.me-in #me .sheet>*,.me-in .card{opacity:1;transform:none;filter:none;transition:opacity .7s var(--d,0s),transform .9s cubic-bezier(.16,.84,.24,1) var(--d,0s),filter .7s var(--d,0s)}
+.me-in #me h2{--d:.05s}.me-in .motto{--d:.2s}.me-in .intro{--d:.35s}.me-in .card:nth-child(1){--d:.5s}.me-in .card:nth-child(2){--d:.65s}.me-in .card:nth-child(3){--d:.8s}.me-in .card:nth-child(4){--d:.95s}
+@media(max-width:1000px) and (min-aspect-ratio:9/10){#me .sheet{width:min(560px,54vw)}.cards{grid-template-columns:1fr}}
+@media(max-aspect-ratio:9/10){#me .sheet{top:49svh;left:var(--x);right:var(--x);width:auto;padding-top:14px;-webkit-mask:linear-gradient(transparent,#000 22px);mask:linear-gradient(transparent,#000 22px)}.cards{grid-template-columns:1fr}#me h2{font-size:clamp(40px,11vw,60px)}}
+header i{font-style:normal}@media(max-width:420px){header i{display:none}}
+@media(prefers-reduced-motion:reduce){#me .sheet>*,.card,.me-in #me .sheet>*,.me-in .card,article{transition:none!important;filter:none!important;transform:none!important}}

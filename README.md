@@ -21,9 +21,9 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 | Path | What it is |
 | --- | --- |
 | `index.html` | Header, landing text and loading screen |
-| `site.js` | The order of loading screen, entrance and loop, and the pointer trail |
+| `site.js` | The order of loading screen, entrance, loop and about me, the sound, and the pointer trail |
 | `style.css` | All styles |
-| `media/` | For wide and tall screens: the entrance (`-intro.mp4`), the loop (`.mp4`), and a still of the loop (`.webp`). The cues of the entrance (`sound.mp3`) and the loop under the page (`ambient.mp3`) |
+| `media/` | For wide and tall screens: the entrance (`-intro.mp4`), the loop (`.mp4`), and a still of the loop (`.webp`); for about me, falling in (`-about-in.mp4`), swimming (`-about.mp4`), the way back (`-about-out.mp4`) and a still (`-about.webp`). The cues of the entrance (`sound.mp3`) and the loop under the page (`ambient.mp3`) |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
 | `vercel.json`, `.vercelignore` | Cache time for the videos, and what stays off the public site |
 | `studio/` | Source of both videos: a three.js scene, the pictures on its cards, and the script that renders it. Also `mesh.py`, which makes the wireframes of the headline, and `sound.py`, which makes all sound. Not deployed |
@@ -32,6 +32,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 
 - **Text and links:** `index.html`. After changing the name or the role, also change them in the two `::before` rules in `style.css`, then rebuild their wireframes: `python3 studio/mesh.py <font 600> <font 500>`. Both fonts are Host Grotesk `.woff2` files, for example from the npm package `@fontsource/host-grotesk`.
 - **Moving row of skills:** the `aria-label` of `.stack` in `index.html`.
+- **About me:** the `#me` section in `index.html`, taken from the LinkedIn profile.
 
 ## The entrance
 
@@ -67,6 +68,18 @@ To use your own recordings instead, keep the file names and put each cue at the 
 
 `media/ambient.mp3` keeps the video's clock: its second *t* is second *t* of the entrance, so bar 1 starts at 2.8 s, and it loops from 0.25 s to 25.85 s (16 bars, 25.6 s). When the entrance plays with sound, the page starts the loop at the point where the video is and fades it in from 2.8 s, so the two play the same beats. The same numbers are in `CUES` and `ROUND` in `site.js` and in `studio/sound.py`. Raise `v` in the `fetch` of the sound files after a change (now `v=3`).
 
+## About me
+
+**About me** in the header opens it; the same button, now **Back**, or Escape closes it, and a link to `#about` opens it after the entrance.
+
+1. **Falling:** he drops away from the floating cards, past streaks of dust, while the landing words stay behind. It takes about 5 seconds, in three beats: he is startled, twists round to look behind him, then steadies himself with arms and legs spread like a skydiver.
+2. **Portal:** a ring of pink light opens below him; he falls through it, and the space turns from grey to plum.
+3. **Turning:** he turns round once, and the text comes in piece by piece while he turns.
+4. **Swimming:** he floats beside the text with slow breaststrokes (the loop `-about.mp4`).
+5. **Back:** he rises through the portal again, turning the other way, and lands on the first frame of the portrait loop.
+
+Each part starts at the first frame of its video. When the loop it starts from is about to come round, it waits for that and the cut is exact; otherwise it fades in over a third of a second. The times live in `IN`, `AWAY`, `BACK` and the tracks in `setup()` in `studio/js/scene.js`, and `TEXT` and `HOME` in `site.js`. Visitors who ask for reduced motion get a still of him swimming.
+
 ## Re-render the videos
 
 Needed only when a card picture or the scene itself changes.
@@ -75,6 +88,7 @@ Needed only when a card picture or the scene itself changes.
 pip install playwright opencv-python-headless && playwright install chromium   # plus ffmpeg
 python3 studio/render.py         # both shapes
 python3 studio/render.py wide    # one shape
+python3 studio/about.py          # about me, after render.py (it ends on the portrait loop's first frame)
 ```
 
 After a render, raise `v` in `file()` in `site.js`, because browsers keep the videos for a day.
