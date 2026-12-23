@@ -18,19 +18,25 @@ window.WORK = [
       places:[['Disable Store, office and warehouse', 'https://www.google.co.id/maps/place/Disable+Store,+Office+%26+Warehouse/@-7.8251108,110.3558475,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a57879abbc5c1:0x491ec82627e33f12!8m2!3d-7.8251161!4d110.3584278!16s%2Fg%2F11bc7qvxxy']],
       desc:'A clothing label with its own store in Yogyakarta, also sold on Shopee, Tokopedia and Blibli.', link:['Visit the shop', 'https://linktr.ee/disable.wardrobe']},
     // its exact place is left out until it is known, so its map shows Bandung
-    {slug:'kizaru', name:'Kizaru', group:'Distro and Clothing', meta:'Distro · Bandung', chips:['Distro', 'Bandung'],
-      desc:'A clothing label from Bandung.', link:['Visit the shop', 'https://kizaruworldwide.com/']},
-    // the rest, as the Linktree of the businesses has them (Resto and Caffè, Hobby); their pictures are their own marks from there
+    // its store as kizaruworldwide.com/about gives it; the site's front page now leads elsewhere (to a gambling site), so it has no link button
+    {slug:'kizaru', name:'Kizaru', group:'Distro and Clothing', meta:'Distro · Bandung', chips:['Distro', 'Bandung', 'Since 2009'],
+      places:[['Kizaru World Store, Jl. Laswi No.1', 'https://www.google.com/maps/search/?api=1&query=Kizaru+World+Store+Jl.+Laswi+No.1+Kacapiring+Bandung']],
+      desc:'Japan graphic artwear from Bandung, made since 2009, with its own store on Jl. Laswi.'},
+    // the rest, as the Linktree of the businesses has them (Resto and Caffè, Hobby), and their places from their own pages; ATJastip, Lunatica Store and
+    // Gakufu sell online and no place of theirs is known, so they show their own mark
     {slug:'rumah-budhe', name:'Rumah Budhe', group:'Resto and Caffè', meta:'Caffè · Yogyakarta', chips:['Caffè', 'Yogyakarta'],
-      desc:'A caffè in Yogyakarta.', link:['Find it on Google', 'https://share.google/sNGUWZMhrH1LzE12c']},
+      places:[['Jl. Gambir CT X No.02, Caturtunggal', 'https://share.google/sNGUWZMhrH1LzE12c']],
+      desc:'A homey coffee shop in Caturtunggal, Sleman, near the UGM and UNY campuses, where students come to study.', link:['Find it on Google', 'https://share.google/sNGUWZMhrH1LzE12c']},
     {slug:'rumatada', name:'Rumatada', group:'Resto and Caffè', meta:'Caffè · Surabaya', chips:['Caffè', 'Surabaya'],
-      desc:'A caffè in Surabaya.', link:['Visit the caffè', 'https://linktr.ee/rumatada']},
-    {slug:'shumi', name:'Shumi', group:'Hobby', meta:'Toy shop · Bekasi', chips:['Toy shop', 'Bekasi'],
-      desc:'A toy shop in Bekasi.', link:['Visit the shop', 'https://shumi.shop']},
+      places:[['Rumatada Social Space', 'https://maps.app.goo.gl/mkcRAzQaLQLNpuDs5']],
+      desc:'A social space and coffee stop in south Surabaya, with its menu on its own Linktree.', link:['Visit the caffè', 'https://linktr.ee/rumatada']},
+    // only its city is known (its shops online say Kota Bekasi), so its map shows Bekasi
+    {slug:'shumi', name:'Shumi Hobby Shop', group:'Hobby', meta:'Hobby shop · Bekasi', chips:['Hobby shop', 'Bekasi'],
+      desc:'Figures (Nendoroid, scale figures, figma), manga and light novels, from Bekasi and sold online.', link:['Visit the shop', 'https://shumi.shop']},
     {slug:'atjastip', name:'ATJastip', group:'Hobby', meta:'Jastip · Japan', chips:['Jastip', 'Japan'],
       desc:'Jastip from Japan: shopping there on behalf of buyers in Indonesia.', link:['See it on Facebook', 'https://web.facebook.com/profile.php?id=100092446643541&sk=about']},
     {slug:'lunatica', name:'Lunatica Store', group:'Hobby', meta:'Game top-up', chips:['Top-up agent', 'Games'],
-      desc:'A top-up agent for games.', link:['Visit the store', 'https://linktr.ee/lunaticastoreid']},
+      desc:'Top-ups for games, ordered on lunaticastore.id or by WhatsApp.', link:['Visit the store', 'https://linktr.ee/lunaticastoreid']},
     {slug:'gakufu', name:'Gakufu', group:'Hobby', meta:'Sheet music', chips:['Sheet music', 'Japan'],
       desc:'Sheet music from Print Gakufu (ぷりんと楽譜).', link:['Visit the site', 'https://www.print-gakufu.com/']},
   ]},

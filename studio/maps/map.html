@@ -17,7 +17,7 @@
 </style></head><body><div id="m"></div><script>
 const q=new URLSearchParams(location.search),k=q.get('k'),small=q.get('s')==='1';fetch('layout.json').then(r=>r.json()).then(L=>{const d=L[k],m=document.getElementById('m');if(small)document.body.classList.add('small');
 let h='<div id="t">'+d.tiles.map(([f,x,y])=>`<img src="${f}" style="left:${x}px;top:${y}px">`).join('')+'</div><div class="tint"></div><div class="v"></div>';
-for(const [x,y,l] of d.pins){ if(l===null){h+=`<div class="area" style="left:${x-190}px;top:${y-190}px;width:380px;height:380px"></div><div class="city" style="left:${x}px;top:${y}px">Bandung</div>`;continue}
+for(const [x,y,l] of d.pins){ if(l?.[0]==='~'){h+=`<div class="area" style="left:${x-190}px;top:${y-190}px;width:380px;height:380px"></div><div class="city" style="left:${x}px;top:${y}px">${l.slice(1)}</div>`;continue}
  h+=`<div class="pin${x>860?' l':''}" style="left:${x}px;top:${y}px"><i></i><b>${l}</b></div>`;}
 h+='<div class="att">© OpenStreetMap contributors</div>';m.innerHTML=h;Promise.all([...m.querySelectorAll('img')].map(i=>i.decode().catch(()=>0))).then(()=>document.title='ready');});
 </script></body></html>

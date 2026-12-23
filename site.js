@@ -275,7 +275,7 @@
       <ul class="chips">${it.chips.map(c => `<li>${esc(c)}</li>`).join('')}${it.role ? `<li class="role">${esc(it.role)}</li>` : ''}</ul>
       <p class="desc">${esc(it.desc)}</p>${it.about ? `<h4>About the work</h4><p class="about">${esc(it.about)}</p>` : ''}
       ${it.places ? `<h4>${it.places.length > 1 ? 'Where to find it' : 'Where'}</h4><ul class="places">${it.places.map(([p, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${icon(GO.pin)}${esc(p)}</a></li>`).join('')}</ul>` : ''}
-      <div class="acts">${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener">${esc(it.link[0])}<i>${icon(GO.out)}</i></a>` : ''}${n > 1 ? `<button type="button" class="next">Next: ${esc(nx.name)}${icon(GO.next)}</button>` : ''}</div>`; };
+      <div class="acts">${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener">${esc(it.link[0])}<i>${icon(GO.out)}</i></a>` : ''}${n > 1 ? `<button type="button" class="next" aria-label="Next: ${esc(nx.name)}">Next${icon(GO.next)}</button>` : ''}</div>`; };
   // a screenshot or the trailer in the card's picture, without drawing the rest of the card again (the strip keeps where it was scrolled to)
   const frame = k => { const f = shelf.find(x => x.id === held.f), it = f.items[held.i], m = sheetEl.querySelector('.media'); quiet();
     const tmp = document.createElement('div'); tmp.innerHTML = media(it, k); m.replaceWith(tmp.firstElementChild); for (const b of sheetEl.querySelectorAll('.shots button')) b.setAttribute('aria-pressed', +b.dataset.k === k); };
