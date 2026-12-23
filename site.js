@@ -79,9 +79,11 @@
 
   // ---------- loading: the curl is drawn in one stroke as the entrance arrives, never faster than a hand would ----------
   const drawn = () => new Promise(done => { const line = $('#ink polyline'), t0 = performance.now(); let at = 0; sound.cue('draw'); (function pen() { if (state !== 'load') return done(); const t = clamp((performance.now()-t0)/950), hand = t*t*(3-2*t); at += (Math.min(hand, arrived)-at)*.3; if (arrived === 1 && t === 1 && at > .985) at = 1; line.style.strokeDasharray = at*100+' 200'; if (at < 1) requestAnimationFrame(pen); else done(); })(); });
-  // browsers keep a page quiet until someone touches it, so the whole heart waits for that touch: anywhere, or Enter or the space bar
-  const ask = async () => { if (await sound.free() || state !== 'load') return; root.classList.add('gate'); await new Promise(go => {
-    const end = f => { stage.removeEventListener('click', click); removeEventListener('keydown', key); root.classList.remove('gate'); go(f()); }, click = e => end(e.target.closest('#mute') ? sound.stop : sound.start), key = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('button')) end(sound.start); };
+  // browsers keep a page quiet until someone touches it, so the whole heart waits for that touch: anywhere, or Enter or the space bar;
+  // asked once a visit: the heart in the header plays it all again with or without sound, as answered
+  let answered = false;
+  const ask = async () => { if (await sound.free() || state !== 'load' || answered) return; root.classList.add('gate'); await new Promise(go => {
+    const end = f => { answered = true; stage.removeEventListener('click', click); removeEventListener('keydown', key); root.classList.remove('gate'); go(f()); }, click = e => end(e.target.closest('#mute') ? sound.stop : sound.start), key = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('button')) end(sound.start); };
     stage.addEventListener('click', click); addEventListener('keydown', key); }); };
 
   // ---------- the show: loading, entrance, loop ----------
