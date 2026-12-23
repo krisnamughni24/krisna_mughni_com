@@ -253,11 +253,11 @@
   inv.querySelector('.n').textContent = `${shelf.reduce((n, f) => n+f.items.length, 0)} items`;
   bags.innerHTML = shelf.map(f => `<button type="button" role="tab" data-f="${f.id}" aria-controls="inv-slots" aria-label="${esc(f.name)}, ${f.items.length} ${f.unit}"><span>${esc(named(f))}</span><em>${f.items.length}</em></button>`).join('');
   const pouches = [...bags.children];
-  // a bag's items in their slots, each with its rarity, and the rarities this bag has; opening every bag fills the bar under them. Its projects float round him
+  // a bag's items as a list, each with its picture, name, what it is and its rarity, and the rarities this bag has; opening every bag fills the bar under them. Its projects float round him
   // as cards too, the equipped one brought forward (scene.bag, scene.focus)
   const fillBag = () => { const f = bag(); seen.add(f.id); if (state === 'work') scene.bag?.(f.id, f.items.map(it => ({slug:it.slug, name:it.name, pic:`work/${it.slug}.webp`})), named(f));
     for (const b of pouches) { const on = b.dataset.f === here; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
-    slots.innerHTML = f.items.map((it, i) => { const t = tier(f, it); return `<button type="button" class="slot ${t}" data-i="${i}" style="--i:${i}" tabindex="${i ? -1 : 0}" aria-pressed="${held?.f === here && held.i === i}" aria-label="${esc(it.name)}, ${TIER[t][0]}"><img src="work/${it.slug}-s.webp" alt="" loading="lazy" decoding="async"><i aria-hidden="true"></i>${t === 'soon' ? icon(GO.lock) : ''}</button>`; }).join('');
+    slots.innerHTML = f.items.map((it, i) => { const t = tier(f, it); return `<button type="button" class="slot ${t}" data-i="${i}" style="--i:${i}" tabindex="${i ? -1 : 0}" aria-pressed="${held?.f === here && held.i === i}" aria-label="${esc(it.name)}, ${TIER[t][0]}"><span class="th"><img src="work/${it.slug}-s.webp" alt="" loading="lazy" decoding="async">${t === 'soon' ? icon(GO.lock) : ''}</span><span class="tx"><b>${esc(it.name)}</b><em>${esc(it.meta)}</em></span><i aria-hidden="true"></i></button>`; }).join('');
     inv.querySelector('.legend').innerHTML = [...new Set(f.items.map(it => tier(f, it)))].map(t => `<span class="${t}"><i></i>${TIER[t][0]} · ${TIER[t][1]}</span>`).join('');
     const n = seen.size, all = shelf.length; inv.querySelector('.sets b').style.width = `${n/all*100}%`; inv.querySelector('.sets em').textContent = n < all ? `${n} of ${all} · open every bag to see it all` : `All ${all} bags opened`; };
   const openBag = (id, focus) => { if (!id || id === here && slots.children.length) return; here = id; fillBag(); sound.cue('pick'); if (focus) pouches.find(b => b.dataset.f === id).focus(); };
@@ -291,11 +291,12 @@
   // where things are: the section's own pixels to the drawing's -1..1
   const drawn2 = (x, y) => { const v = look(), r = stage.getBoundingClientRect(), w = wk.getBoundingClientRect(); x += w.left; y += w.top; return [(x-r.left-v.ox)/v.dw*2-1, 1-(y-r.top-v.oy)/v.dh*2]; };
   const dirs = () => pouches.map(b => { const q = b.getBoundingClientRect(), w = wk.getBoundingClientRect(); return drawn2(q.left+q.width/2-w.left, q.top+q.height/2-w.top); });
-  // where he stands on wide screens: in the middle of the screen, and while an item's card is open in the middle of the room between the inventory and the card
+  // where he stands on wide screens: a little right of the middle of the screen, halfway to the middle of the room the inventory leaves (free), and while an item's
+  // card is open in the middle of the room between the inventory and the card
   // (the card's width is read from its style even while it is hidden); reach: the point beside the card he touches as it opens
   const room = () => { const w = wk.getBoundingClientRect(), iv = inv.getBoundingClientRect(), x0 = iv.right-w.left, m = iv.left-w.left, cw = parseFloat(getComputedStyle(sheetEl).width) || w.width*.4, x1 = w.width-m-cw;
-    return {cx:(x0+x1)/2, reach:[x1-Math.min(70, (x1-x0)*.15), w.height*.46]}; };
-  const stand = () => { if (state === 'work') scene.stand?.(shape === 'wide' && held ? drawn2(room().cx, 0)[0] : 0); };
+    return {cx:(x0+x1)/2, free:(w.width/2+(x0+w.width-m)/2)/2, reach:[x1-Math.min(70, (x1-x0)*.15), w.height*.46]}; };
+  const stand = () => { if (state !== 'work') return; if (shape !== 'wide') return scene.stand?.(0); const L = room(); scene.stand?.(drawn2(held ? L.cx : L.free, 0)[0]); };
   // equip: the card opens and he moves over; where the scene runs he reaches out while the item's picture flies from its slot into his fingertip
   const equip = (i, from) => { const f = bag(), it = f.items[i], same = held?.f === here && held.i === i; quiet(); held = {f:here, i};
     for (const b of slots.children) b.setAttribute('aria-pressed', +b.dataset.i === i); spread(f, i); sheetEl.hidden = false; sheetEl.scrollTop = 0; root.classList.add('holding'); sound.cue('pick');
@@ -322,7 +323,7 @@
   sheetEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !held) return; const f = shelf.find(x => x.id === held.f);
     if (b.classList.contains('x')) unequip(); else if (b.classList.contains('go')) play(); else if (b.dataset.k) { frame(+b.dataset.k); sheetEl.querySelector(`.shots [data-k="${b.dataset.k}"]`)?.focus({preventScroll:true}); sound.cue('pick'); }
     else if (b.classList.contains('next')) { const i = (held.i+1)%f.items.length; if (here !== f.id) { here = f.id; fillBag(); } equip(i, slots.children[i]); sheetEl.querySelector('h3').focus({preventScroll:true}); } });
-  // the keys: arrows move between the slots (four to a row, three on narrower screens) and between the bags; Q and E switch bags; Escape puts the item away, then leaves
+  // the keys: arrows move up and down the list and between the bags; Q and E switch bags; Escape puts the item away, then leaves
   slots.addEventListener('keydown', e => { const b = e.target.closest('.slot'); if (!b) return; const n = slots.children.length, cols = getComputedStyle(slots).gridTemplateColumns.split(' ').length, i = +b.dataset.i;
     const to = {ArrowRight:i+1, ArrowLeft:i-1, ArrowDown:i+cols, ArrowUp:i-cols, Home:0, End:n-1}[e.key]; if (to == null) return; e.preventDefault(); const t = slots.children[Math.max(0, Math.min(n-1, to))]; b.tabIndex = -1; t.tabIndex = 0; t.focus(); });
   bags.addEventListener('keydown', e => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const i = pouches.findIndex(b => b.dataset.f === here); openBag(pouches[(i+d+pouches.length)%pouches.length].dataset.f, true); });
