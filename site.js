@@ -175,13 +175,17 @@
     const where = li => { const a = li.querySelector('span a'), w = esc(t(li.querySelector('span'))); return a ? `<a href="${esc(a.href)}" target="_blank" rel="noopener">${w}</a>` : w; };
     const role = li => `<tr><td class="r">${esc(t(li.querySelector('b')))}<span>${where(li)}</span></td><td class="w">${where(li)}</td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`, [h4l, h4c] = card.querySelectorAll('h4');
     tbl.classList.toggle('kit', b === 'speaks');
-    // the skillset: three groups (a certification shows its issuer under its name, so the narrow first column fits the skill names) that open and close (skills open; languages and certifications shut), and each skill as the logos of its tools, or a word where a tool has none
+    // the skillset: three groups that open and close (skills open; languages and certifications shut); each skill is the marks of its tools, each certification its issuer's mark and its title
     const group = (g, name, n, open) => `<tr class="sub" data-g="${g}"><th colspan="3"><button type="button" aria-expanded="${open}">${esc(name)}<u>${n}</u><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="m7 10 5 5 5-5"/></svg></button></th></tr>`;
-    const tools = text => text.split(',').map(w => w.trim()).filter(Boolean).map(w => { const l = window.LOGOS?.[w]; return l ? `<span class="lg" data-c="${l.hex}" title="${esc(w)}" role="img" aria-label="${esc(w)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${l.path}"/></svg></span>` : `<span class="ch">${esc(w)}</span>`; }).join('');
+    // a tool or an issuer as its mark (from logos.js), named when pointed at or tapped; a word only if it has no mark
+    const mark = (w, tag = 'span', more = '') => { const l = window.LOGOS?.[w]; return l ? `<${tag} class="lg" data-c="${l.c}" aria-label="${esc(w)}"${tag === 'span' ? ' role="img"' : ''}${more}><svg viewBox="${l.v}" aria-hidden="true">${l.b}</svg></${tag}>` : `<span class="ch">${esc(w)}</span>`; };
+    const tools = text => text.split(',').map(w => w.trim()).filter(Boolean).map(w => mark(w)).join('');
+    // a certification: the issuer's mark (a link to the issuer), then its title, then when
+    const cert = li => { const a = li.querySelector('span a'), who = t(li.querySelector('span')); return `<tr data-g="certs" class="hid"><td class="r" colspan="2"><div class="ci">${a ? mark(who, 'a', ` href="${esc(a.href)}" target="_blank" rel="noopener"`) : mark(who)}<p>${esc(t(li.querySelector('b')))}</p></div></td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`; };
     const kit = [...card.querySelectorAll('.kit li')], langs = [...card.querySelectorAll('.langs li')], certs = [...card.querySelectorAll('.certs li')];
     tbRows.innerHTML = b === 'speaks' ? group('skills', 'Skills', kit.length, true)+kit.map(li => `<tr data-g="skills"><td class="r">${esc(t(li.querySelector('b')))}</td><td class="w all tools" colspan="2">${tools(t(li.querySelector('span')))}</td></tr>`).join('')
         +group('langs', t(h4l), langs.length, false)+`<tr data-g="langs" class="hid"><td class="w all lang" colspan="3">${langs.map(li => `<i>${li.querySelector('svg').outerHTML}${esc(t(li))}</i>`).join('')}</td></tr>`
-        +group('certs', t(h4c), certs.length, false)+certs.map(li => role(li).replace('<tr>', '<tr data-g="certs" class="hid">').replace('<td class="r">', '<td class="r" colspan="2">').replace(/<td class="w">.*?<\/td>/, '')).join('')
+        +group('certs', t(h4c), certs.length, false)+certs.map(cert).join('')
       : [...card.querySelectorAll('li')].map(role).join('');
     // a logo takes its brand's colour when pointed at, unless that colour would vanish on the dark
     for (const l of tbRows.querySelectorAll('.lg')) { const h = l.dataset.c, [r, g, bb] = [0, 2, 4].map(i => parseInt(h.slice(i, i+2), 16)/255); if (.2126*r+.7152*g+.0722*bb > .16) l.style.setProperty('--c', `#${h}`); }
@@ -197,7 +201,8 @@
     const wide = shape === 'wide', room = sheet.clientHeight-(wide ? 0 : $('#me h2').offsetTop+$('#me h2').offsetHeight+16), h = tbl.offsetHeight, top = !wide ? 0 : keep ? at : Math.max(0, Math.min(index.offsetTop, room-h));
     if (wide) tbl.style.top = `${top}px`; if (top+h > room) { tbl.classList.add('scroll'); tbBox.style.maxHeight = `${Math.floor(room-top-(h-tbBox.offsetHeight))}px`; } tbBox.scrollTop = keep ? sc : 0; };
   addEventListener('resize', () => { if (band) tbFit(); });
-  tbRows.addEventListener('click', e => { const btn = e.target.closest('tr.sub button'); if (!btn) return; const g = btn.closest('tr').dataset.g, open = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', open);
+  tbRows.addEventListener('click', e => { const lg = e.target.closest('span.lg'); if (lg) { for (const o of tbRows.querySelectorAll('.lg.tip')) if (o !== lg) o.classList.remove('tip'); lg.classList.add('tip'); clearTimeout(lg.tip); lg.tip = setTimeout(() => lg.classList.remove('tip'), 1800); return; }
+    const btn = e.target.closest('tr.sub button'); if (!btn) return; const g = btn.closest('tr').dataset.g, open = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', open);
     let k = 0; for (const r of tbRows.querySelectorAll(`tr[data-g="${g}"]:not(.sub)`)) { r.classList.toggle('hid', !open); if (open) { r.style.setProperty('--k', k++); r.classList.remove('rise'); void r.offsetWidth; r.classList.add('rise'); } } tbFit(true); if (open && tbl.classList.contains('scroll')) tbBox.scrollTo({top:btn.closest('tr').offsetTop-4, behavior:calm ? 'auto' : 'smooth'}); sound.cue('pick'); });
   let tbWait = 0;
   const tbOpen = (b, hush) => { clearTimeout(tbWait); const was = !tbl.hidden;
