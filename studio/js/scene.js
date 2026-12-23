@@ -234,7 +234,7 @@ const float = quiet(() => new T.Group()); float.visible = false; sc.add(float);
 let wins = [], aim = -1, held = null, band = null, view = null, startle = 0; const gazeAt = {x:0, y:0};
 // See my work: k goes 0..1 as the cards fly into the folders (to: where it is going); dirs are the folders on the screen, in the drawing's -1..1, and at the points the cards fly to;
 // peek goes 0..1 as the camera lowers so that he looks over the top of the open folder's window; reach is his touch of a folder, while it lasts
-const WK = {to:0, k:0, dirs:[], at:[], peek:0, peekTo:0, cx:0, sx:0}, V6 = new T.Vector3(); let reach = null;
+const WK = {to:0, k:0, dirs:[], at:[], peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}, V6 = new T.Vector3(); let reach = null;
 const toward = (nx, ny, d, out = new T.Vector3()) => { ray.setFromCamera(P2.set(nx, ny), cam); return out.copy(ray.ray.direction).multiplyScalar(d).add(ray.ray.origin); };
 // He floats to the folder, touches it and floats back to where he was, in seconds from the click: there by .9, the touch at TOUCH, home again by 2.3.
 // Which hand, how far and which way the arm points are worked out once, at the first frame: the hand on the folder's side reaches for a point on the folder's line of sight,
@@ -243,12 +243,13 @@ export const TOUCH = .95;
 const touchNow = (dt, tl) => {
   const r = reach; r.t += dt; const t = r.t, go = smooth(t, 0, .9)*(1-smooth(t, 1.25, 2.3)), w = smooth(t, .3, .88)*(1-smooth(t, 1.12, 1.75));
   if (!r.D) { boy.g.updateWorldMatrix(true, true); const bone = n => boy.vrm.humanoid.getRawBoneNode(n), at = n => bone(n).getWorldPosition(new T.Vector3());
+    if (r.world) { const q = r.world.clone().project(cam); r.at = [q.x, q.y]; } // a point in the scene (a card brought to him) rather than one on the screen
     const p0 = toward(r.at[0], r.at[1], 1), near = new T.Vector3(); cam.getWorldDirection(V5);
     // the hand on the folder's side of him, as the screen shows it
-    const mid = at('hips').project(cam); r.side = r.at[0] < mid.x ? 'R' : 'L'; const sd = r.side === 'R' ? 'right' : 'left', S0 = at(sd+'UpperArm');
+    const mid = at('hips').project(cam); r.side = r.hand ?? (r.at[0] < mid.x ? 'R' : 'L'); const sd = r.side === 'R' ? 'right' : 'left', S0 = at(sd+'UpperArm');
     const L = [[sd+'UpperArm', sd+'LowerArm'], [sd+'LowerArm', sd+'Hand'], [sd+'Hand', sd+'MiddleDistal']].reduce((m, [a, b]) => m+(bone(b) ? at(a).distanceTo(at(b)) : 0), 0);
     // the point: where the line of sight through the folder passes the plane just in front of his shoulder
-    plane.setFromNormalAndCoplanarPoint(V5, near.copy(S0).addScaledVector(V5, -pick(.28, .32))); ray.setFromCamera(P2.set(r.at[0], r.at[1]), cam); const P = ray.ray.intersectPlane(plane, new T.Vector3()) ?? p0;
+    plane.setFromNormalAndCoplanarPoint(V5, near.copy(S0).addScaledVector(V5, -pick(.28, .32))); ray.setFromCamera(P2.set(r.at[0], r.at[1]), cam); const P = r.world ? r.world.clone() : ray.ray.intersectPlane(plane, new T.Vector3()) ?? p0;
     // he goes most of the way sideways, but only a little up, down or nearer, so that he stays in the picture; the arm makes up the rest
     let dir = P.clone().sub(S0).normalize(); const D = P.distanceTo(S0) < L*.9 ? new T.Vector3() : P.clone().addScaledVector(dir, -L*.9).sub(S0), cr = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), cu = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
     const dx = D.dot(cr), dy = clamp(D.dot(cu), -pick(.45, .55), pick(.1, .2)), dz = clamp(D.dot(V5), -.1, .1); r.D = cr.multiplyScalar(dx).addScaledVector(cu, dy).addScaledVector(V5, dz); dir = P.clone().sub(S0).sub(r.D).normalize();
@@ -452,9 +453,10 @@ const centre = new T.Vector3(), up = new T.Vector3();
 // while he falls the air streams up past him, so his hair is pulled up instead of down
 let hair; const wind = w => { if (!hair) hair = [...(boy.vrm.springBoneManager?.joints ?? [])].map(j => [j, j.settings.gravityDir.clone(), j.settings.gravityPower]); for (const [j, dir, power] of hair) { const g = dir.clone().multiplyScalar(power*(1-w)).add(new T.Vector3(0, 1.3*w, 0)); j.settings.gravityPower = g.length(); if (g.length() > 1e-6) j.settings.gravityDir.copy(g.normalize()); else j.settings.gravityDir.copy(dir); } };
 // See my work: the open bag's projects float round him as cards, like the cards of the landing page. They fly out of the bag's button once the landing's cards are
-// in the bags; another bag sends them back into their own button, shrinking and fading, and its own fly out. The equipped item's card comes forward a little and the others dim.
+// in the bags; another bag sends them back into their own button, shrinking and fading, and its own fly out. The equipped item's card comes forward and the others dim;
+// on wide screens it comes to a spot beside him, on the side of the item's card (BAG.show), turned to the camera, for him to touch.
 // A bag's pictures are loaded when it is first opened (and kept); its cards are drawn while it is open and let go of when it is shut.
-const BAG = {name:null, cards:[], focus:null}, bagPics = {}, bagG = new T.Group(); sc.add(bagG);
+const BAG = {name:null, cards:[], focus:null, show:null}, bagPics = {}, bagG = new T.Group(); sc.add(bagG);
 const bagPic = src => bagPics[src] ??= new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 // where the cards float: round him on the landing's ellipse, both sides in turn, the far ones behind him, higher and lower in turn; smaller when there are many
 const bagSpots = n => Array.from({length:n}, (_, i) => { const side = i%2 ? -1 : 1, j = i >> 1, m = Math.max(1, Math.ceil(n/2)-1), a = side*(.6+j*(1.95/m)*(n > 2 ? 1 : 0)), y = [2.55, 1.4, 2.05, 2.9, 1.15, 1.75][(j+(side < 0 ? 3 : 0))%6];
@@ -465,8 +467,13 @@ const bagTick = (dt, t) => {
     const q = WK.at[FOLDERS.indexOf(c.bag)]; if (c.mine && ready) c.t += dt; if (!c.mine) c.t -= dt*1.4;
     const k = clamp((c.t-c.i*.05)/.9), e = 1-(1-k)**3, [a0, y0, sz] = c.at, a = a0+wave(t, 1, c.i*.2)*.13, f = c.f += ((BAG.focus == null ? 0 : BAG.focus === c.slug ? 1 : -1)-c.f)*Math.min(1, dt*5);
     const m = c.mesh; m.position.set(Math.sin(a)*rx, y0+wave(t, 1, c.i*1.7)*.045, Math.cos(a)*rz); m.rotation.set(wave(t, 1, c.i)*.03, az+Math.sin(a)*.72, Math.sin(c.i*2.1)*.1+.05);
-    m.scale.setScalar(sz*(1+Math.max(0, f)*.14)); if (f > 0) m.position.addScaledVector(V5.copy(cam.position).sub(m.position).normalize(), f*.35);
+    m.scale.setScalar(sz*(1+Math.max(0, f)*(BAG.show ? .3 : .14)));
+    if (f > 0 && BAG.show) { const g = f*f*(3-2*f); m.position.lerp(BAG.show, g); m.rotation.set(m.rotation.x*(1-g), mix(m.rotation.y, Math.atan2(cam.position.x-m.position.x, cam.position.z-m.position.z), g), m.rotation.z*(1-g)+g*.04); }
+    else if (f > 0) m.position.addScaledVector(V5.copy(cam.position).sub(m.position).normalize(), f*.35);
     if (q) { m.position.lerp(q, 1-e); m.scale.multiplyScalar(mix(.14, 1, e)); m.rotation.z *= e; }
+    // the card he touches gives a little and lights up at the moment of his touch
+    if (reach?.card === c.slug && reach.t >= TOUCH && !reach.lit) { reach.lit = true; c.hit = 1; } c.hit = Math.max(0, (c.hit || 0)-dt*2.2); const h = Math.sin(Math.min(1, c.hit)*Math.PI/2);
+    if (h > 0) { m.scale.multiplyScalar(1+h*.07); m.position.addScaledVector(V5.copy(m.position).sub(cam.position).normalize(), h*.06); } m.material.color.setScalar(1+h*.7);
     m.material.opacity = smooth(e, 0, .35)*(1-Math.max(0, -f)*.45); m.visible = k > 0 && (q || e > .99);
     if (!c.mine && c.t <= 0) { bagG.remove(m); m.material.map.dispose(); m.material.dispose(); m.geometry.dispose(); return false; } return true; });
 };
@@ -483,9 +490,10 @@ const frame = (dt, draw = true) => {
   if (A?.part === 'in' && A.k >= .3 && A.k-dt < .3) boy.feel('surprised', 2.4);
   // no stray glance or blink while the starts of a fall or of the way back are still being pulled together
   if (A) { boy.glance.next = Math.max(boy.glance.next, 2); boy.glance.until = Math.min(boy.glance.until, boy.t+.2); if ((A.part === 'in' && A.k < 1.4) || (A.part === 'back' && A.k < 1.9)) boy.nextBlink = Math.max(boy.nextBlink, .3); }
-  WK.k = clamp(WK.k+dt*(WK.to ? 1/1.2 : -1/1.1)); WK.peek += (WK.peekTo-WK.peek)*(1-Math.exp(-dt*2.6)); WK.sx += (WK.cx-WK.sx)*(1-Math.exp(-dt*3.2)); WK.at = WK.dirs.map((q, j) => q && toward(q[0], q[1], pick(3.2, 4.2), WK.at[j] || new T.Vector3()));
+  WK.k = clamp(WK.k+dt*(WK.to ? 1/1.2 : -1/1.1)); WK.peek += (WK.peekTo-WK.peek)*(1-Math.exp(-dt*2.6)); WK.sx += (WK.cx-WK.sx)*(1-Math.exp(-dt*3.2)); WK.fk += (WK.faceTo-WK.fk)*(1-Math.exp(-dt*3)); WK.at = WK.dirs.map((q, j) => q && toward(q[0], q[1], pick(3.2, 4.2), WK.at[j] || new T.Vector3()));
   step(tl); bagTick(dt, tl); boy.g.scale.setScalar(HIGH/boy.h); let tt = null;
-  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04, wave(tl, 1, 2)*.022); if (reach) tt = touchNow(dt, tl); }
+  // (while an item's card is open in See my work he turns to his left, towards the card on the right of the picture: WK.fk)
+  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04+WK.fk*(.42-S.face(99)), wave(tl, 1, 2)*.022); if (reach) tt = touchNow(dt, tl); }
   else {
     // he turns about the middle of his body, not his feet
     const yawHome = S.face(99)+wave(tl)*.04, rollHome = wave(tl, 1, 2)*.022, bobHome = wave(tl, 1, .6)*.07, b = A.part === 'in' ? A.k-IN : A.part === 'away' ? A.k : A.k+AWAY+PB*(1-smooth(A.k, 0, 1.5)), bd = b, bob = Math.sin(TAU*b/AWAY)*.08, wob = Math.sin(TAU*b/AWAY+1)*.04, surge = Math.sin(TAU*b/STROKE)*.03;
@@ -496,7 +504,7 @@ const frame = (dt, draw = true) => {
     Object.assign(Q, {y, m, fall:v.fall(k), blown:v.blown(k), blast:v.blast(k), crack:v.crack(k), tau:A.part === 'in' ? A.k-BLAST : A.part === 'back' ? (KEND-A.k)*1.1 : 9, exit:v.exit(k), scan:AB.scan(A.part, k), box:v.box(k), look:v.look(k), reach:v.reach(k), shock:v.shock(k), wind:v.wind(k), swim:v.swim(k), gaze:v.gaze(k), stroke:b/STROKE, about:v.about(k), dark:v.dark(k), portal:v.portal(k), flash:v.flash(k), rain:v.rain(k), drift:v.drift(k), b, bd});
   }
   const lk = tt ? smooth(tt.go, 0, .55) : 0; // while he reaches for a folder he looks at it; while he peeks over its window he looks down into it
-  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about)+gazeAt.x*.7*Q.about : mix(S.px(u)+wave(tl, 1, 1)*.06, tt?.look[0] ?? 0, lk), py:A ? gazeAt.y*.6*Q.about : mix(S.nod(u), tt?.look[1] ?? 0, lk)-WK.peek*.3, touch:tt?.w || 0, aim:tt?.aim, lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
+  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about)+gazeAt.x*.7*Q.about : mix(S.px(u)+wave(tl, 1, 1)*.06+WK.fk*.5, tt?.look[0] ?? 0, lk), py:A ? gazeAt.y*.6*Q.about : mix(S.nod(u), tt?.look[1] ?? 0, lk)-WK.peek*.3, touch:tt?.w || 0, aim:tt?.aim, lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
   wind(A ? Q.wind : 0);
   rim.color.set('#DDE6FF'); deep.visible = rain.visible = drift.visible = gate.visible = exit.visible = false; scanH = A ? Q.scan : -1e9; wholeCut.constant = -scanH; meshCut.constant = scanH;
   back.material.color.setScalar(1);
@@ -603,21 +611,28 @@ window.studio = {
   TOUCH,
   work(on, dirs) { WK.to = on ? 1 : 0; if (dirs) WK.dirs = dirs; if (!on) WK.peekTo = 0; },
   touch(nx, ny) { if (away(now)) return false; reach = {t:0, at:[nx, ny]}; return true; },
+  // he touches the floating card of an item of the open bag (see BAG) where it is on the screen now; false if it is not there or off the screen
+  // the equipped item's card comes to the spot beside him (show) and he touches it there with his right hand, which is on the camera's side as he turns
+  // towards the card; false if its card is not there yet
+  touchCard(slug) { const c = BAG.cards.find(c => c.mine && c.slug === slug && c.mesh.visible); if (!c || !BAG.show || away(now)) return false;
+    reach = {t:0, at:[0, 0], world:BAG.show.clone().add(V6.set(-.1, -.05, .12)), card:slug, hand:'R'}; return true; },
+  // he turns towards the item's card on the right while it is open (on), and back
+  face(on) { WK.faceTo = on ? 1 : 0; },
   touching() { return reach ? reach.t : -1; },
   // for tests: where his hands are, in the drawing's -1..1, and the arm of the touch
   hands() { boy.g.updateWorldMatrix(true, true); const at = n => boy.vrm.humanoid.getRawBoneNode(n).getWorldPosition(new T.Vector3()).project(cam); return {L:at('leftMiddleDistal'), R:at('rightMiddleDistal'), aim:reach?.aim, D:reach?.D}; },
   peek(on) { WK.peekTo = on ? 1 : 0; },
   // where he stands in See my work: the drawing's x (-1..1) he moves to, gliding there
   stand(nx) { WK.cx = nx; },
-  // the open bag's projects as floating cards (see BAG): bag(name, [{slug, name, pic}], label) (null shuts it); focus(slug) brings the equipped one forward (null for none)
+  // the open bag's projects as floating cards (see BAG): bag(name, [{slug, name, pic}], label) (null shuts it); focus(slug, show) brings the equipped one forward, to the spot beside him with show (null for none)
   bag(name, items, label) { bagOpen(name || null, items, label); },
-  focus(slug) { BAG.focus = slug ?? null; },
+  focus(slug, show) { BAG.focus = slug ?? null; BAG.show = slug && show ? new T.Vector3(pick(.82, .6), CEN+.2, .5) : null; },
   // for tests: the floating cards, as [bag, how many of the open bag show, how many are leaving]
   bagCards() { return [BAG.name, BAG.cards.filter(c => c.mine && c.mesh.visible).length, BAG.cards.filter(c => !c.mine).length]; },
   // where the about part is: null, or {part: 'in', 'away' or 'back', k: seconds into that part}
   about() { const A = away(now); return A && {part:A.part, k:A.k}; },
   // back to the first frame of the entrance, after the breathing and the hair have settled
-  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
+  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
   next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };

@@ -270,8 +270,6 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 .item .acts svg{width:15px;height:15px}
 .item .acts button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink)}
 .item .acts button:hover{background:rgba(255,255,255,.1)}
-.flyer{position:fixed;z-index:40;pointer-events:none;border-radius:10px;overflow:hidden;box-shadow:0 0 30px rgba(255,61,127,.6)}
-.flyer img{display:block;width:100%;height:100%;object-fit:cover}
 @media(max-width:1180px) and (min-aspect-ratio:9/10){.inv{width:min(360px,33vw);padding:18px}#work .item{width:min(440px,38vw);padding:16px}#work .keys{display:none}}
 @media(max-height:720px) and (min-aspect-ratio:9/10){.inv,#work .item{top:84px}#work .item{max-height:calc(100% - 84px - var(--y))}.legend{display:none}}
 /* tall screens: him at the top, the inventory along the bottom, the item as a sheet over it */

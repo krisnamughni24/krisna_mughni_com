@@ -293,20 +293,18 @@
   const dirs = () => pouches.map(b => { const q = b.getBoundingClientRect(), w = wk.getBoundingClientRect(); return drawn2(q.left+q.width/2-w.left, q.top+q.height/2-w.top); });
   // where he stands on wide screens: a little right of the middle of the screen, halfway to the middle of the room the inventory leaves (free), and while an item's
   // card is open in the middle of the room between the inventory and the card
-  // (the card's width is read from its style even while it is hidden); reach: the point beside the card he touches as it opens
+  // (the card's width is read from its style even while it is hidden); reach: the point beside the card he touches when the item's floating card is not there
   const room = () => { const w = wk.getBoundingClientRect(), iv = inv.getBoundingClientRect(), x0 = iv.right-w.left, m = iv.left-w.left, cw = parseFloat(getComputedStyle(sheetEl).width) || w.width*.4, x1 = w.width-m-cw;
     return {cx:(x0+x1)/2, free:(w.width/2+(x0+w.width-m)/2)/2, reach:[x1-Math.min(70, (x1-x0)*.15), w.height*.46]}; };
   const stand = () => { if (state !== 'work') return; if (shape !== 'wide') return scene.stand?.(0); const L = room(); scene.stand?.(drawn2(held ? L.cx : L.free, 0)[0]); };
-  // equip: the card opens and he moves over; where the scene runs he reaches out while the item's picture flies from its slot into his fingertip
+  // equip: the card opens; where the scene runs he turns towards it and moves over between the inventory and the card, the item's floating card comes to him
+  // and he touches it (the air beside the card, while it is not there yet); on phones it only comes forward
+  let moveAt = 0;
   const equip = (i, from) => { const f = bag(), it = f.items[i], same = held?.f === here && held.i === i; quiet(); held = {f:here, i};
     for (const b of slots.children) b.setAttribute('aria-pressed', +b.dataset.i === i); spread(f, i); sheetEl.hidden = false; sheetEl.scrollTop = 0; root.classList.add('holding'); sound.cue('pick');
-    if (same || state !== 'work' || calm) return; scene.focus?.(it.slug); stand(); if (shape !== 'wide') return;
-    const L = room(); if (!scene.touch(...drawn2(...L.reach))) return;
-    const q = (from || slots.children[i])?.getBoundingClientRect(), w = wk.getBoundingClientRect();
-    if (q?.width) { const fl = document.createElement('div'); fl.className = 'flyer'; fl.innerHTML = `<img src="work/${it.slug}-s.webp" alt="">`; Object.assign(fl.style, {left:`${q.left}px`, top:`${q.top}px`, width:`${q.width}px`, height:`${q.height}px`}); document.body.append(fl);
-      const tx = w.left+L.reach[0]-q.left-q.width/2, ty = w.top+L.reach[1]-q.top-q.height/2;
-      fl.animate([{transform:'none', opacity:1}, {transform:`translate(${tx*.7}px,${ty*.7-40}px) scale(.8) rotate(-8deg)`, opacity:1, offset:.6}, {transform:`translate(${tx}px,${ty}px) scale(.12) rotate(-14deg)`, opacity:0}], {duration:900, easing:'cubic-bezier(.3,.7,.3,1)'}).onfinish = () => fl.remove(); } };
-  const unequip = () => { if (!held) return; const was = held; quiet(); held = null; sheetEl.hidden = true; root.classList.remove('holding'); stand(); if (state === 'work') scene.focus?.(null); for (const b of slots.children) b.setAttribute('aria-pressed', false);
+    if (same || state !== 'work' || calm) return; const wide = shape === 'wide'; scene.focus?.(it.slug, wide); stand(); clearTimeout(moveAt); if (!wide) return;
+    scene.face?.(true); const mine = held; moveAt = setTimeout(() => { if (held === mine && !scene.touchCard?.(it.slug)) scene.touch(...drawn2(...room().reach)); }, 380); };
+  const unequip = () => { if (!held) return; const was = held; quiet(); held = null; sheetEl.hidden = true; root.classList.remove('holding'); clearTimeout(moveAt); stand(); if (state === 'work') { scene.focus?.(null); scene.face?.(false); } for (const b of slots.children) b.setAttribute('aria-pressed', false);
     if (was.f === here) slots.querySelector(`[data-i="${was.i}"]`)?.focus({preventScroll:true}); };
   addEventListener('resize', stand);
   // the inventory comes and goes: the name and the skills leave, the cards fly into the bags, and the inventory comes in as they arrive

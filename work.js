@@ -7,7 +7,7 @@
 // (<slug>-<n>.webp and the small <slug>-<n>s.webp); soon: not out yet on Steam.
 // Each bag is shown by year, then name (site.js).
 window.WORK = [
-  {id:'biz', name:'Gurita Bisnis', unit:'businesses', line:'Pet, poultry and clothing shops', items:[
+  {id:'biz', name:'Gurita Bisnis', unit:'businesses', line:'Pet and poultry shops, clothing, caffès and hobbies', items:[
     {slug:'giras-pet-house', name:'Giras Pet House', group:'Pet and Poultry', meta:'Pet shop · Semarang', chips:['Pet shop', 'Semarang', '3 outlets'],
       places:[['Wolter Monginsidi', 'https://maps.google.com/?q=Giras+Pet+House,+Jl.+Wolter+Monginsidi,+Tlogosari+Wetan,+Kec.+Pedurungan,+Kota+Semarang,+Jawa+Tengah+50196&ftid=0x2e708d45463e6b29:0x613bda410408f1c2'], ['Kartini', 'https://www.google.com/maps/place/Giras+Pet+Store/@-6.9849796,110.4362848,18z/data=!4m6!3m5!1s0x2e708dc0b998ee41:0xf266c01bf3a3fd82!8m2!3d-6.9850568!4d110.4373845!16s%2Fg%2F11txj92143'], ['Pasar Burung Karimata', 'https://maps.google.com/?q=GIRAS+PET+HOUSE+SEMARANG+1,+Ps.+Burung+Karimata,+Rejosari,+Kec.+Semarang+Tim.,+Kota+Semarang,+Jawa+Tengah+50125&ftid=0x2e708ca565bde8e7:0xe69c24bf8c63fb3f']],
       desc:'Pet food, gear and care from three outlets in Semarang: Wolter Monginsidi, Pasar Burung Karimata and Kartini.', link:['Visit the shop', 'https://lynk.id/giraspethouse']},
@@ -17,9 +17,22 @@ window.WORK = [
     {slug:'disable-wardrobe', name:'Disable Wardrobe', group:'Distro and Clothing', meta:'Distro · Yogyakarta', chips:['Distro', 'Yogyakarta'],
       places:[['Disable Store, office and warehouse', 'https://www.google.co.id/maps/place/Disable+Store,+Office+%26+Warehouse/@-7.8251108,110.3558475,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a57879abbc5c1:0x491ec82627e33f12!8m2!3d-7.8251161!4d110.3584278!16s%2Fg%2F11bc7qvxxy']],
       desc:'A clothing label with its own store in Yogyakarta, also sold on Shopee, Tokopedia and Blibli.', link:['Visit the shop', 'https://linktr.ee/disable.wardrobe']},
-    // its link and its exact place are left out until the right ones are known: kizaruworldwide.com does not show the label's shop, so its map shows Bandung
+    // its exact place is left out until it is known, so its map shows Bandung
     {slug:'kizaru', name:'Kizaru', group:'Distro and Clothing', meta:'Distro · Bandung', chips:['Distro', 'Bandung'],
-      desc:'A clothing label from Bandung.'},
+      desc:'A clothing label from Bandung.', link:['Visit the shop', 'https://kizaruworldwide.com/']},
+    // the rest, as the Linktree of the businesses has them (Resto and Caffè, Hobby); their pictures are their own marks from there
+    {slug:'rumah-budhe', name:'Rumah Budhe', group:'Resto and Caffè', meta:'Caffè · Yogyakarta', chips:['Caffè', 'Yogyakarta'],
+      desc:'A caffè in Yogyakarta.', link:['Find it on Google', 'https://share.google/sNGUWZMhrH1LzE12c']},
+    {slug:'rumatada', name:'Rumatada', group:'Resto and Caffè', meta:'Caffè · Surabaya', chips:['Caffè', 'Surabaya'],
+      desc:'A caffè in Surabaya.', link:['Visit the caffè', 'https://linktr.ee/rumatada']},
+    {slug:'shumi', name:'Shumi', group:'Hobby', meta:'Toy shop · Bekasi', chips:['Toy shop', 'Bekasi'],
+      desc:'A toy shop in Bekasi.', link:['Visit the shop', 'https://shumi.shop']},
+    {slug:'atjastip', name:'ATJastip', group:'Hobby', meta:'Jastip · Japan', chips:['Jastip', 'Japan'],
+      desc:'Jastip from Japan: shopping there on behalf of buyers in Indonesia.', link:['See it on Facebook', 'https://web.facebook.com/profile.php?id=100092446643541&sk=about']},
+    {slug:'lunatica', name:'Lunatica Store', group:'Hobby', meta:'Game top-up', chips:['Top-up agent', 'Games'],
+      desc:'A top-up agent for games.', link:['Visit the store', 'https://linktr.ee/lunaticastoreid']},
+    {slug:'gakufu', name:'Gakufu', group:'Hobby', meta:'Sheet music', chips:['Sheet music', 'Japan'],
+      desc:'Sheet music from Print Gakufu (ぷりんと楽譜).', link:['Visit the site', 'https://www.print-gakufu.com/']},
   ]},
   {id:'game', name:'GameDev', unit:'games', line:'Games on Steam', items:[
     {slug:'let-me-out', steam:{app:'1269520', trailer:'1269520/733560/013c99d732c2920592fe6013e56c0791b80f6873/1751212353', shots:5}, name:'Let Me Out', meta:'4Happy Studio · 2024', chips:['4Happy Studio', 'PID Games', '2024'],
