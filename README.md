@@ -20,8 +20,8 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Header, landing text, loading screen, about me, and the empty desktop and window of see my work |
-| `work.js` | What is in see my work: the four folders and every project in them, with its pictures in `work/` |
+| `index.html` | Header, landing text, loading screen, about me, and the empty inventory of see my work |
+| `work.js` | What is in see my work: the four bags and every project in them, with its pictures in `work/` (and a game's Steam screenshots in `work/steam/`) |
 | `work/` | The projects' pictures: `<slug>-s.webp` for the grid and the list, `<slug>.webp` for a project's page |
 | `site.js` | The order of loading screen, entrance, loop, about me and see my work, the drawing size and its pace, the sound, and the pointer trail |
 | `style.css` | All styles |
@@ -35,7 +35,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 - **Text and links:** `index.html`. After changing the name or the role, also change them in the two `::before` rules in `style.css`, then rebuild their wireframes: `python3 studio/mesh.py <font 600> <font 500>`. Both fonts are Host Grotesk `.woff2` files, for example from the npm package `@fontsource/host-grotesk`.
 - **Moving row of skills:** the `aria-label` of `.stack` in `index.html`.
 - **About me:** the `#me` section in `index.html`, taken from the LinkedIn profile.
-- **See my work:** `work.js`. Each project has a `slug` (its pictures in `work/`, or a `cover` colour for a business without photos yet), a name, a short `meta` line, `chips`, `desc` and a `link`; `role` and `about` (what I did) show on its page only once they are filled in. Businesses can have a `group` (Pet and Poultry, Distro and Clothing), which the folder shows as headings.
+- **See my work:** `work.js`. Each project has a `slug` (its pictures in `work/`, or a `cover` colour for a business without photos yet), a name, a short `meta` line, `chips`, `desc` and a `link`; `role` and `about` (what I did) show on its page only once they are filled in. A game has `steam` (its app, its trailer and how many screenshots are in `work/steam/`) and `soon` while it is not out yet.
 - **Maps of the businesses:** `python3 studio/maps/maps.py` draws them again from OpenStreetMap tiles (© OpenStreetMap contributors, written in each map's corner); the places and zooms are in `M` at its top. It is not deployed.
 - **Cards on the landing page:** `WORKS` in `studio/js/scene.js`, with their pictures in `studio/cards/` (800 × 600 is drawn, so anything about 1280 × 800 is plenty). Each card says which folder of see my work it belongs to, and flies into that folder.
 - **Avatar:** replace `studio/models/krisna.glb` with another VRM file, then put its size in bytes in the `loadBuddy` call in `studio/js/scene.js`; the loading heart follows the download by that number, because Vercel compresses the file and sends no length.
@@ -102,15 +102,15 @@ The scene can still float windows round him and show the ones in front of him as
 
 ## See my work
 
-**See my work**, beside About me at the bottom of the landing page, turns the empty space into a desktop. The name and the moving skills leave, and the cards fly into four folders, each into its own one: **Gurita Bisnis**, **GameDev**, **Research and Development** and **E-Learning** (`work.js`). The folders sit low on the left on wide screens and in a row along the bottom on phones, like a dock.
+**See my work**, beside About me at the bottom of the landing page, turns the empty space into an inventory, as in a game. The name and the moving skills leave, the camera stands back so that he is seen whole, and the cards fly into four bags: **Gurita Bisnis**, **GameDev**, **Research and Development** and **E-Learning** (`work.js`). The inventory sits on the left on wide screens and along the bottom on phones, with a faint floor grid round him; GameDev is open first.
 
-1. **Touch:** pick a folder and he floats over to it, turning towards it, stretches out the hand on its side, touches it (it lights up and gives a little), and floats back to where he was. His body goes most of the way sideways and only a little up, down or nearer, so he stays in the picture; the arm makes up the rest.
-2. **The window:** the folder opens as he lets go, as a window like a computer's: its projects as a grid or a list, a search box, and the folders down the side (a row of tabs on phones). The camera lowers, so that he looks over the top of the window into it.
-3. **A project:** its picture, what it is, the chips (studio, publisher, year, or kind of shop and city), what I did (`about`), and a link: Steam, the app itself, or the shop. A business shows a map of where it is instead of a photo, with a pink pin for each outlet, and its places as links to Google Maps (`places`). The list stays beside it on wide screens; on phones the page fills the window.
+1. **The bags:** each project is an item in a slot, framed in the colour of its rarity: legendary (gold) for a game out on Steam, locked and grey for one still to come, epic (violet) for what I made myself, rare (blue) for a business. The rarities in the open bag are listed under the slots, and a bar fills as the bags are opened.
+2. **Equip:** pick an item and its picture flies from the slot to him while he reaches out (`touch` in the scene), and stays by his hand as a hologram, tilted and glowing in its rarity's colour, that rides with him. On phones the item's sheet covers his hands, so the hologram floats by his shoulder and he does not reach.
+3. **The item's card:** its rarity, name and maker, picture, chips, what it is, what I did (`about`), places for a business (its map, and each outlet as a link to Google Maps), its link, and the next item. A game shows its Steam trailer and five of its Steam screenshots: the trailer plays from Steam's own servers (HLS, as it is where the browser can, through hls.js loaded from jsDelivr where it cannot; where neither works, a link to it on Steam), and the music under the page drops back while it plays. The card stands on the right on wide screens and is a sheet from below on phones.
 
-The close light of the window closes the folder, the home icon in the header closes the desktop, and Escape goes back one step at a time; a link to `#work` opens it after the entrance. Over the still picture, for visitors who get no motion, the folders open at once without his touch.
+Q and E (or [ and ]) switch bags, the arrows move between slots and bags, Enter equips, and Escape puts the item away, then leaves; the home icon in the header leaves too, and a link to `#work` opens it after the entrance. Over the still picture, for visitors who get no motion, an item's card opens at once without the hologram.
 
-The times live in `touchNow` and `TOUCH` in `studio/js/scene.js` (there by 0.9 s, the touch at 0.95 s, home again by 2.3 s), and the folder opens 0.38 s after the touch (`touched` in `site.js`). How far the camera lowers is `WK.peek` in the camera of `frame`.
+How far the camera stands back is in the camera of `frame` in `studio/js/scene.js` (`sb`); where the hologram rides beside his hand is `OFF` in `site.js`. The screenshots are `work/steam/<slug>-<n>.webp` (1280 wide) and `-<n>s.webp` (384 wide), taken from each game's store page; the trailer's address is `steam.trailer` in `work.js`.
 
 ## Change the scene
 

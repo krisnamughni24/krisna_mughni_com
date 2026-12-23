@@ -136,13 +136,16 @@
   <!-- see my work: the cards fly into four folders on a desktop; he floats to the one picked, touches it, and it opens as a window that he peeks over.
        site.js draws the folders, the window and each project's page from work.js -->
   <section id="work" aria-label="My work" inert>
-    <div class="desk"></div>
-    <div class="win" aria-labelledby="win-title" hidden>
-      <div class="bar"><button type="button" class="shut" aria-label="Close the folder"></button><i aria-hidden="true"></i><i aria-hidden="true"></i><h2 id="win-title" tabindex="-1"></h2>
-        <div class="views" role="group" aria-label="Show as"><button type="button" data-view="grid" aria-pressed="true" aria-label="Grid"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="s" x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect class="s" x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect class="s" x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect class="s" x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button><button type="button" data-view="list" aria-pressed="false" aria-label="List"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 6h14M5 12h14M5 18h14"/></svg></button></div>
-        <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="s" cx="11" cy="11" r="6.5"/><path class="s" d="m16 16 4 4"/></svg><input type="search" placeholder="Search" aria-label="Search this folder"></label></div>
-      <div class="body"><nav class="side" aria-label="Folders"></nav><div class="items" aria-live="polite"></div><div class="page" hidden></div></div>
+    <div class="inv" aria-labelledby="inv-title">
+      <div class="ih"><h2 id="inv-title">Inventory</h2><span class="n"></span></div>
+      <div class="bags" role="tablist" aria-label="Bags"></div>
+      <div class="slots" id="inv-slots" role="tabpanel" aria-label="Items"></div>
+      <div class="legend"></div>
+      <div class="sets"><span>Bags opened</span><i><b></b></i><em></em></div>
     </div>
+    <div class="item" role="region" aria-label="Equipped item" aria-live="polite" hidden></div>
+    <div class="holo" aria-hidden="true" hidden><span class="h"><img alt=""></span></div>
+    <p class="keys" aria-hidden="true"><kbd>Q</kbd><kbd>E</kbd>switch bag<kbd>←</kbd><kbd>→</kbd>pick<kbd>Enter</kbd>equip<kbd>Esc</kbd>put away</p>
   </section>
   <div id="intro" aria-hidden="true"><svg viewBox="-50 -40 100 80">
     <!-- the same curl, traced from the first frame of the entrance, and the line along its middle that uncovers it -->

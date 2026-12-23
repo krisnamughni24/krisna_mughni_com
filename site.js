@@ -42,7 +42,7 @@
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
     const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, space, bed, late, loading, on = false, fresh = true;
-    if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, away() {}, reset() {}}; }
+    if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, away() {}, reset() {}, duck() {}}; }
     const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
     // fresh: the entrance has not been heard yet, so the button offers to play it again
     const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
@@ -74,7 +74,9 @@
     document.addEventListener('visibilitychange', () => { if (!on || !ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume().catch(() => {}); });
     // everything quiet at once, for the entrance to start again: every cue, and the loop under the page (rise starts it again)
     const reset = () => { if (!ctx) return; for (const n of Object.keys(now)) hush(n, .1); late = null; if (bed) { const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, .04); bed.s.stop(t+.3); bed = null; } };
-    show(); return {load, free, start, stop, cue, hush, rise, away, reset, more:() => { make(); fetchMore(); }};
+    // the loop under the page drops back while a trailer plays with its own sound, and comes back when it stops
+    const duck = low => { if (!bed) return; const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(low ? BED*.1 : BED, t, .2); };
+    show(); return {load, free, start, stop, cue, hush, rise, away, reset, duck, more:() => { make(); fetchMore(); }};
   })();
 
   // ---------- loading: the curl is drawn in one stroke as the entrance arrives, never faster than a hand would ----------
@@ -108,7 +110,7 @@
     state = 'intro'; canvas.classList.add('on'); root.classList.add('start'); sound.cue('enter'); sound.rise(2.8, 5, 0); go();
   };
   // each picture: the entrance's moments, then the portrait loop, and the moments of the about part
-  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else { follow(); touched(); } };
+  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else follow(); };
   let settle = () => { state = 'loop'; pan = REST; aim(99); words(); };
   // the whole entrance once more, from the empty screen
   const replay = () => { shut(true); state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
@@ -231,69 +233,104 @@
   const lift = e => { if (!press) return; const p = press; press = null; if (p.shut) { if (!p.moved) gather(null); return; } scene.drop(); stage.style.cursor = ''; if (e?.pointerType === 'touch') scene.hover(9, 9); if (!p.moved) gather(scene.band(p.i)); };
   stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift); stage.addEventListener('pointerleave', () => { if (!press && scene && playing()) scene.hover(9, 9); });
 
-  // ---------- see my work: the cards fly into four folders on a desktop; he floats to the one picked, touches it, floats back, and it opens as a window over him ----------
-  // The folders and what is in them come from work.js. The scene (studio/js/scene.js) sends the cards into the folders and back (work), makes his touch (touch, touching, TOUCH)
-  // and lowers the camera so that he looks over the top of the window (peek). Without the scene, over the still picture, a folder opens at once.
-  const shelf = window.WORK || [], wk = $('#work'), desk = wk.querySelector('.desk'), win = wk.querySelector('.win'), side = win.querySelector('.side'), list = win.querySelector('.items'), page = win.querySelector('.page'), find = win.querySelector('input'), seer = $('#work-open');
-  let wanted = location.hash === '#work', here = null, item = -1, shown = [], reach = null;
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="${d}"/></svg>`;
-  const GO = {back:'M15 5l-7 7 7 7', next:'m9 5 7 7-7 7', out:'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5', shut:'M6 6l12 12M18 6 6 18', folder:'M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z', pin:'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z'};
+  // ---------- see my work: an inventory, as in a game. The four folders are bags, each project an item with a rarity; picked, it flies to his hand as a hologram ----------
+  // ---------- while he reaches for it, and its card opens beside him: for a game, its Steam trailer and screenshots ----------
+  // The bags and what is in them come from work.js. The scene (studio/js/scene.js) sends the cards into the bags and back (work), makes his reach (touch, touching, TOUCH),
+  // says where his hands are (hands) and on phones raises him above the inventory (peek). Without the scene, over the still picture, an item's card opens at once.
+  const shelf = window.WORK || [], wk = $('#work'), inv = wk.querySelector('.inv'), bags = inv.querySelector('.bags'), slots = inv.querySelector('.slots'), sheetEl = wk.querySelector('.item'), holo = wk.querySelector('.holo'), seer = $('#work-open');
+  let wanted = location.hash === '#work', here = 'game', held = null, reach = null, spot = null, hx = null, hy = 0, hold = 0, Hls;
+  const seen = new Set(), esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="${d}"/></svg>`;
+  const GO = {next:'m9 5 7 7-7 7', out:'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5', shut:'M6 6l12 12M18 6 6 18', pin:'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', play:'M8 5.5v13l10.5-6.5z', lock:'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z'};
+  // the rarities: a game out on Steam is legendary, one still to come is locked, what I made myself is epic, a business is rare
+  const TIER = {gold:['Legendary', 'on Steam'], epic:['Epic', 'made by me'], rare:['Rare', 'a business'], soon:['Coming soon', 'not out yet']};
+  const tier = (f, it) => f.id === 'game' ? (it.soon ? 'soon' : 'gold') : f.id === 'biz' ? 'rare' : 'epic';
   const pic = (it, big) => it.cover ? `<span class="pic cover ${it.cover}">${esc(it.name)}</span>` : `<img class="pic" src="work/${it.slug}${big ? '' : '-s'}.webp" alt="" loading="lazy" decoding="async">`;
-  const named = f => f.short || f.name, count = f => `${f.items.length} ${f.unit}`;
-  // the desktop: a folder for each part, with three of its pictures peeking out
-  desk.innerHTML = shelf.map((f, i) => `<button class="ico" type="button" data-f="${f.id}" style="--i:${i}" aria-label="${esc(f.name)}, ${count(f)}"><span class="fold" aria-hidden="true"><span class="bk"></span><span class="pp">${f.items.slice(0, 3).map(it => it.cover ? `<span class="cover ${it.cover}"></span>` : `<img src="work/${it.slug}-s.webp" alt="" loading="lazy">`).join('')}</span><span class="fr"></span></span><b><span class="long">${esc(f.name)}</span><span class="short">${esc(named(f))}</span></b><em>${count(f)}</em></button>`).join('');
-  side.innerHTML = '<p>Folders</p>'+shelf.map(f => `<button type="button" data-f="${f.id}">${icon(GO.folder)}<span>${esc(named(f))}</span><em>${f.items.length}</em></button>`).join('');
-  const icons = [...desk.children], folders = [...side.querySelectorAll('button')];
-  // where each folder is in the drawing's -1..1, for the cards to fly into, and the point of a folder for his hand: the side of it nearest him
-  const drawn2 = (x, y) => { const v = look(), r = stage.getBoundingClientRect(); return [(x-r.left-v.ox)/v.dw*2-1, 1-(y-r.top-v.oy)/v.dh*2]; };
-  const dirs = () => icons.map(b => { const q = b.firstElementChild.getBoundingClientRect(); return drawn2(q.left+q.width/2, q.top+q.height/2); });
-  const touchAt = b => { const q = b.firstElementChild.getBoundingClientRect(), r = stage.getBoundingClientRect(), hx = r.left+r.width*.5, hy = r.top+r.height*.42; return drawn2(Math.min(q.right+4, Math.max(q.left-4, hx)), Math.min(q.bottom-10, Math.max(q.top+12, hy))); };
-  // the folder's contents, as a grid or a list, sorted into its groups where it has them, and narrowed by the search box
-  const fill = () => {
-    const f = shelf.find(x => x.id === here), q = find.value.trim().toLowerCase(); shown = f.items.map((it, i) => [it, i]).filter(([it]) => !q || (it.name+' '+it.meta+' '+(it.group || '')).toLowerCase().includes(q));
-    let out = '', grp = null; for (const [it, i] of shown) { if (it.group && it.group !== grp) { grp = it.group; out += `<p class="grp">${esc(grp)}</p>`; } out += `<button class="tile" type="button" data-i="${i}"${i === item ? ' aria-current="true"' : ''}>${pic(it)}<b>${esc(it.name)}</b><span>${esc(it.meta)}</span></button>`; }
-    list.innerHTML = `<p class="n">${q ? `${shown.length} of ${count(f)}` : count(f)}</p>`+(shown.length ? `<div class="grid">${out}</div>` : `<p class="empty">Nothing here matches “${esc(find.value.trim())}”.</p>`);
-  };
-  // one project: its picture, what it is, what I did, and where to see it
-  const read = i => {
-    const f = shelf.find(x => x.id === here), it = f.items[i], n = f.items.length, nx = f.items[(i+1)%n]; item = i;
-    page.innerHTML = `<div class="top"><button type="button" class="back" aria-label="Back to ${esc(named(f))}">${icon(GO.back)}</button><span>${esc(named(f))} · ${i+1} of ${n}</span><button type="button" class="prev" aria-label="Previous project">${icon(GO.back)}</button><button type="button" class="next" aria-label="Next project">${icon(GO.next)}</button></div>
-      <div class="head"><div class="media">${pic(it, true)}</div><div><h3 tabindex="-1">${esc(it.name)}</h3><ul class="chips">${it.chips.map(c => `<li>${esc(c)}</li>`).join('')}${it.role ? `<li class="role">${esc(it.role)}</li>` : ''}</ul></div></div>
+  const bag = () => shelf.find(f => f.id === here), named = f => f.short || f.name;
+  inv.querySelector('.n').textContent = `${shelf.reduce((n, f) => n+f.items.length, 0)} items`;
+  bags.innerHTML = shelf.map(f => `<button type="button" role="tab" data-f="${f.id}" aria-controls="inv-slots" aria-label="${esc(f.name)}, ${f.items.length} ${f.unit}"><span>${esc(named(f))}</span><em>${f.items.length}</em></button>`).join('');
+  const pouches = [...bags.children];
+  // a bag's items in their slots, each with its rarity, and the rarities this bag has; opening every bag fills the bar under them
+  const fillBag = () => { const f = bag(); seen.add(f.id);
+    for (const b of pouches) { const on = b.dataset.f === here; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+    slots.innerHTML = f.items.map((it, i) => { const t = tier(f, it); return `<button type="button" class="slot ${t}" data-i="${i}" style="--i:${i}" tabindex="${i ? -1 : 0}" aria-pressed="${held?.f === here && held.i === i}" aria-label="${esc(it.name)}, ${TIER[t][0]}"><img src="work/${it.slug}-s.webp" alt="" loading="lazy" decoding="async"><i aria-hidden="true"></i>${t === 'soon' ? icon(GO.lock) : ''}</button>`; }).join('');
+    inv.querySelector('.legend').innerHTML = [...new Set(f.items.map(it => tier(f, it)))].map(t => `<span class="${t}"><i></i>${TIER[t][0]} · ${TIER[t][1]}</span>`).join('');
+    const n = seen.size, all = shelf.length; inv.querySelector('.sets b').style.width = `${n/all*100}%`; inv.querySelector('.sets em').textContent = n < all ? `${n} of ${all} · open every bag to see it all` : `All ${all} bags opened`; };
+  const openBag = (id, focus) => { if (!id || id === here && slots.children.length) return; here = id; fillBag(); sound.cue('pick'); if (focus) pouches.find(b => b.dataset.f === id).focus(); };
+  // an item's card: its rarity, name and maker, its picture (a game: its trailer, played from Steam, and its screenshots), what it is, where it is, and the way to it
+  const TRAIL = 'https://video.akamai.steamstatic.com/store_trailers/';
+  const media = (it, k) => { if (!it.steam) return `<div class="media">${pic(it, true)}</div>`;
+    const s = it.steam, shot = n => `work/steam/${it.slug}-${n}`;
+    return `<div class="media">${k ? `<img src="${shot(k)}.webp" alt="Screenshot ${k} of ${esc(it.name)}">` : `<img src="${shot(1)}.webp" alt=""><button type="button" class="go" aria-label="Play the trailer of ${esc(it.name)}"><span>${icon(GO.play)}Play trailer</span></button>`}</div>
+      <div class="shots" role="group" aria-label="Trailer and screenshots"><button type="button" data-k="0" aria-pressed="${!k}" aria-label="Trailer"><img src="${shot(1)}s.webp" alt="">${icon(GO.play)}</button>${Array.from({length:s.shots}, (_, j) => `<button type="button" data-k="${j+1}" aria-pressed="${k === j+1}" aria-label="Screenshot ${j+1}"><img src="${shot(j+1)}s.webp" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>`; };
+  const spread = (f, i, k = 0) => { const it = f.items[i], t = tier(f, it), n = f.items.length, nx = f.items[(i+1)%n];
+    sheetEl.innerHTML = `<div class="top"><span class="tier ${t}"><i></i>${TIER[t][0]} · ${TIER[t][1]}</span><button type="button" class="x" aria-label="Put ${esc(it.name)} away">${icon(GO.shut)}</button></div>
+      <h3 tabindex="-1">${esc(it.name)}</h3><p class="meta">${esc(it.meta)}</p>${media(it, k)}
+      <ul class="chips">${it.chips.map(c => `<li>${esc(c)}</li>`).join('')}${it.role ? `<li class="role">${esc(it.role)}</li>` : ''}</ul>
       <p class="desc">${esc(it.desc)}</p>${it.about ? `<h4>About the work</h4><p class="about">${esc(it.about)}</p>` : ''}
-      ${it.places ? `<h4>${it.places.length > 1 ? 'Where to find it' : 'Where'}</h4><ul class="places">${it.places.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${icon(GO.pin)}${esc(n)}</a></li>`).join('')}</ul>` : ''}
-      <div class="acts">${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener">${esc(it.link[0])}<i>${icon(GO.out)}</i></a>` : ''}${n > 1 ? `<button type="button" class="next">Next: ${esc(nx.name)}${icon('M5 12h14M13 6l6 6-6 6')}</button>` : ''}</div>`;
-    page.hidden = false; win.classList.add('reading'); fill(); page.scrollTop = 0; page.querySelector('h3').focus({preventScroll:true});
-  };
-  const unread = () => { item = -1; page.hidden = true; win.classList.remove('reading'); fill(); };
-  // a folder opens as a window; he looks over the top of it
-  const open2 = id => { here = id; item = -1; find.value = ''; page.hidden = true; win.classList.remove('reading'); const f = shelf.find(x => x.id === id); $('#win-title').textContent = f.name;
-    for (const b of icons) b.classList.toggle('on', b.dataset.f === id); for (const b of folders) b.setAttribute('aria-current', b.dataset.f === id); fill(); win.hidden = false; scene?.peek?.(true); $('#win-title').focus({preventScroll:true}); };
-  const close2 = () => { here = null; item = -1; win.hidden = true; for (const b of icons) b.classList.remove('on', 'hit'); scene?.peek?.(false); };
-  // a folder on the desktop: where the scene runs, he floats over and touches it first, and it opens at his touch (touched, each frame)
-  const pick2 = b => { if (reach || !b) return; const id = b.dataset.f;
-    if (state === 'work' && scene?.touch?.(...touchAt(b))) { reach = {b, id, hit:false}; for (const x of icons) x.classList.toggle('on', x === b); sound.cue('fly'); return; }
-    open2(id); sound.cue('pick'); };
-  const touched = () => { if (!reach) return; const t = scene.touching(); if (!reach.hit && (t >= scene.TOUCH || t < 0)) { reach.hit = true; reach.b.classList.remove('hit'); void reach.b.offsetWidth; reach.b.classList.add('hit'); sound.cue('pick'); }
-    // the folder opens as he lets go of it and floats back
-    if (reach.hit && !reach.open && (t >= scene.TOUCH+.38 || t < 0)) { reach.open = true; open2(reach.id); } if (t < 0) reach = null; };
-  // the desktop comes and goes: the name and the skills leave, the cards fly into the folders, and the folders come in as they arrive
+      ${it.places ? `<h4>${it.places.length > 1 ? 'Where to find it' : 'Where'}</h4><ul class="places">${it.places.map(([p, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${icon(GO.pin)}${esc(p)}</a></li>`).join('')}</ul>` : ''}
+      <div class="acts">${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener">${esc(it.link[0])}<i>${icon(GO.out)}</i></a>` : ''}${n > 1 ? `<button type="button" class="next">Next: ${esc(nx.name)}${icon(GO.next)}</button>` : ''}</div>`; };
+  // a screenshot or the trailer in the card's picture, without drawing the rest of the card again
+  const frame = k => { const f = shelf.find(x => x.id === held.f), it = f.items[held.i], m = sheetEl.querySelector('.media'), s = sheetEl.querySelector('.shots'); quiet();
+    const tmp = document.createElement('div'); tmp.innerHTML = media(it, k); m.replaceWith(tmp.firstElementChild); s.replaceWith(tmp.lastElementChild); };
+  // the trailer plays from Steam's own servers: as it is where the browser can, through hls.js where it cannot; where neither works, a link to it on Steam
+  const play = async () => { const it = shelf.find(x => x.id === held.f).items[held.i], m = sheetEl.querySelector('.media'), src = `${TRAIL}${it.steam.trailer}/hls_264_master.m3u8`, mine = held;
+    const v = Object.assign(document.createElement('video'), {controls:true, playsInline:true, poster:`work/steam/${it.slug}-1.webp`}); v.setAttribute('aria-label', `Trailer of ${it.name}`);
+    const fail = () => { if (!v.isConnected) return; const a = Object.assign(document.createElement('a'), {className:'nov', href:`https://store.steampowered.com/app/${it.steam.app}/`, target:'_blank', rel:'noopener'}); a.innerHTML = `<img src="work/steam/${it.slug}-1.webp" alt=""><span>${icon(GO.play)}Watch the trailer on Steam</span>`; v.replaceWith(a); sound.duck(false); };
+    v.addEventListener('error', fail); v.addEventListener('play', () => sound.duck(true)); for (const e of ['pause', 'ended']) v.addEventListener(e, () => sound.duck(false));
+    m.replaceChildren(v);
+    if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; v.play().catch(() => {}); return; }
+    try { Hls ??= (await import('https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.mjs')).default; } catch { return fail(); }
+    if (held !== mine || !v.isConnected) return; if (!Hls.isSupported()) return fail();
+    const h = new Hls(); h.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { h.destroy(); fail(); } }); h.loadSource(src); h.attachMedia(v); v.hls = h; v.play().catch(() => {}); };
+  const quiet = () => { const v = sheetEl.querySelector('video'); if (v) { v.pause(); v.hls?.destroy(); } sound.duck(false); };
+  // where things are: the drawing's -1..1 to the section's own pixels and back; his hand on the side of the card (the one further right on the screen)
+  const mine2 = ([nx, ny]) => { const v = look(), r = stage.getBoundingClientRect(), w = wk.getBoundingClientRect(); return [r.left-w.left+v.ox+(nx+1)/2*v.dw, r.top-w.top+v.oy+(1-ny)/2*v.dh]; };
+  const drawn2 = (x, y) => { const v = look(), r = stage.getBoundingClientRect(), w = wk.getBoundingClientRect(); x += w.left; y += w.top; return [(x-r.left-v.ox)/v.dw*2-1, 1-(y-r.top-v.oy)/v.dh*2]; };
+  const palm = () => { const h = state === 'work' && scene?.hands?.(); if (!h) return null; if (shape !== 'wide') { const w = wk.getBoundingClientRect(); return [w.width*.7, w.height*.25]; } const p = h.L.x > h.R.x ? h.L : h.R; return mine2([p.x, p.y]); };
+  // (on phones the item's sheet covers his hands, so the hologram floats by his shoulder, above the sheet, and he does not reach)
+  const OFF = () => shape === 'wide' ? [-Math.min(90, innerWidth*.05), -Math.min(100, innerHeight*.11)] : [0, 0];
+  const dirs = () => pouches.map(b => { const q = b.getBoundingClientRect(), w = wk.getBoundingClientRect(); return drawn2(q.left+q.width/2-w.left, q.top+q.height/2-w.top); });
+  // the hologram stays where he reached for it until he lets go, then it rides at his hand
+  const ride = () => { if (!held || !state.startsWith('work')) { hold = 0; return; } const h = palm(), [ox, oy] = OFF(), t = reach && scene.touching() >= 0 ? spot : h ? [h[0]+ox, h[1]+oy] : spot;
+    if (t) { if (hx == null) [hx, hy] = t; hx += (t[0]-hx)*.16; hy += (t[1]-hy)*.16; holo.style.transform = `translate(${hx.toFixed(1)}px,${hy.toFixed(1)}px)`; } if (reach && scene.touching() < 0) reach = null; hold = requestAnimationFrame(ride); };
+  // equip: the card opens, and where the scene runs he reaches out while the item flies from its slot to where his hand will be, and stays there as a hologram
+  const equip = (i, from) => { const f = bag(), it = f.items[i], same = held?.f === here && held.i === i; quiet(); held = {f:here, i};
+    for (const b of slots.children) b.setAttribute('aria-pressed', +b.dataset.i === i); spread(f, i); sheetEl.hidden = false; sheetEl.scrollTop = 0; root.classList.add('holding'); sound.cue('pick');
+    holo.className = `holo ${tier(f, it)}`; holo.querySelector('img').src = `work/${it.slug}-s.webp`; const h = palm();
+    if (!h || calm) { holo.hidden = true; return; }
+    const [ox, oy] = OFF(); spot = [h[0]+ox, h[1]+oy]; holo.hidden = false; holo.classList.add('off'); if (hx == null || holo.dataset.away) [hx, hy] = spot; delete holo.dataset.away;
+    if (!same && shape === 'wide' && scene.touch(...drawn2(...spot))) reach = {t:0};
+    // the picture flies from the slot to his hand
+    const q = (from || slots.children[i])?.getBoundingClientRect(), w = wk.getBoundingClientRect(), hw = holo.offsetWidth || 160;
+    if (q?.width) { const fl = document.createElement('div'); fl.className = 'flyer'; fl.innerHTML = `<img src="work/${it.slug}-s.webp" alt="">`; Object.assign(fl.style, {left:`${q.left}px`, top:`${q.top}px`, width:`${q.width}px`, height:`${q.height}px`}); document.body.append(fl);
+      const tx = w.left+spot[0]-hw*.12-q.left, ty = w.top+spot[1]-hw*.3-q.top; fl.style.transformOrigin = '0 0';
+      fl.animate([{transform:'none', opacity:1}, {transform:`translate(${tx}px,${ty}px) scale(${hw/q.width},${hw*215/460/q.height})`, opacity:.9}], {duration:760, easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish = () => { fl.remove(); if (held?.f === f.id && held.i === i) holo.classList.remove('off'); }; }
+    else holo.classList.remove('off');
+    if (!hold) hold = requestAnimationFrame(ride); };
+  const unequip = () => { if (!held) return; const was = held; quiet(); held = null; reach = null; sheetEl.hidden = true; root.classList.remove('holding'); holo.classList.add('off'); holo.dataset.away = 1; for (const b of slots.children) b.setAttribute('aria-pressed', false);
+    setTimeout(() => { if (!held) holo.hidden = true; }, 360); if (was.f === here) slots.querySelector(`[data-i="${was.i}"]`)?.focus({preventScroll:true}); };
+  // the inventory comes and goes: the name and the skills leave, the cards fly into the bags, and the inventory comes in as they arrive
   const work = () => { if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
-    state = state === 'still' ? 'work-still' : 'work'; wk.inert = false; seer.setAttribute('aria-expanded', true); history.replaceState(null, '', '#work'); root.classList.add('work'); sound.more();
-    if (state === 'work') { requestAnimationFrame(() => scene.work(true, dirs())); sound.cue('fly'); } requestAnimationFrame(() => root.classList.add('work-in')); setTimeout(() => icons[0].focus({preventScroll:true}), 650); };
-  const shut = quick => { if (state !== 'work' && state !== 'work-still') return; close2(); reach = null; wk.inert = true; seer.setAttribute('aria-expanded', false); root.classList.remove('work', 'work-in'); if (!quick) history.replaceState(null, '', location.pathname+location.search);
-    if (state === 'work') { scene.work(false); if (!quick) sound.cue('fly'); } state = state === 'work' ? 'loop' : 'still'; };
+    state = state === 'still' ? 'work-still' : 'work'; wk.inert = false; seer.setAttribute('aria-expanded', true); history.replaceState(null, '', '#work'); root.classList.add('work'); sound.more(); fillBag();
+    if (state === 'work') { requestAnimationFrame(() => { scene.work(true, dirs()); if (shape !== 'wide') scene.peek?.(true); }); sound.cue('fly'); } requestAnimationFrame(() => root.classList.add('work-in'));
+    setTimeout(() => slots.querySelector('.slot')?.focus({preventScroll:true}), 650); };
+  const shut = quick => { if (state !== 'work' && state !== 'work-still') return; unequip(); holo.hidden = true; hx = null; wk.inert = true; seer.setAttribute('aria-expanded', false); root.classList.remove('work', 'work-in'); if (!quick) history.replaceState(null, '', location.pathname+location.search);
+    if (state === 'work') { scene.work(false); scene.peek?.(false); if (!quick) sound.cue('fly'); } state = state === 'work' ? 'loop' : 'still'; };
   seer.addEventListener('click', work); seer.addEventListener('pointerenter', () => sound.more());
   btn.addEventListener('click', () => { if (state === 'work' || state === 'work-still') { shut(); seer.focus({preventScroll:true}); } });
-  desk.addEventListener('click', e => pick2(e.target.closest('.ico')));
-  side.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.f !== here) { open2(b.dataset.f); sound.cue('pick'); } });
-  list.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) { read(+b.dataset.i); sound.cue('pick'); } });
-  page.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = shelf.find(x => x.id === here).items.length;
-    if (b.classList.contains('back')) { unread(); list.querySelector(`[data-i="${item}"]`)?.focus(); } else if (b.classList.contains('next')) read((item+1)%n); else if (b.classList.contains('prev')) read((item-1+n)%n); });
-  win.querySelector('.shut').addEventListener('click', () => { const b = icons.find(x => x.dataset.f === here); close2(); b?.focus({preventScroll:true}); });
-  for (const b of win.querySelectorAll('.views button')) b.addEventListener('click', () => { const v = b.dataset.view; win.classList.toggle('list', v === 'list'); for (const x of win.querySelectorAll('.views button')) x.setAttribute('aria-pressed', x === b); });
-  find.addEventListener('input', fill);
-  // Escape goes back one step: from a project to its folder, from the folder to the desktop, from the desktop to the landing page
-  addEventListener('keydown', e => { if (e.key !== 'Escape' || (state !== 'work' && state !== 'work-still')) return; if (item >= 0) { const i = item; unread(); list.querySelector(`[data-i="${i}"]`)?.focus(); } else if (here) win.querySelector('.shut').click(); else { shut(); seer.focus({preventScroll:true}); } });
+  bags.addEventListener('click', e => openBag(e.target.closest('button')?.dataset.f));
+  slots.addEventListener('click', e => { const b = e.target.closest('.slot'); if (b) equip(+b.dataset.i, b); });
+  sheetEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !held) return; const f = shelf.find(x => x.id === held.f);
+    if (b.classList.contains('x')) unequip(); else if (b.classList.contains('go')) play(); else if (b.dataset.k) { frame(+b.dataset.k); sheetEl.querySelector(`.shots [data-k="${b.dataset.k}"]`)?.focus({preventScroll:true}); sound.cue('pick'); }
+    else if (b.classList.contains('next')) { const i = (held.i+1)%f.items.length; if (here !== f.id) { here = f.id; fillBag(); } equip(i, slots.children[i]); sheetEl.querySelector('h3').focus({preventScroll:true}); } });
+  // the keys: arrows move between the slots (four to a row, three on narrower screens) and between the bags; Q and E switch bags; Escape puts the item away, then leaves
+  slots.addEventListener('keydown', e => { const b = e.target.closest('.slot'); if (!b) return; const n = slots.children.length, cols = getComputedStyle(slots).gridTemplateColumns.split(' ').length, i = +b.dataset.i;
+    const to = {ArrowRight:i+1, ArrowLeft:i-1, ArrowDown:i+cols, ArrowUp:i-cols, Home:0, End:n-1}[e.key]; if (to == null) return; e.preventDefault(); const t = slots.children[Math.max(0, Math.min(n-1, to))]; b.tabIndex = -1; t.tabIndex = 0; t.focus(); });
+  bags.addEventListener('keydown', e => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const i = pouches.findIndex(b => b.dataset.f === here); openBag(pouches[(i+d+pouches.length)%pouches.length].dataset.f, true); });
+  addEventListener('keydown', e => { if (state !== 'work' && state !== 'work-still') return;
+    if (e.key === 'Escape') { if (held) unequip(); else { shut(); seer.focus({preventScroll:true}); } return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return; const d = {q:-1, e:1, '[':-1, ']':1}[e.key.toLowerCase()]; if (!d) return;
+    const i = pouches.findIndex(b => b.dataset.f === here); openBag(pouches[(i+d+pouches.length)%pouches.length].dataset.f); slots.querySelector('.slot')?.focus({preventScroll:true}); });
   const before = settle; settle = () => { before(); if (wanted) work(); };
 
   if (calm) quit(); else { fx?.size(); enter(); }
