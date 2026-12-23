@@ -100,7 +100,7 @@
   // the clock starts on the first picture: a picture that follows a long draw (the first one makes all the shaders) can carry a time stamp from before it was asked for
   const go = () => { if (run || !scene || document.hidden) return; run = true; last = null; requestAnimationFrame(tick); };
   // the scene, its avatar and its card pictures; the curl is drawn as they arrive
-  let ready; const bring = () => ready ??= (async () => { if (fx) canvas.dataset.keep = ''; await import('./studio/js/scene.js'); scene = window.studio; await scene.live(...fit(), n => arrived = Math.max(arrived, n*.9)); scene.skin($('#skin')); await scene.windows(entries()).then(() => float(true), () => {}); })();
+  let ready; const bring = () => ready ??= (async () => { if (fx) canvas.dataset.keep = ''; await import('./studio/js/scene.js'); scene = window.studio; await scene.live(...fit(), n => arrived = Math.max(arrived, n*.9)); scene.skin($('#skin')); float(true); })();
   const enter = async () => {
     const line = drawn(), cues = sound.load(); try { await bring(); await Promise.race([cues, wait(4000)]); arrived = 1; } catch { return quit(); }
     await line; await ask(); if (state !== 'load') return; root.classList.add('whole'); sound.cue('beat'); await wait(420); if (state !== 'load') return;
@@ -150,43 +150,38 @@
   tabs.forEach((b, i) => b.addEventListener('click', () => { if (root.classList.contains('float')) return gather(band === b.getAttribute('aria-controls') ? null : b.getAttribute('aria-controls')); deck.scrollTo({left:i*step(), behavior:calm ? 'auto' : 'smooth'}); }));
   deck.addEventListener('scroll', () => { const i = Math.round(deck.scrollLeft/step()); tabs.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); }, {passive:true});
 
-  // ---------- about me, live: four windows float round him, one for each part of his life (a band: the id of its card); pick one and it becomes the glass title of a table
-  // of what is in it, or grab one and throw it ----------
-  // what each window says, from the cards: its name, its icon, how many things are in it and the first of them
-  const entries = () => {
-    const doc = (svg, w, h, ink) => { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', w); c.setAttribute('height', h); c.removeAttribute('class');
-      for (const n of c.querySelectorAll('.s')) { n.removeAttribute('class'); for (const [k, v] of Object.entries({fill:'none', stroke:ink, 'stroke-width':2, 'stroke-linecap':'round', 'stroke-linejoin':'round'})) n.setAttribute(k, v); } return new XMLSerializer().serializeToString(c); };
-    const out = [];
-    for (const card of me.querySelectorAll('.card')) {
-      const label = card.querySelector('h3').textContent.trim(), band = card.id;
-      if (card.id === 'speaks') { const icon = doc(card.querySelector('h3 svg'), 96, 96, '#F4F4F5'); out.push({band, label, icon, langs:[...card.querySelectorAll('.langs li')].map(li => ({flag:doc(li.querySelector('svg'), 120, 80), name:li.textContent.trim()}))}); out.push({band, label:card.querySelector('h4').textContent.trim(), icon, chips:[...card.querySelectorAll('.skills li')].map(li => li.textContent.trim())}); continue; }
-      for (const li of card.querySelectorAll('li')) out.push({band, label, title:li.querySelector('b').textContent.trim(), sub:li.querySelector('span').textContent.trim(), year:li.querySelector('em').textContent.trim(), icon:doc(li.querySelector('svg'), 96, 96, card.id === 'now' ? '#FF3D7F' : '#F4F4F5'), hot:card.id === 'now'});
-    }
-    return [...me.querySelectorAll('.card')].map(card => { const mine = out.filter(it => it.band === card.id); return {band:card.id, cover:true, label:card.querySelector('h3').textContent.trim(), icon:doc(card.querySelector('h3 svg'), 96, 96, card.id === 'now' ? '#FF3D7F' : '#F4F4F5'), hot:card.id === 'now', count:tbCount(card), peek:mine.flatMap(it => it.langs ? it.langs.map(l => l.name) : [it.title ?? it.label])}; });
-  };
+  // ---------- about me, live: the parts of his life (a band: the id of its card) as an index of plain text beside him; pick one and it rises to be the glass title of a table
+  // of what is in it ----------
   const float = on => { root.classList.toggle('float', on); for (const b of tabs) if (on) { b.removeAttribute('aria-current'); b.setAttribute('aria-pressed', 'false'); } else { b.removeAttribute('aria-pressed'); } if (!on) tabs[0]?.setAttribute('aria-current', 'true'); };
   let band = null, press = null;
   // open one band (null closes it); quiet and at once when the way back does it
-  const gather = (b, hush) => { if (b === band) return; band = b; scene?.gather(b); for (const t of tabs) t.setAttribute('aria-pressed', t.getAttribute('aria-controls') === b); tbOpen(b, hush); if (b && !hush) sound.cue('fly'); };
-  // the table of a band: the band's window flies from where it rests to be the glass title (its name, icon, how many, and a close button), and what is in it comes
+  const gather = (b, hush) => { if (b === band) return; band = b; scene?.gather(b); for (const t of [...tabs, ...picks]) t.setAttribute('aria-pressed', (t.getAttribute('aria-controls') ?? t.dataset.b) === b); tbOpen(b, hush); if (b && !hush) sound.cue('fly'); };
+  // the index: a row for each part, its icon, name, how many and the first two of them
+  const tbCount = card => card.querySelectorAll(card.id === 'speaks' ? '.langs li' : 'li').length, index = $('#me .index'), first = card => card.id === 'speaks' ? [...card.querySelectorAll('.langs li')].map(li => li.textContent.trim()) : [...card.querySelectorAll('li b')].slice(0, 2).map(b => b.textContent.trim());
+  for (const card of me.querySelectorAll('.card')) { const b = document.createElement('button'), nm = document.createElement('span'), n = document.createElement('u'), pk = document.createElement('span');
+    b.type = 'button'; b.dataset.b = card.id; b.setAttribute('aria-pressed', 'false'); if (card.id === 'now') b.className = 'now'; nm.className = 'nm'; pk.className = 'pk';
+    nm.append(card.querySelector('h3 svg').cloneNode(true), card.querySelector('h3').textContent.trim()); n.textContent = tbCount(card); nm.append(n); pk.textContent = first(card).join(', '); b.append(nm, pk); index.append(b); }
+  const picks = [...index.children]; for (const p of picks) p.addEventListener('click', () => gather(band === p.dataset.b ? null : p.dataset.b));
+  // the table of a band: its row of the index rises to be the glass title (its name, icon, how many, and a close button), the other rows fade, and what is in it comes
   // in below as plain text, a row at a time: role, where and years (on phones where goes under the role); languages with their flags, then the skills.
-  // Closing sends the title back to the window, which comes back as it goes. He looks at the title while it is open.
+  // Closing sends the title back down to its row as the index comes back. He looks at the title while it is open.
   const tbl = $('#me .table'), tbCap = tbl.querySelector('.gl'), tbHeads = [...tbl.querySelectorAll('th')], tbRows = tbl.querySelector('tbody'), TB_HEADS = {studied:['Study', 'Where', 'Years'], speaks:['Language', '', '']};
-  const tbCount = card => card.querySelectorAll(card.id === 'speaks' ? '.langs li' : 'li').length;
+  // where a band's row of the index is on the stage: {x, y} its middle, w its width
+  const rowAt = b => { const p = picks.find(q => q.dataset.b === b), r = p?.getBoundingClientRect(), st = stage.getBoundingClientRect(); return r?.width ? {x:r.left+r.width/2-st.left, y:r.top+r.height/2-st.top, w:r.width} : null; };
   const tbFill = b => { const card = $('#'+b), t = q => q.textContent.trim(); tbl.classList.toggle('now', b === 'now'); tbCap.querySelector('.ic').innerHTML = card.querySelector('h3 svg').outerHTML; tbCap.querySelector('h3').textContent = t(card.querySelector('h3')); tbCap.querySelector('u').textContent = tbCount(card);
     tbCap.querySelector('.x').setAttribute('aria-label', `Close ${t(card.querySelector('h3'))}`); (TB_HEADS[b] ?? ['Role', 'Where', 'Years']).forEach((h, i) => tbHeads[i].textContent = h);
     tbRows.innerHTML = b === 'speaks' ? [...card.querySelectorAll('.langs li')].map(li => `<tr><td class="r" colspan="3">${li.querySelector('svg').outerHTML}${esc(t(li))}</td></tr>`).join('')+`<tr><td class="r">${esc(t(card.querySelector('h4')))}</td><td class="w all" colspan="2">${[...card.querySelectorAll('.skills li')].map(li => esc(t(li))).join(', ')}</td></tr>`
       : [...card.querySelectorAll('li')].map(li => `<tr><td class="r">${esc(t(li.querySelector('b')))}<span>${esc(t(li.querySelector('span')))}</span></td><td class="w">${esc(t(li.querySelector('span')))}</td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`).join('');
     [...tbRows.children].forEach((r, i) => r.style.setProperty('--i', i)); };
-  // the title from (or back to) a window at rest: {x, y, w} on the stage
+  // the title from (or back to) a row of the index: {x, y, w} on the stage
   const tbFly = (from, home) => { const r = tbCap.getBoundingClientRect(), st = stage.getBoundingClientRect(), far = `translate(${Math.round(st.left+from.x-r.left-r.width/2)}px,${Math.round(st.top+from.y-r.top-r.height/2)}px) scale(${(from.w/r.width).toFixed(3)})`;
     tbCap.style.transition = 'none'; tbCap.style.transform = home ? 'none' : far; tbCap.style.opacity = home ? 1 : .85; void tbCap.offsetWidth;
     tbCap.style.transition = `transform ${home ? .42 : .62}s cubic-bezier(.2,.8,.2,1),opacity ${home ? .42 : .3}s`; tbCap.style.transform = home ? far : 'none'; tbCap.style.opacity = home ? 0 : 1; };
   let tbWait = 0;
   const tbOpen = (b, hush) => { clearTimeout(tbWait); const was = !tbl.hidden;
-    if (!b) { scene?.glance(null); root.classList.remove('picked'); tbl.classList.remove('on'); if (!was) return; const from = !hush && !calm && scene?.rest(tbl.dataset.b); if (!from) { tbl.hidden = true; return; } tbFly(from, true); tbWait = setTimeout(() => { tbl.hidden = true; tbCap.style.cssText = ''; }, 440); return; }
+    if (!b) { scene?.glance(null); root.classList.remove('picked'); tbl.classList.remove('on'); if (!was) return; const from = !hush && !calm && rowAt(tbl.dataset.b); if (!from) { tbl.hidden = true; return; } tbFly(from, true); tbWait = setTimeout(() => { tbl.hidden = true; tbCap.style.cssText = ''; }, 440); return; }
     tbFill(b); tbl.dataset.b = b; tbl.hidden = false; tbCap.style.cssText = ''; root.classList.add('picked'); tbl.classList.remove('on'); void tbl.offsetWidth; tbl.classList.add('on');
-    const c = tbCap.getBoundingClientRect(), from = !hush && !calm && scene?.rest(b); scene?.glance(drawn2(c.left+c.width/2, c.top+c.height/2)); if (from) tbFly(from); };
+    const c = tbCap.getBoundingClientRect(), from = !hush && !calm && !was && rowAt(b); scene?.glance(drawn2(c.left+c.width/2, c.top+c.height/2)); if (from) tbFly(from); };
   tbCap.querySelector('.x').addEventListener('click', () => gather(null));
   // the stage as the page shows it: the drawing covers it as a video would (style.css), so part of it may be cut off; and the free part of it for a gathered band
   // (on wide screens the whole right side, down to the bottom unless the buttons reach across; on phones between the words and the buttons)
