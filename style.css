@@ -117,10 +117,10 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 .me-in .hint{--d:.45s}.me-in .dock{--d:.55s}
 /* the ring's buttons, under the window at the front (placed by site.js) */
 /* live: the parts of his life as an index of plain text, and a picked part as a table under its glass title; both in one place: on wide screens a column right of the
-   middle, clear of the right edge, with him framed on the left; on phones under him, at the bottom, over a dark fade so the words read. The buttons and hint are for the still page */
+   middle, clear of the right edge, the index about halfway down, with him framed on the left at its height; on phones under him, at the bottom, over a dark fade so the words read. The buttons and hint are for the still page */
 .index,.table{display:none}
 .float .hint,.float .dock{display:none}
-.float #me .index,.float #me .table{display:block;position:absolute;z-index:2;left:50%;top:clamp(20px,6vh,72px);width:min(500px,38vw);pointer-events:auto;text-shadow:0 1px 10px rgba(12,4,18,.85)}.float #me .table[hidden]{display:none}
+.float #me .index,.float #me .table{display:block;position:absolute;z-index:2;left:50%;top:max(12px,calc(50% - 200px));width:min(500px,38vw);pointer-events:auto;text-shadow:0 1px 10px rgba(12,4,18,.85)}.float #me .table[hidden]{display:none}
 .index{isolation:isolate;transition:opacity .35s .1s,visibility 0s}.picked #me .index{opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
 .index button{position:relative;display:block;width:100%;padding:16px 16px 15px;border:0;border-top:1px solid rgba(255,255,255,.12);background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;outline:0}.index button:last-child{border-bottom:1px solid rgba(255,255,255,.12)}
 .index button::before{content:"";position:absolute;z-index:-1;inset:-1px -6px;border-radius:17px;background:linear-gradient(135deg,rgba(128,128,140,.6),rgba(54,54,62,.62));border:1px solid rgba(255,61,127,.7);box-shadow:0 0 34px rgba(255,61,127,.3),0 16px 36px rgba(0,0,0,.4);opacity:0;transition:opacity .25s}

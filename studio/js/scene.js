@@ -303,7 +303,7 @@ const RINGPTS = 160, unit = n => { const g = new T.BufferGeometry().setFromPoint
 const loop = () => new T.LineLoop(unit(RINGPTS), new T.LineBasicMaterial({color:'#FFFFFF', transparent:true, opacity:0, depthWrite:false}));
 const hoop = quiet(() => { const l = loop(); float.add(l); return l; });
 let opened = 0, eye = null; const rests = {};
-const ASIDE = .17;
+const ASIDE = .17, LOWER = .09;
 const fresh = () => { held = null; band = null; aim = -1; spin = turnTo = 0; ringAt = null; for (const w of wins) { w.pos.set(0, YW+CEN, 0); w.vel.set(0, 0, 0); w.size = 0; w.fade = 0; w.out = false; w.obj.visible = false; } };
 // CSS pixels to metres, at a distance from the camera, from the drawing's height on the page (view, from site.js)
 const perPx = dist => 2*dist*Math.tan(cam.fov*Math.PI/360)/(view?.dh ?? innerHeight);
@@ -494,8 +494,9 @@ const frame = (dt, draw = true) => {
     y = A.part === 'back' ? mix(Q.y+mix(SW.ty, AB.Y0-CEN, v.frame(A.k)), AB.Y0, smooth(A.k, 5.2, 5.9))-v.ahead(A.k) : mix(AB.Y0+drop(kk)*smooth(kk, .35, 1.3), Q.y+mix(AB.Y0-CEN, SW.ty, smooth(kk, 7.6, 9.6)), smooth(kk, 4.4, 6))-v.ahead(kk);
     if (A.part === 'in') { const q = A.k-BLAST, s = q > 0 ? Math.exp(-q*4.5)*smooth(q, 0, .04) : 0; roll += s*.05*Math.sin(A.k*61); x += s*.07*Math.sin(A.k*53+1); y += s*.06*Math.sin(A.k*47+2); } }
   cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(roll);
-  // on wide screens, swimming in the empty space, he is framed left of the middle and the words have the right (ASIDE: how far, as a part of the picture's width)
-  if (A && !port) { const s = A.part === 'in' ? smooth(A.k, 7.6, 9.6) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, 1.4); if (s > 0) cam.translateX(s*ASIDE*2*d*Math.tan(cam.fov*Math.PI/360)*cam.aspect); }
+  // on wide screens, swimming in the empty space, he is framed left of the middle and a little low, at the height of the words beside him, which have the right
+  // (ASIDE and LOWER: how far, as parts of the picture's width and height)
+  if (A && !port) { const s = A.part === 'in' ? smooth(A.k, 7.6, 9.6) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, 1.4), h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*ASIDE*h*cam.aspect); cam.translateY(s*LOWER*h); } }
   glide(A, A ? Q.y : 0, dt, a);
   { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); for (const [m, f] of [[back, far], [deep, far-.1]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, 0, -f).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(q*f/far, q*f/far, 1); } }
   comp.render();
