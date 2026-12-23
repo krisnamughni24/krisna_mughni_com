@@ -175,13 +175,13 @@
     const where = li => { const a = li.querySelector('span a'), w = esc(t(li.querySelector('span'))); return a ? `<a href="${esc(a.href)}" target="_blank" rel="noopener">${w}</a>` : w; };
     const role = li => `<tr><td class="r">${esc(t(li.querySelector('b')))}<span>${where(li)}</span></td><td class="w">${where(li)}</td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`, [h4l, h4c] = card.querySelectorAll('h4');
     tbl.classList.toggle('kit', b === 'speaks');
-    // the skillset: three groups that open and close (skills open; languages and certifications shut), and each skill as the logos of its tools, or a word where a tool has none
+    // the skillset: three groups (a certification shows its issuer under its name, so the narrow first column fits the skill names) that open and close (skills open; languages and certifications shut), and each skill as the logos of its tools, or a word where a tool has none
     const group = (g, name, n, open) => `<tr class="sub" data-g="${g}"><th colspan="3"><button type="button" aria-expanded="${open}">${esc(name)}<u>${n}</u><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="m7 10 5 5 5-5"/></svg></button></th></tr>`;
     const tools = text => text.split(',').map(w => w.trim()).filter(Boolean).map(w => { const l = window.LOGOS?.[w]; return l ? `<span class="lg" data-c="${l.hex}" title="${esc(w)}" role="img" aria-label="${esc(w)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${l.path}"/></svg></span>` : `<span class="ch">${esc(w)}</span>`; }).join('');
     const kit = [...card.querySelectorAll('.kit li')], langs = [...card.querySelectorAll('.langs li')], certs = [...card.querySelectorAll('.certs li')];
     tbRows.innerHTML = b === 'speaks' ? group('skills', 'Skills', kit.length, true)+kit.map(li => `<tr data-g="skills"><td class="r">${esc(t(li.querySelector('b')))}</td><td class="w all tools" colspan="2">${tools(t(li.querySelector('span')))}</td></tr>`).join('')
         +group('langs', t(h4l), langs.length, false)+`<tr data-g="langs" class="hid"><td class="w all lang" colspan="3">${langs.map(li => `<i>${li.querySelector('svg').outerHTML}${esc(t(li))}</i>`).join('')}</td></tr>`
-        +group('certs', t(h4c), certs.length, false)+certs.map(li => role(li).replace('<tr>', '<tr data-g="certs" class="hid">')).join('')
+        +group('certs', t(h4c), certs.length, false)+certs.map(li => role(li).replace('<tr>', '<tr data-g="certs" class="hid">').replace('<td class="r">', '<td class="r" colspan="2">').replace(/<td class="w">.*?<\/td>/, '')).join('')
       : [...card.querySelectorAll('li')].map(role).join('');
     // a logo takes its brand's colour when pointed at, unless that colour would vanish on the dark
     for (const l of tbRows.querySelectorAll('.lg')) { const h = l.dataset.c, [r, g, bb] = [0, 2, 4].map(i => parseInt(h.slice(i, i+2), 16)/255); if (.2126*r+.7152*g+.0722*bb > .16) l.style.setProperty('--c', `#${h}`); }
