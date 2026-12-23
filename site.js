@@ -196,12 +196,14 @@
   const tbFly = (from, home) => { const r = tbCap.getBoundingClientRect(), st = stage.getBoundingClientRect(), far = `translate(${Math.round(st.left+from.x-r.left-r.width/2)}px,${Math.round(st.top+from.y-r.top-r.height/2)}px) scale(${(from.w/r.width).toFixed(3)})`;
     tbCap.style.transition = 'none'; tbCap.style.transform = home ? 'none' : far; tbCap.style.opacity = home ? 1 : .85; void tbCap.offsetWidth;
     tbCap.style.transition = `transform ${home ? .42 : .62}s cubic-bezier(.2,.8,.2,1),opacity ${home ? .42 : .3}s`; tbCap.style.transform = home ? far : 'none'; tbCap.style.opacity = home ? 0 : 1; };
-  // fit the table in the room: on wide screens it starts where the index does, higher if it would run off the bottom; on phones it stays under the words; taller still,
-  // it scrolls under its title
-  // (keep: a group was opened or closed, so the title stays where it is and only the rows below it change)
-  const tbBox = tbl.querySelector('.rows'), tbFit = keep => { const at = keep ? tbl.offsetTop : 0, sc = tbBox.scrollTop; tbl.classList.remove('scroll'); tbl.style.top = keep && shape === 'wide' ? `${at}px` : ''; tbBox.style.maxHeight = ''; if (tbl.hidden || !root.classList.contains('float')) return; const sheet = tbl.offsetParent; if (!sheet) return;
-    const wide = shape === 'wide', room = sheet.clientHeight-(wide ? 0 : $('#me h2').offsetTop+$('#me h2').offsetHeight+16), h = tbl.offsetHeight, top = !wide ? 0 : keep ? at : Math.max(0, Math.min(index.offsetTop, room-h));
-    if (wide) tbl.style.top = `${top}px`; if (top+h > room) { tbl.classList.add('scroll'); tbBox.style.maxHeight = `${Math.floor(room-top-(h-tbBox.offsetHeight))}px`; } tbBox.scrollTop = keep ? sc : 0; };
+  // fit the table in the room: on wide screens it sits in the middle of the screen, top to bottom, and glides there when a group opens or shuts; on phones it stays
+  // under the words; taller than the room, it scrolls under its title (keep: a group was opened or shut, so the rows keep where they were scrolled to)
+  const tbBox = tbl.querySelector('.rows'), tbFit = keep => { const sc = tbBox.scrollTop; tbl.classList.remove('scroll'); tbBox.style.maxHeight = ''; if (tbl.hidden || !root.classList.contains('float')) { tbl.style.top = ''; return; } const sheet = tbl.offsetParent; if (!sheet) return;
+    const h = tbl.offsetHeight, rows = tbBox.offsetHeight;
+    if (shape === 'wide') { const st = stage.getBoundingClientRect(), sr = sheet.getBoundingClientRect(), m = Math.max(92, st.height*.1), lo = st.top+m-sr.top, hi = st.bottom-m-sr.top, fit = h <= hi-lo;
+      tbl.style.top = `${Math.round(fit ? (lo+hi-h)/2 : lo)}px`; if (!fit) { tbl.classList.add('scroll'); tbBox.style.maxHeight = `${Math.floor(hi-lo-(h-rows))}px`; } }
+    else { tbl.style.top = ''; const room = sheet.clientHeight-($('#me h2').offsetTop+$('#me h2').offsetHeight+16); if (h > room) { tbl.classList.add('scroll'); tbBox.style.maxHeight = `${Math.floor(room-(h-rows))}px`; } }
+    tbBox.scrollTop = keep ? sc : 0; };
   addEventListener('resize', () => { if (band) tbFit(); });
   tbRows.addEventListener('click', e => { const lg = e.target.closest('span.lg'); if (lg) { for (const o of tbRows.querySelectorAll('.lg.tip')) if (o !== lg) o.classList.remove('tip'); lg.classList.add('tip'); clearTimeout(lg.tip); lg.tip = setTimeout(() => lg.classList.remove('tip'), 1800); return; }
     const btn = e.target.closest('tr.sub button'); if (!btn) return; const g = btn.closest('tr').dataset.g, open = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', open);
