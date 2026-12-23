@@ -233,12 +233,16 @@
   const lift = e => { if (!press) return; const p = press; press = null; if (p.shut) { if (!p.moved) gather(null); return; } scene.drop(); stage.style.cursor = ''; if (e?.pointerType === 'touch') scene.hover(9, 9); if (!p.moved) gather(scene.band(p.i)); };
   stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift); stage.addEventListener('pointerleave', () => { if (!press && scene && playing()) scene.hover(9, 9); });
 
-  // ---------- see my work: an inventory, as in a game. The four folders are bags, each project an item with a rarity; picked, it flies to his hand as a hologram ----------
-  // ---------- while he reaches for it, and its card opens beside him: for a game, its Steam trailer and screenshots ----------
-  // The bags and what is in them come from work.js. The scene (studio/js/scene.js) sends the cards into the bags and back (work), makes his reach (touch, touching, TOUCH),
-  // says where his hands are (hands) and on phones raises him above the inventory (peek). Without the scene, over the still picture, an item's card opens at once.
-  const shelf = window.WORK || [], wk = $('#work'), inv = wk.querySelector('.inv'), bags = inv.querySelector('.bags'), slots = inv.querySelector('.slots'), sheetEl = wk.querySelector('.item'), holo = wk.querySelector('.holo'), seer = $('#work-open');
-  let wanted = location.hash === '#work', here = 'game', held = null, reach = null, spot = null, hx = null, hy = 0, hold = 0, Hls;
+  // ---------- see my work: an inventory, as in a game. The four folders are bags, each project an item with a rarity; picked, he reaches out and it appears ----------
+  // ---------- at his fingertip as a companion (a cat, a hen, a tee, a console...), goes to stand beside him facing its card, and the card opens: for a game, its Steam trailer ----------
+  // The bags and what is in them come from work.js. The scene (studio/js/scene.js) sends the cards into the bags and back (work), makes his reach (touch), brings the
+  // companion (summon, perch, release; studio/js/props.js), puts him where there is room (stand) and on phones raises him above the inventory (peek).
+  // Without the scene, over the still picture, an item's card opens at once.
+  // each bag in order of year, then name; a game still to come goes after the rest, and items without a year go by name
+  const yearOf = it => { const c = (it.chips || []).find(c => /^\d{4}$/.test(c) || c === 'Coming soon'); return c === 'Coming soon' ? 1e4 : c ? +c : 0; };
+  for (const f of window.WORK || []) f.items.sort((a, b) => yearOf(a)-yearOf(b) || a.name.localeCompare(b.name, 'en', {sensitivity:'base'}));
+  const shelf = window.WORK || [], wk = $('#work'), inv = wk.querySelector('.inv'), bags = inv.querySelector('.bags'), slots = inv.querySelector('.slots'), sheetEl = wk.querySelector('.item'), seer = $('#work-open');
+  let wanted = location.hash === '#work', here = 'game', held = null, Hls;
   const seen = new Set(), esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="${d}"/></svg>`;
   const GO = {next:'m9 5 7 7-7 7', out:'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5', shut:'M6 6l12 12M18 6 6 18', pin:'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', play:'M8 5.5v13l10.5-6.5z', lock:'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z'};
   // the rarities: a game out on Steam is legendary, one still to come is locked, what I made myself is epic, a business is rare
@@ -283,39 +287,39 @@
     if (held !== mine || !v.isConnected) return; if (!Hls.isSupported()) return fail();
     const h = new Hls(); h.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { h.destroy(); fail(); } }); h.loadSource(src); h.attachMedia(v); v.hls = h; v.play().catch(() => {}); };
   const quiet = () => { const v = sheetEl.querySelector('video'); if (v) { v.pause(); v.hls?.destroy(); } sound.duck(false); };
-  // where things are: the drawing's -1..1 to the section's own pixels and back; his hand on the side of the card (the one further right on the screen)
-  const mine2 = ([nx, ny]) => { const v = look(), r = stage.getBoundingClientRect(), w = wk.getBoundingClientRect(); return [r.left-w.left+v.ox+(nx+1)/2*v.dw, r.top-w.top+v.oy+(1-ny)/2*v.dh]; };
+  // where things are: the section's own pixels to the drawing's -1..1
   const drawn2 = (x, y) => { const v = look(), r = stage.getBoundingClientRect(), w = wk.getBoundingClientRect(); x += w.left; y += w.top; return [(x-r.left-v.ox)/v.dw*2-1, 1-(y-r.top-v.oy)/v.dh*2]; };
-  const palm = () => { const h = state === 'work' && scene?.hands?.(); if (!h) return null; if (shape !== 'wide') { const w = wk.getBoundingClientRect(); return [w.width*.7, w.height*.25]; } const p = h.L.x > h.R.x ? h.L : h.R; return mine2([p.x, p.y]); };
-  // (on phones the item's sheet covers his hands, so the hologram floats by his shoulder, above the sheet, and he does not reach)
-  const OFF = () => shape === 'wide' ? [-Math.min(90, innerWidth*.05), -Math.min(100, innerHeight*.11)] : [0, 0];
   const dirs = () => pouches.map(b => { const q = b.getBoundingClientRect(), w = wk.getBoundingClientRect(); return drawn2(q.left+q.width/2-w.left, q.top+q.height/2-w.top); });
-  // the hologram stays where he reached for it until he lets go, then it rides at his hand
-  const ride = () => { if (!held || !state.startsWith('work')) { hold = 0; return; } const h = palm(), [ox, oy] = OFF(), t = reach && scene.touching() >= 0 ? spot : h ? [h[0]+ox, h[1]+oy] : spot;
-    if (t) { if (hx == null) [hx, hy] = t; hx += (t[0]-hx)*.16; hy += (t[1]-hy)*.16; holo.style.transform = `translate(${hx.toFixed(1)}px,${hy.toFixed(1)}px)`; } if (reach && scene.touching() < 0) reach = null; hold = requestAnimationFrame(ride); };
-  // equip: the card opens, and where the scene runs he reaches out while the item flies from its slot to where his hand will be, and stays there as a hologram
+  // the room between the inventory and the card (on wide screens): he stands in its left part, the companion in its right part, facing the card;
+  // on phones he stays in the middle and the companion sits in front of him by his head, above the card's sheet. (pad: the middle of the companion's pad; px: its size)
+  const room = () => { const w = wk.getBoundingClientRect(), H = w.height;
+    if (shape !== 'wide') { const px = Math.min(122, w.width*.31); return {cx:w.width/2, px, pad:[w.width*.8, H*.19+px*.5], face:.3, near:1.6}; }
+    const iv = inv.getBoundingClientRect(), x0 = iv.right-w.left, m = iv.left-w.left, cw = parseFloat(getComputedStyle(sheetEl).width) || w.width*.4, x1 = w.width-m-cw, gap = x1-x0;
+    const px = Math.min(260, H*.3, gap*.42); return {cx:x0+gap*.34, px, pad:[Math.min(x0+gap*.8, x1-px*.56-10), H*.62+px*.5], face:.82, reach:[x0+gap*.6, H*.5]}; };
+  const stand = () => { if (state === 'work') scene.stand?.(shape === 'wide' ? drawn2(room().cx, 0)[0] : 0); };
+  // what each item becomes beside him, and the colour of its rarity
+  const PAL = {game:'console', rnd:'laptop', learn:'tablet'}, TINT = {gold:'#F5B84B', epic:'#B67CFF', rare:'#5AA8FF', soon:'#9A9AA4'};
+  // equip: the card opens, and where the scene runs he reaches out while the item's picture flies from its slot to his fingertip, where the companion appears
   const equip = (i, from) => { const f = bag(), it = f.items[i], same = held?.f === here && held.i === i; quiet(); held = {f:here, i};
     for (const b of slots.children) b.setAttribute('aria-pressed', +b.dataset.i === i); spread(f, i); sheetEl.hidden = false; sheetEl.scrollTop = 0; root.classList.add('holding'); sound.cue('pick');
-    holo.className = `holo ${tier(f, it)}`; holo.querySelector('img').src = `work/${it.slug}-s.webp`; const h = palm();
-    if (!h || calm) { holo.hidden = true; return; }
-    const [ox, oy] = OFF(); spot = [h[0]+ox, h[1]+oy]; holo.hidden = false; holo.classList.add('off'); if (hx == null || holo.dataset.away) [hx, hy] = spot; delete holo.dataset.away;
-    if (!same && shape === 'wide' && scene.touch(...drawn2(...spot))) reach = {t:0};
-    // the picture flies from the slot to his hand
-    const q = (from || slots.children[i])?.getBoundingClientRect(), w = wk.getBoundingClientRect(), hw = holo.offsetWidth || 160;
+    if (same || state !== 'work' || calm || !scene?.summon) return;
+    const L = room(), t = tier(f, it), reached = !!L.reach && scene.touch(...drawn2(...L.reach)), to = reached ? L.reach : [L.pad[0], L.pad[1]-L.px*.5];
+    scene.summon({kind:it.pal || PAL[f.id] || 'console', pic:`work/${it.slug}.webp`, word:it.name.toUpperCase(), color:TINT[t], soon:!!it.soon, at:drawn2(...L.pad), px:L.px, face:L.face, near:L.near || 0});
+    // the picture flies from the slot into his fingertip (or to where the companion will be), shrinking as it goes in
+    const q = (from || slots.children[i])?.getBoundingClientRect(), w = wk.getBoundingClientRect();
     if (q?.width) { const fl = document.createElement('div'); fl.className = 'flyer'; fl.innerHTML = `<img src="work/${it.slug}-s.webp" alt="">`; Object.assign(fl.style, {left:`${q.left}px`, top:`${q.top}px`, width:`${q.width}px`, height:`${q.height}px`}); document.body.append(fl);
-      const tx = w.left+spot[0]-hw*.12-q.left, ty = w.top+spot[1]-hw*.3-q.top; fl.style.transformOrigin = '0 0';
-      fl.animate([{transform:'none', opacity:1}, {transform:`translate(${tx}px,${ty}px) scale(${hw/q.width},${hw*215/460/q.height})`, opacity:.9}], {duration:760, easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish = () => { fl.remove(); if (held?.f === f.id && held.i === i) holo.classList.remove('off'); }; }
-    else holo.classList.remove('off');
-    if (!hold) hold = requestAnimationFrame(ride); };
-  const unequip = () => { if (!held) return; const was = held; quiet(); held = null; reach = null; sheetEl.hidden = true; root.classList.remove('holding'); holo.classList.add('off'); holo.dataset.away = 1; for (const b of slots.children) b.setAttribute('aria-pressed', false);
-    setTimeout(() => { if (!held) holo.hidden = true; }, 360); if (was.f === here) slots.querySelector(`[data-i="${was.i}"]`)?.focus({preventScroll:true}); };
+      const tx = w.left+to[0]-q.left-q.width/2, ty = w.top+to[1]-q.top-q.height/2;
+      fl.animate([{transform:'none', opacity:1}, {transform:`translate(${tx*.7}px,${ty*.7-40}px) scale(.8) rotate(-8deg)`, opacity:1, offset:.6}, {transform:`translate(${tx}px,${ty}px) scale(.12) rotate(-14deg)`, opacity:0}], {duration:reached ? 900 : 560, easing:'cubic-bezier(.3,.7,.3,1)'}).onfinish = () => fl.remove(); } };
+  const unequip = () => { if (!held) return; const was = held; quiet(); held = null; sheetEl.hidden = true; root.classList.remove('holding'); scene?.release?.(); for (const b of slots.children) b.setAttribute('aria-pressed', false);
+    if (was.f === here) slots.querySelector(`[data-i="${was.i}"]`)?.focus({preventScroll:true}); };
+  addEventListener('resize', () => { if (state !== 'work') return; stand(); const L = room(); scene.perch?.(drawn2(...L.pad), L.px); });
   // the inventory comes and goes: the name and the skills leave, the cards fly into the bags, and the inventory comes in as they arrive
   const work = () => { if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
     state = state === 'still' ? 'work-still' : 'work'; wk.inert = false; seer.setAttribute('aria-expanded', true); history.replaceState(null, '', '#work'); root.classList.add('work'); sound.more(); fillBag();
-    if (state === 'work') { requestAnimationFrame(() => { scene.work(true, dirs()); if (shape !== 'wide') scene.peek?.(true); }); sound.cue('fly'); } requestAnimationFrame(() => root.classList.add('work-in'));
+    if (state === 'work') { requestAnimationFrame(() => { scene.work(true, dirs()); stand(); if (shape !== 'wide') scene.peek?.(true); }); sound.cue('fly'); } requestAnimationFrame(() => root.classList.add('work-in'));
     setTimeout(() => slots.querySelector('.slot')?.focus({preventScroll:true}), 650); };
-  const shut = quick => { if (state !== 'work' && state !== 'work-still') return; unequip(); holo.hidden = true; hx = null; wk.inert = true; seer.setAttribute('aria-expanded', false); root.classList.remove('work', 'work-in'); if (!quick) history.replaceState(null, '', location.pathname+location.search);
-    if (state === 'work') { scene.work(false); scene.peek?.(false); if (!quick) sound.cue('fly'); } state = state === 'work' ? 'loop' : 'still'; };
+  const shut = quick => { if (state !== 'work' && state !== 'work-still') return; unequip(); wk.inert = true; seer.setAttribute('aria-expanded', false); root.classList.remove('work', 'work-in'); if (!quick) history.replaceState(null, '', location.pathname+location.search);
+    if (state === 'work') { scene.work(false); scene.stand?.(0); scene.peek?.(false); if (!quick) sound.cue('fly'); } state = state === 'work' ? 'loop' : 'still'; };
   seer.addEventListener('click', work); seer.addEventListener('pointerenter', () => sound.more());
   btn.addEventListener('click', () => { if (state === 'work' || state === 'work-still') { shut(); seer.focus({preventScroll:true}); } });
   bags.addEventListener('click', e => openBag(e.target.closest('button')?.dataset.f));

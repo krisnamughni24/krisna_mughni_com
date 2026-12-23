@@ -176,8 +176,8 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 /* a faint floor grid round him, as in an equipment screen */
 #work::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:44px 44px;-webkit-mask:radial-gradient(60% 70% at 50% 58%,#000,transparent);mask:radial-gradient(60% 70% at 50% 58%,#000,transparent);opacity:0;transition:opacity .8s}
 .work-in #work::before{opacity:1}
-.legend span,.slot,.tier,.holo{--t:var(--soon)}
-:is(.legend span,.slot,.tier,.holo).gold{--t:var(--gold)}:is(.legend span,.slot,.tier,.holo).epic{--t:var(--epic)}:is(.legend span,.slot,.tier,.holo).rare{--t:var(--rare)}
+.legend span,.slot,.tier{--t:var(--soon)}
+:is(.legend span,.slot,.tier).gold{--t:var(--gold)}:is(.legend span,.slot,.tier).epic{--t:var(--epic)}:is(.legend span,.slot,.tier).rare{--t:var(--rare)}
 /* the inventory */
 .inv{position:absolute;left:var(--x);top:clamp(96px,13vh,124px);bottom:var(--y);width:min(420px,31vw);display:flex;flex-direction:column;padding:22px 22px 20px;border-radius:24px;background:rgba(28,24,34,.62);border:1px solid var(--line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 90px rgba(0,0,0,.45);opacity:0;transform:translateX(-24px);transition:opacity .5s,transform .6s cubic-bezier(.16,.84,.24,1)}
 .work-in .inv{opacity:1;transform:none;transition-delay:.35s}
@@ -217,7 +217,7 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 #work kbd+kbd{margin-left:-3px}
 .keys kbd:not(:first-child){margin-left:8px}.keys kbd+kbd{margin-left:-3px}
 /* the item he holds */
-#work .item{position:absolute;z-index:3;right:var(--x);top:clamp(96px,13vh,124px);width:min(410px,30vw);max-height:calc(100% - clamp(96px,13vh,124px) - var(--y));overflow:auto;scrollbar-width:none;padding:20px;border-radius:24px;background:rgba(28,24,34,.72);border:1px solid var(--line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 90px rgba(0,0,0,.5);animation:equip .5s cubic-bezier(.16,.84,.24,1)}
+#work .item{position:absolute;z-index:3;right:var(--x);top:clamp(96px,13vh,124px);width:min(640px,40vw);max-height:calc(100% - clamp(96px,13vh,124px) - var(--y));overflow:auto;scrollbar-width:none;padding:20px;border-radius:24px;background:rgba(28,24,34,.72);border:1px solid var(--line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 90px rgba(0,0,0,.5);animation:equip .5s cubic-bezier(.16,.84,.24,1)}
 #work .item::-webkit-scrollbar{display:none}
 #work .item[hidden]{display:none}
 @keyframes equip{from{opacity:0;transform:translateX(26px) scale(.98)}}
@@ -240,7 +240,7 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 .item .media .nov span{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:12px;background:rgba(14,14,15,.6);border:1px solid rgba(255,255,255,.2)}
 .shots{display:flex;gap:7px;margin-top:9px;overflow-x:auto;scrollbar-width:none;padding:2px}
 .shots::-webkit-scrollbar{display:none}
-.shots button{position:relative;flex:none;width:76px;aspect-ratio:16/9;padding:0;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:#0b0a0e;overflow:hidden;cursor:pointer;opacity:.7;transition:opacity .2s,border-color .2s}
+.shots button{position:relative;flex:none;width:clamp(76px,6.4vw,104px);aspect-ratio:16/9;padding:0;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:#0b0a0e;overflow:hidden;cursor:pointer;opacity:.7;transition:opacity .2s,border-color .2s}
 .shots button img{width:100%;height:100%;object-fit:cover;display:block}
 .shots button svg{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;color:#fff;filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))}
 .shots button:hover{opacity:1}
@@ -263,18 +263,9 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 .item .acts svg{width:15px;height:15px}
 .item .acts button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink)}
 .item .acts button:hover{background:rgba(255,255,255,.1)}
-/* the hologram in his hand: the item's picture, tilted, glowing in its rarity's colour, with scan lines */
-#work .holo{position:absolute;left:0;top:0;z-index:2;width:clamp(110px,10.5vw,180px);pointer-events:none;opacity:1;transition:opacity .35s}
-#work .holo[hidden]{display:none}
-#work .holo.off{opacity:0}
-.holo .h{position:relative;display:block;margin:-30% 0 0 -12%;border-radius:10px;overflow:hidden;border:1px solid var(--t);box-shadow:0 0 34px color-mix(in srgb,var(--t) 65%,transparent);transform:perspective(600px) rotateY(-24deg) rotateZ(-6deg);animation:hum 3.2s ease-in-out infinite;opacity:.94}
-.holo img{display:block;width:100%;aspect-ratio:460/215;object-fit:cover}
-.holo .h::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px),linear-gradient(120deg,transparent 30%,rgba(255,255,255,.18) 45%,transparent 60%);background-size:auto,250% 100%;animation:sheen 3.2s linear infinite}
-@keyframes hum{50%{transform:perspective(600px) rotateY(-20deg) rotateZ(-4deg) translateY(-6px)}}
-@keyframes sheen{from{background-position:0 0,120% 0}to{background-position:0 0,-120% 0}}
 .flyer{position:fixed;z-index:40;pointer-events:none;border-radius:10px;overflow:hidden;box-shadow:0 0 30px rgba(255,61,127,.6)}
 .flyer img{display:block;width:100%;height:100%;object-fit:cover}
-@media(max-width:1180px) and (min-aspect-ratio:9/10){.inv{width:min(360px,33vw);padding:18px}.slots{grid-template-columns:repeat(3,1fr)}#work .item{width:min(360px,33vw);padding:16px}#work .keys{display:none}}
+@media(max-width:1180px) and (min-aspect-ratio:9/10){.inv{width:min(360px,33vw);padding:18px}.slots{grid-template-columns:repeat(3,1fr)}#work .item{width:min(440px,38vw);padding:16px}#work .keys{display:none}}
 @media(max-height:720px) and (min-aspect-ratio:9/10){.inv,#work .item{top:84px}#work .item{max-height:calc(100% - 84px - var(--y))}.legend{display:none}}
 /* tall screens: him at the top, the inventory along the bottom, the item as a sheet over it */
 @media(max-aspect-ratio:9/10){
@@ -289,9 +280,8 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
   @keyframes sheet{from{transform:translateY(40%);opacity:.4}}
   .item h3{font-size:26px}
   .item .acts a{flex:1;justify-content:center}
-  #work .holo{width:120px}
 }
-@media(prefers-reduced-motion:reduce){.slot,#work .item,.holo .h,.holo .h::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.slot,#work .item{animation:none}}
 /* the covers of businesses that have no photos yet */
 .cover{display:grid;place-items:center;overflow:hidden;color:#fff;font-weight:700;letter-spacing:-.04em;line-height:.92;text-align:center;text-transform:uppercase}
 .cover.pet{background:radial-gradient(120% 90% at 30% 20%,#2F7D73,#163D3A)}
