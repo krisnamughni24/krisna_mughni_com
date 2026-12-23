@@ -173,7 +173,9 @@
     tbCap.querySelector('.x').setAttribute('aria-label', `Close ${t(card.querySelector('h3'))}`); (TB_HEADS[b] ?? ['Role', 'Where', 'Years']).forEach((h, i) => tbHeads[i].textContent = h);
     // where: a link to the place's own site when the card has one
     const where = li => { const a = li.querySelector('span a'), w = esc(t(li.querySelector('span'))); return a ? `<a href="${esc(a.href)}" target="_blank" rel="noopener">${w}</a>` : w; };
-    const role = li => `<tr><td class="r">${esc(t(li.querySelector('b')))}<span>${where(li)}</span></td><td class="w">${where(li)}</td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`, [h4l, h4c] = card.querySelectorAll('h4');
+    // a role (or a study): the mark of the place first, when logos.js has it, then the role, with the place under it on phones
+    const logo = li => { const a = li.querySelector('span a'), w = t(li.querySelector('span')).split(',')[0].trim(); return window.LOGOS?.[w] ? mark(w, a ? 'a' : 'span', a ? ` href="${esc(a.href)}" target="_blank" rel="noopener" tabindex="-1"` : '') : ''; };
+    const role = li => `<tr><td class="r"><div class="ci">${logo(li)}<p>${esc(t(li.querySelector('b')))}<span>${where(li)}</span></p></div></td><td class="w">${where(li)}</td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`, [h4l, h4c] = card.querySelectorAll('h4');
     tbl.classList.toggle('kit', b === 'speaks');
     // the skillset: three groups that open and close (skills open; languages and certifications shut); each skill is the marks of its tools, each certification its issuer's mark and its title
     const group = (g, name, n, open) => `<tr class="sub" data-g="${g}"><th colspan="3"><button type="button" aria-expanded="${open}">${esc(name)}<u>${n}</u><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="m7 10 5 5 5-5"/></svg></button></th></tr>`;
@@ -203,6 +205,8 @@
   addEventListener('resize', () => { if (band) tbFit(); });
   tbRows.addEventListener('click', e => { const lg = e.target.closest('span.lg'); if (lg) { for (const o of tbRows.querySelectorAll('.lg.tip')) if (o !== lg) o.classList.remove('tip'); lg.classList.add('tip'); clearTimeout(lg.tip); lg.tip = setTimeout(() => lg.classList.remove('tip'), 1800); return; }
     const btn = e.target.closest('tr.sub button'); if (!btn) return; const g = btn.closest('tr').dataset.g, open = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', open);
+    // one group at a time: opening a group shuts whichever other one was open
+    if (open) for (const o of tbRows.querySelectorAll(`tr.sub:not([data-g="${g}"]) button[aria-expanded="true"]`)) { o.setAttribute('aria-expanded', false); for (const r of tbRows.querySelectorAll(`tr[data-g="${o.closest('tr').dataset.g}"]:not(.sub)`)) r.classList.add('hid'); }
     let k = 0; for (const r of tbRows.querySelectorAll(`tr[data-g="${g}"]:not(.sub)`)) { r.classList.toggle('hid', !open); if (open) { r.style.setProperty('--k', k++); r.classList.remove('rise'); void r.offsetWidth; r.classList.add('rise'); } } tbFit(true); if (open && tbl.classList.contains('scroll')) tbBox.scrollTo({top:btn.closest('tr').offsetTop-4, behavior:calm ? 'auto' : 'smooth'}); sound.cue('pick'); });
   let tbWait = 0;
   const tbOpen = (b, hush) => { clearTimeout(tbWait); const was = !tbl.hidden;
