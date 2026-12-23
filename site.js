@@ -338,7 +338,7 @@
 
   // ---------- contact me: the curl on his head sends a signal, he shoots up out of the city into the night sky and floats beside the frequencies (studio/js/scene.js);
   // he reaches for the frequency under the pointer, and a message folds into a paper plane that he throws to the signal tower as the visitor's email app opens with it ----------
-  const ct = $('#ct'), ctBtn = $('#contact'), freq = $('#ct .freq'), form = $('#ct .msg'), say = $('#ct .say'), toast = $('#ct .toast'), beam = $('#ct .beam'), plane = $('#ct svg.plane'), writer = $('#ct .write'), MAIL = 'krisnamughni24@gmail.com';
+  const ct = $('#ct'), ctBtn = $('#contact'), freq = $('#ct .freq'), form = $('#ct .msg'), say = $('#ct .say'), toast = $('#ct .toast'), plane = $('#ct svg.plane'), writer = $('#ct .write'), MAIL = 'krisnamughni24@gmail.com';
   let ctAsked = location.hash === '#contact', flew = false, sayEnd = 0, aimAt = null;
   const ctOpen = on => { ctBtn.setAttribute('aria-expanded', on); ct.inert = !on; history.replaceState(null, '', on ? '#contact' : location.pathname+location.search); };
   // the drawing's -1..1 to the stage's CSS pixels and back, and an element's box on the stage
@@ -362,8 +362,8 @@
     if (!scene.ct()) { state = 'loop'; root.classList.remove('ct', 'ct-away'); return; } state = 'ct-down'; sound.cue('fly');
   };
   // the heart in the header plays everything again: contact closes at once
-  const ctReset = () => { if (!ct.inert) ctOpen(false); aimAt = null; beam.classList.remove('on'); say.classList.remove('on'); toast.classList.remove('on'); root.classList.remove('ct', 'ct-away', 'ct-in', 'ctx'); ctAsked = false; };
-  // each picture: the way up and down, the bubble by his head and the line from his hand to the frequency he reaches for
+  const ctReset = () => { if (!ct.inert) ctOpen(false); aimAt = null; say.classList.remove('on'); toast.classList.remove('on'); root.classList.remove('ct', 'ct-away', 'ct-in', 'ctx'); ctAsked = false; };
+  // each picture: the way up and down, and the bubble by his head
   const ctFollow = () => {
     if (ctAsked && state === 'loop') return contact();
     if (state === 'ct-up') { const q = scene.ct(); if (!q) return; if (q.part !== 'sig' && !flew) { flew = true; sound.cue('fly'); }
@@ -372,11 +372,9 @@
     else if (state === 'ct-down') { const q = scene.ct(); if (!q || q.up < .3) root.classList.remove('ct-away'); if (!q) { state = 'loop'; root.classList.replace('ct', 'ctx'); setTimeout(() => root.classList.remove('ctx'), 2100); } }
     if (state !== 'ct') return;
     if (say.classList.contains('on')) { if (performance.now() > sayEnd) say.classList.remove('on'); const hd = scene.headAt(); if (hd) { const [x, y] = css(hd); say.style.setProperty('--sx', `${Math.round(x)}px`); say.style.setProperty('--sl', `${Math.round(x)}px`); say.style.setProperty('--sy', `${Math.round(y-say.offsetHeight)}px`); } }
-    const h = aimAt && scene.hands(), s = h?.aim?.side; beam.classList.toggle('on', !!s && scene.touching() > .25);
-    if (s) { const [hx, hy] = css([h[s].x, h[s].y]), b = spot(aimAt), tx = b.l+6, ty = b.t+b.h/2, mx = (hx+tx)/2, my = Math.min(hy, ty)-50; beam.firstChild.setAttribute('d', `M${hx.toFixed(1)} ${hy.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`); beam.lastChild.setAttribute('cx', tx); beam.lastChild.setAttribute('cy', ty); }
   };
   // a frequency under the pointer (or the keys): it lights up, he reaches for it and looks at it
-  const point = el => { if (el === aimAt) return; aimAt?.classList.remove('on'); aimAt = el; if (!el) { beam.classList.remove('on'); if (state === 'ct') { scene.point(null); scene.lookAt(null); } return; }
+  const point = el => { if (el === aimAt) return; aimAt?.classList.remove('on'); aimAt = el; if (!el) { if (state === 'ct') { scene.point(null); scene.lookAt(null); } return; }
     el.classList.add('on'); if (state !== 'ct' || calm) return; const b = spot(el), p = toNdc(b.l+24, b.t+b.h/2); scene.point(p); scene.lookAt(p); };
   ct.addEventListener('pointerover', e => { const c = e.target.closest('.ch'); if (c && e.pointerType !== 'touch' && c !== aimAt) { point(c); sound.cue('pick'); } });
   ct.addEventListener('pointerout', e => { const c = e.target.closest('.ch'); if (c && !c.contains(e.relatedTarget)) point(null); });

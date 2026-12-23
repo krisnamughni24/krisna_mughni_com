@@ -344,10 +344,7 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 #ct .say.on{opacity:1;transform:translate(var(--sx,0),var(--sy,0))}
 #ct .toast{position:absolute;left:50%;bottom:clamp(24px,7vh,64px);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;margin:0;padding:14px 18px;border-radius:16px;background:rgba(26,22,32,.92);border:1px solid rgba(255,61,127,.5);font-size:15.5px;font-weight:500;line-height:1.35;box-shadow:0 10px 40px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,16px);transition:opacity .3s,transform .4s cubic-bezier(.16,.84,.24,1)}
 #ct .toast::before{content:'✓';display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--pink);color:#160B10;font-weight:700}#ct .toast.on{opacity:1;transform:translate(-50%,0)}
-/* the line from his hand to the frequency he reaches for, and the paper plane */
-#ct .beam{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:0;transition:opacity .3s}#ct .beam.on{opacity:1}
-#ct .beam path{fill:none;stroke:var(--pink);stroke-width:2.5;stroke-dasharray:2 9;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(255,61,127,.8));animation:flow .6s linear infinite}#ct .beam circle{fill:var(--pink);filter:drop-shadow(0 0 8px var(--pink))}
-@keyframes flow{to{stroke-dashoffset:-11}}
+/* the paper plane */
 #ct svg.plane{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;opacity:0;fill:var(--ink);stroke:none;filter:drop-shadow(0 0 14px rgba(255,61,127,.75))}#ct svg.plane path+path{fill:none;stroke:#C9C2D0;stroke-width:1}
 /* coming in, one after another */
 #ct .head,#ct .radio{opacity:0;filter:blur(6px);transition:opacity .4s,filter .4s,transform .4s}#ct .head{transform:translateY(18px)}#ct .radio{transform:translateY(-42%) scale(.97)}
