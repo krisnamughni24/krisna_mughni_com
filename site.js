@@ -156,31 +156,53 @@
   let band = null, press = null;
   // open one band (null closes it); quiet and at once when the way back does it
   const gather = (b, hush) => { if (b === band) return; band = b; scene?.gather(b); for (const t of [...tabs, ...picks]) t.setAttribute('aria-pressed', (t.getAttribute('aria-controls') ?? t.dataset.b) === b); tbOpen(b, hush); if (b && !hush) sound.cue('fly'); };
-  // the index: a row for each part, its icon, name, how many and the first two of them
-  const tbCount = card => card.querySelectorAll(card.id === 'speaks' ? '.langs li' : 'li').length, index = $('#me .index'), first = card => card.id === 'speaks' ? [...card.querySelectorAll('.langs li')].map(li => li.textContent.trim()) : [...card.querySelectorAll('li b')].slice(0, 2).map(b => b.textContent.trim());
+  // the index: a row for each part, its icon, name, how many and the first two of them (for the skillset, its skills and how many certifications)
+  const tbCount = card => card.querySelectorAll(card.id === 'speaks' ? '.kit li' : 'li').length, index = $('#me .index'), first = card => card.id === 'speaks' ? [...[...card.querySelectorAll('.kit b')].map(b => b.textContent.trim()), `${card.querySelectorAll('.certs li').length} certifications`] : [...card.querySelectorAll('li b')].slice(0, 2).map(b => b.textContent.trim());
   for (const card of me.querySelectorAll('.card')) { const b = document.createElement('button'), nm = document.createElement('span'), n = document.createElement('u'), pk = document.createElement('span');
     b.type = 'button'; b.dataset.b = card.id; b.setAttribute('aria-pressed', 'false'); if (card.id === 'now') b.className = 'now'; nm.className = 'nm'; pk.className = 'pk';
     nm.append(card.querySelector('h3 svg').cloneNode(true), card.querySelector('h3').textContent.trim()); n.textContent = tbCount(card); nm.append(n); pk.textContent = first(card).join(', '); b.append(nm, pk); index.append(b); }
   const picks = [...index.children]; for (const p of picks) p.addEventListener('click', () => gather(band === p.dataset.b ? null : p.dataset.b));
   // the table of a band: its row of the index rises to be the glass title (its name, icon, how many, and a close button), the other rows fade, and what is in it comes
-  // in below as plain text, a row at a time: role, where and years (on phones where goes under the role); languages with their flags, then the skills.
+  // in below as plain text, a row at a time: role, where (a link to the place's own site) and years (on phones where goes under the role); for the skillset, each skill and the tools and frameworks
+  // it takes, the languages with their flags, then the certifications. A table taller than the room scrolls under its title.
   // Closing sends the title back down to its row as the index comes back. He looks at the title while it is open.
-  const tbl = $('#me .table'), tbCap = tbl.querySelector('.gl'), tbHeads = [...tbl.querySelectorAll('th')], tbRows = tbl.querySelector('tbody'), TB_HEADS = {studied:['Study', 'Where', 'Years'], speaks:['Language', '', '']};
+  const tbl = $('#me .table'), tbCap = tbl.querySelector('.gl'), tbHeads = [...tbl.querySelectorAll('th')], tbRows = tbl.querySelector('tbody'), TB_HEADS = {studied:['Study', 'Where', 'Years'], speaks:['Skill', 'Tools and frameworks', '']};
   // where a band's row of the index is on the stage: {x, y} its middle, w its width
   const rowAt = b => { const p = picks.find(q => q.dataset.b === b), r = p?.getBoundingClientRect(), st = stage.getBoundingClientRect(); return r?.width ? {x:r.left+r.width/2-st.left, y:r.top+r.height/2-st.top, w:r.width} : null; };
   const tbFill = b => { const card = $('#'+b), t = q => q.textContent.trim(); tbl.classList.toggle('now', b === 'now'); tbCap.querySelector('.ic').innerHTML = card.querySelector('h3 svg').outerHTML; tbCap.querySelector('h3').textContent = t(card.querySelector('h3')); tbCap.querySelector('u').textContent = tbCount(card);
     tbCap.querySelector('.x').setAttribute('aria-label', `Close ${t(card.querySelector('h3'))}`); (TB_HEADS[b] ?? ['Role', 'Where', 'Years']).forEach((h, i) => tbHeads[i].textContent = h);
-    tbRows.innerHTML = b === 'speaks' ? [...card.querySelectorAll('.langs li')].map(li => `<tr><td class="r" colspan="3">${li.querySelector('svg').outerHTML}${esc(t(li))}</td></tr>`).join('')+`<tr><td class="r">${esc(t(card.querySelector('h4')))}</td><td class="w all" colspan="2">${[...card.querySelectorAll('.skills li')].map(li => esc(t(li))).join(', ')}</td></tr>`
-      : [...card.querySelectorAll('li')].map(li => `<tr><td class="r">${esc(t(li.querySelector('b')))}<span>${esc(t(li.querySelector('span')))}</span></td><td class="w">${esc(t(li.querySelector('span')))}</td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`).join('');
+    // where: a link to the place's own site when the card has one
+    const where = li => { const a = li.querySelector('span a'), w = esc(t(li.querySelector('span'))); return a ? `<a href="${esc(a.href)}" target="_blank" rel="noopener">${w}</a>` : w; };
+    const role = li => `<tr><td class="r">${esc(t(li.querySelector('b')))}<span>${where(li)}</span></td><td class="w">${where(li)}</td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`, [h4l, h4c] = card.querySelectorAll('h4');
+    tbl.classList.toggle('kit', b === 'speaks');
+    // the skillset: three groups that open and close (skills open; languages and certifications shut), and each skill as the logos of its tools, or a word where a tool has none
+    const group = (g, name, n, open) => `<tr class="sub" data-g="${g}"><th colspan="3"><button type="button" aria-expanded="${open}">${esc(name)}<u>${n}</u><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="m7 10 5 5 5-5"/></svg></button></th></tr>`;
+    const tools = text => text.split(',').map(w => w.trim()).filter(Boolean).map(w => { const l = window.LOGOS?.[w]; return l ? `<span class="lg" data-c="${l.hex}" title="${esc(w)}" role="img" aria-label="${esc(w)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${l.path}"/></svg></span>` : `<span class="ch">${esc(w)}</span>`; }).join('');
+    const kit = [...card.querySelectorAll('.kit li')], langs = [...card.querySelectorAll('.langs li')], certs = [...card.querySelectorAll('.certs li')];
+    tbRows.innerHTML = b === 'speaks' ? group('skills', 'Skills', kit.length, true)+kit.map(li => `<tr data-g="skills"><td class="r">${esc(t(li.querySelector('b')))}</td><td class="w all tools" colspan="2">${tools(t(li.querySelector('span')))}</td></tr>`).join('')
+        +group('langs', t(h4l), langs.length, false)+`<tr data-g="langs" class="hid"><td class="w all lang" colspan="3">${langs.map(li => `<i>${li.querySelector('svg').outerHTML}${esc(t(li))}</i>`).join('')}</td></tr>`
+        +group('certs', t(h4c), certs.length, false)+certs.map(li => role(li).replace('<tr>', '<tr data-g="certs" class="hid">')).join('')
+      : [...card.querySelectorAll('li')].map(role).join('');
+    // a logo takes its brand's colour when pointed at, unless that colour would vanish on the dark
+    for (const l of tbRows.querySelectorAll('.lg')) { const h = l.dataset.c, [r, g, bb] = [0, 2, 4].map(i => parseInt(h.slice(i, i+2), 16)/255); if (.2126*r+.7152*g+.0722*bb > .16) l.style.setProperty('--c', `#${h}`); }
     [...tbRows.children].forEach((r, i) => r.style.setProperty('--i', i)); };
   // the title from (or back to) a row of the index: {x, y, w} on the stage
   const tbFly = (from, home) => { const r = tbCap.getBoundingClientRect(), st = stage.getBoundingClientRect(), far = `translate(${Math.round(st.left+from.x-r.left-r.width/2)}px,${Math.round(st.top+from.y-r.top-r.height/2)}px) scale(${(from.w/r.width).toFixed(3)})`;
     tbCap.style.transition = 'none'; tbCap.style.transform = home ? 'none' : far; tbCap.style.opacity = home ? 1 : .85; void tbCap.offsetWidth;
     tbCap.style.transition = `transform ${home ? .42 : .62}s cubic-bezier(.2,.8,.2,1),opacity ${home ? .42 : .3}s`; tbCap.style.transform = home ? far : 'none'; tbCap.style.opacity = home ? 0 : 1; };
+  // fit the table in the room: on wide screens it starts where the index does, higher if it would run off the bottom; on phones it stays under the words; taller still,
+  // it scrolls under its title
+  // (keep: a group was opened or closed, so the title stays where it is and only the rows below it change)
+  const tbBox = tbl.querySelector('.rows'), tbFit = keep => { const at = keep ? tbl.offsetTop : 0, sc = tbBox.scrollTop; tbl.classList.remove('scroll'); tbl.style.top = keep && shape === 'wide' ? `${at}px` : ''; tbBox.style.maxHeight = ''; if (tbl.hidden || !root.classList.contains('float')) return; const sheet = tbl.offsetParent; if (!sheet) return;
+    const wide = shape === 'wide', room = sheet.clientHeight-(wide ? 0 : $('#me h2').offsetTop+$('#me h2').offsetHeight+16), h = tbl.offsetHeight, top = !wide ? 0 : keep ? at : Math.max(0, Math.min(index.offsetTop, room-h));
+    if (wide) tbl.style.top = `${top}px`; if (top+h > room) { tbl.classList.add('scroll'); tbBox.style.maxHeight = `${Math.floor(room-top-(h-tbBox.offsetHeight))}px`; } tbBox.scrollTop = keep ? sc : 0; };
+  addEventListener('resize', () => { if (band) tbFit(); });
+  tbRows.addEventListener('click', e => { const btn = e.target.closest('tr.sub button'); if (!btn) return; const g = btn.closest('tr').dataset.g, open = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', open);
+    let k = 0; for (const r of tbRows.querySelectorAll(`tr[data-g="${g}"]:not(.sub)`)) { r.classList.toggle('hid', !open); if (open) { r.style.setProperty('--k', k++); r.classList.remove('rise'); void r.offsetWidth; r.classList.add('rise'); } } tbFit(true); if (open && tbl.classList.contains('scroll')) tbBox.scrollTo({top:btn.closest('tr').offsetTop-4, behavior:calm ? 'auto' : 'smooth'}); sound.cue('pick'); });
   let tbWait = 0;
   const tbOpen = (b, hush) => { clearTimeout(tbWait); const was = !tbl.hidden;
-    if (!b) { scene?.glance(null); root.classList.remove('picked'); tbl.classList.remove('on'); if (!was) return; const from = !hush && !calm && rowAt(tbl.dataset.b); if (!from) { tbl.hidden = true; return; } tbFly(from, true); tbWait = setTimeout(() => { tbl.hidden = true; tbCap.style.cssText = ''; }, 440); return; }
-    tbFill(b); tbl.dataset.b = b; tbl.hidden = false; tbCap.style.cssText = ''; root.classList.add('picked'); tbl.classList.remove('on'); void tbl.offsetWidth; tbl.classList.add('on');
+    if (!b) { scene?.glance(null); root.classList.remove('picked'); tbl.classList.remove('on'); if (!was) return; const from = !hush && !calm && rowAt(tbl.dataset.b); if (!from) { tbl.hidden = true; return; } tbFly(from, true); tbWait = setTimeout(() => { tbl.hidden = true; tbCap.style.cssText = ''; tbFit(); }, 440); return; }
+    tbFill(b); tbl.dataset.b = b; tbl.hidden = false; tbCap.style.cssText = ''; root.classList.add('picked'); tbFit(); tbl.classList.remove('on'); void tbl.offsetWidth; tbl.classList.add('on');
     const c = tbCap.getBoundingClientRect(), from = !hush && !calm && !was && rowAt(b); scene?.glance(drawn2(c.left+c.width/2, c.top+c.height/2)); if (from) tbFly(from); };
   tbCap.querySelector('.x').addEventListener('click', () => gather(null));
   // the stage as the page shows it: the drawing covers it as a video would (style.css), so part of it may be cut off; and the free part of it for a gathered band
