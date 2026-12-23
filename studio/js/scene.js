@@ -60,8 +60,9 @@ const shadeAvatar = () => boy.vrm.scene.traverse(o => { if (o.isMesh) for (const
 
 // ---------- the picture: [wide, tall] values side by side ----------
 const pick = (a, b) => port ? b : a, stage = new T.Group(); sc.add(stage); let step;
-// [picture in cards/, name, folder's label, folder] for each card; the folders are those of See my work in site.js and work.js, in their order
-const WORKS = [['kokoro-ai','Kokoro.AI','R&D','rnd'],['nusantara-opera','Nusantara Opera','R&D','rnd'],['stronghold','Stronghold: Nusantara','R&D','rnd'],['nusantara-music','Nusantara Music','R&D','rnd'],['mba-lab','MBA Lab','E-Learning','learn'],['mba-draw','MBA Draw','E-Learning','learn'],['let-me-out','Let Me Out','GameDev','game'],['laga-klenik','Laga Klenik','R&D','rnd'],['unrivaled-heroes','Unrivaled Heroes','GameDev','game']], FOLDERS = ['biz','game','rnd','learn'];
+// [picture in cards/, name, folder's label, folder] for each card of the landing page: the two courses, Nusantara Music and the six newest games (the order of
+// GameDev in See my work), mixed so that each kind has cards in front; the folders are those of See my work in site.js and work.js, in their order
+const WORKS = [['reka','REKA','GameDev','game'],['mba-lab','MBA Lab','E-Learning','learn'],['unrivaled-heroes','Unrivaled Heroes','GameDev','game'],['nusantara-music','Nusantara Music','R&D','rnd'],['grim-trials','Grim Trials','GameDev','game'],['mba-draw','MBA Draw','E-Learning','learn'],['brokenlore-miki-chan','BrokenLore: MIKI-CHAN','GameDev','game'],['project-jurit','Project: Jurit','GameDev','game'],['ugly-within','Ugly Within','GameDev','game']], FOLDERS = ['biz','game','rnd','learn'];
 // ---------- the entrance, in seconds from its first frame ----------
 // He is made. Out of the heart-shaped curl of the loading screen a line draws his wireframe; curled up in empty space, eyes closed,
 // he gathers light in his hands; it spreads through him as clay, then colour; he opens his eyes, lets go, and the cards fly out while the camera circles him once.
@@ -456,6 +457,7 @@ let hair; const wind = w => { if (!hair) hair = [...(boy.vrm.springBoneManager?.
 // in the bags; another bag sends them back into their own button, shrinking and fading, and its own fly out. The equipped item's card comes forward and the others dim;
 // on wide screens it comes to a spot beside him, on the side of the item's card (BAG.show), turned to the camera, for him to touch.
 // A bag's pictures are loaded when it is first opened (and kept); its cards are drawn while it is open and let go of when it is shut.
+const BN = new T.Vector3(), bagYaw = () => Math.atan2(cam.position.x-BAG.show.x, cam.position.z-BAG.show.z)-.55; // the brought card faces between the camera and him
 const BAG = {name:null, cards:[], focus:null, show:null}, bagPics = {}, bagG = new T.Group(); sc.add(bagG);
 const bagPic = src => bagPics[src] ??= new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 // where the cards float: round him on the landing's ellipse, both sides in turn, the far ones behind him, higher and lower in turn; smaller when there are many
@@ -468,7 +470,10 @@ const bagTick = (dt, t) => {
     const k = clamp((c.t-c.i*.05)/.9), e = 1-(1-k)**3, [a0, y0, sz] = c.at, a = a0+wave(t, 1, c.i*.2)*.13, f = c.f += ((BAG.focus == null ? 0 : BAG.focus === c.slug ? 1 : -1)-c.f)*Math.min(1, dt*5);
     const m = c.mesh; m.position.set(Math.sin(a)*rx, y0+wave(t, 1, c.i*1.7)*.045, Math.cos(a)*rz); m.rotation.set(wave(t, 1, c.i)*.03, az+Math.sin(a)*.72, Math.sin(c.i*2.1)*.1+.05);
     m.scale.setScalar(sz*(1+Math.max(0, f)*(BAG.show ? .3 : .14)));
-    if (f > 0 && BAG.show) { const g = f*f*(3-2*f); m.position.lerp(BAG.show, g); m.rotation.set(m.rotation.x*(1-g), mix(m.rotation.y, Math.atan2(cam.position.x-m.position.x, cam.position.z-m.position.z), g), m.rotation.z*(1-g)+g*.04); }
+    if (f > 0 && BAG.show) { const g = f*f*(3-2*f), yaw = bagYaw(); m.position.lerp(BAG.show, g); m.rotation.set(m.rotation.x*(1-g), mix(m.rotation.y, yaw, g), m.rotation.z*(1-g)+g*.04);
+      // his fingertip never goes through it: where it would, the card is pushed back along its face's normal, and springs back as his hand leaves
+      let need = 0; if (reach?.card === c.slug && reach.side) { const tip = boy.vrm.humanoid.getRawBoneNode((reach.side === 'R' ? 'right' : 'left')+'MiddleDistal')?.getWorldPosition(V6); if (tip) { BN.set(Math.sin(yaw), 0, Math.cos(yaw)); need = Math.max(0, .035-tip.sub(m.position).dot(BN)); } }
+      c.push = Math.max(need, (c.push || 0)-dt*.5); if (c.push > 0) m.position.addScaledVector(BN.set(Math.sin(yaw), 0, Math.cos(yaw)), -c.push); }
     else if (f > 0) m.position.addScaledVector(V5.copy(cam.position).sub(m.position).normalize(), f*.35);
     if (q) { m.position.lerp(q, 1-e); m.scale.multiplyScalar(mix(.14, 1, e)); m.rotation.z *= e; }
     // the card he touches gives a little and lights up at the moment of his touch
@@ -615,7 +620,7 @@ window.studio = {
   // the equipped item's card comes to the spot beside him (show) and he touches it there with his right hand, which is on the camera's side as he turns
   // towards the card; false if its card is not there yet
   touchCard(slug) { const c = BAG.cards.find(c => c.mine && c.slug === slug && c.mesh.visible); if (!c || !BAG.show || away(now)) return false;
-    reach = {t:0, at:[0, 0], world:BAG.show.clone().add(V6.set(-.1, -.05, .12)), card:slug, hand:'R'}; return true; },
+    const y = bagYaw(); reach = {t:0, at:[0, 0], world:BAG.show.clone().add(V6.set(Math.sin(y)*.05, -.06, Math.cos(y)*.05)), card:slug, hand:'R'}; return true; },
   // he turns towards the item's card on the right while it is open (on), and back
   face(on) { WK.faceTo = on ? 1 : 0; },
   touching() { return reach ? reach.t : -1; },

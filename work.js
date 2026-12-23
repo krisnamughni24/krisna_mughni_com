@@ -4,7 +4,7 @@
 // cover: instead of a picture, a cover of the name in that colour (style.css), for a project with no picture at all.
 // role and about are left out where they are not known yet; a project's page shows them only once they are filled in.
 // steam: a game's Steam app, its trailer (played from Steam's own servers, under store_trailers/) and how many of its store screenshots are in work/steam/
-// (<slug>-<n>.webp and the small <slug>-<n>s.webp); soon: not out yet on Steam.
+// (<slug>-<n>.webp and the small <slug>-<n>s.webp); date: its release on Steam (GameDev is shown newest first); soon: not out yet on Steam.
 // Each bag is shown by year, then name (site.js).
 window.WORK = [
   {id:'biz', name:'Gurita Bisnis', unit:'businesses', line:'Pet and poultry shops, clothing, caffès and hobbies', items:[
@@ -35,29 +35,29 @@ window.WORK = [
       desc:'Sheet music from Print Gakufu (ぷりんと楽譜).', link:['Visit the site', 'https://www.print-gakufu.com/']},
   ]},
   {id:'game', name:'GameDev', unit:'games', line:'Games on Steam', items:[
-    {slug:'let-me-out', steam:{app:'1269520', trailer:'1269520/733560/013c99d732c2920592fe6013e56c0791b80f6873/1751212353', shots:5}, name:'Let Me Out', meta:'4Happy Studio · 2024', chips:['4Happy Studio', 'PID Games', '2024'],
+    {slug:'let-me-out', date:'2024-08-08', steam:{app:'1269520', trailer:'1269520/733560/013c99d732c2920592fe6013e56c0791b80f6873/1751212353', shots:5}, name:'Let Me Out', meta:'4Happy Studio · 2024', chips:['4Happy Studio', 'PID Games', '2024'],
       desc:'Alvin, a ten-year-old indigo child, searches for his mother in Mata Koetjhing, an old Javanese village, helped by his little sister’s spirit, a pet spider and the potions he brews.', link:['View on Steam', 'https://store.steampowered.com/app/1269520/']},
-    {slug:'tellers-duty', steam:{app:'3428570', trailer:'3428570/1022648883/ef259304d1233da42f4dc08fd5f3d0c0740ec4be/1781249104', shots:5}, name:'Teller’s Duty', meta:'Hiscory · 2026', chips:['Hiscory', 'Gamersky Games', '2026'],
+    {slug:'tellers-duty', date:'2026-06-12', steam:{app:'3428570', trailer:'3428570/1022648883/ef259304d1233da42f4dc08fd5f3d0c0740ec4be/1781249104', shots:5}, name:'Teller’s Duty', meta:'Hiscory · 2026', chips:['Hiscory', 'Gamersky Games', '2026'],
       desc:'1980: a teller’s job at Kertasia Bank, where a foolish government sets strange rules. Strict policies, difficult customers and hard choices, while saving for a mother’s hospital bills.', link:['View on Steam', 'https://store.steampowered.com/app/3428570/']},
-    {slug:'sumatra', steam:{app:'610900', trailer:'610900/355176/730bd3560809f85b630a737f9b2fee202e36c051/1751108539', shots:5}, name:'Sumatra: Fate of Yandi', meta:'Cloak and Dagger Games · 2019', chips:['Cloak and Dagger Games', '2019'],
+    {slug:'sumatra', date:'2019-05-15', steam:{app:'610900', trailer:'610900/355176/730bd3560809f85b630a737f9b2fee202e36c051/1751108539', shots:5}, name:'Sumatra: Fate of Yandi', meta:'Cloak and Dagger Games · 2019', chips:['Cloak and Dagger Games', '2019'],
       desc:'After a landslide, Yandi has to find his way home through the rainforest of Sumatra, in a point-and-click adventure full of Indonesian folklore and nature.', link:['View on Steam', 'https://store.steampowered.com/app/610900/']},
-    {slug:'unrivaled-heroes', steam:{app:'2690830', trailer:'2690830/858033/45dbe6ec1f6e671fefcb0dace0024672f93a0d57/1750943643', shots:5}, name:'Unrivaled Heroes: 2.5D Brawler', meta:'GingerSun Games · 2026', chips:['GingerSun Games', 'Soft Source', '2026'],
+    {slug:'unrivaled-heroes', date:'2026-10-15', steam:{app:'2690830', trailer:'2690830/858033/45dbe6ec1f6e671fefcb0dace0024672f93a0d57/1750943643', shots:5}, name:'Unrivaled Heroes: 2.5D Brawler', meta:'GingerSun Games · 2026', chips:['GingerSun Games', 'Soft Source', '2026'],
       desc:'A side-scrolling beat-’em-up with many heroes, each with their own martial arts and skills, epic bosses and local co-op for up to four players.', link:['View on Steam', 'https://store.steampowered.com/app/2690830/']},
-    {slug:'legends-of-crystal', steam:{app:'1765090', trailer:'1765090/658375/f50f0a13b5769f92ce9d754ed32d42c8d687a0de/1751028618', shots:5}, name:'Legends of Crystal', meta:'GingerSun Games · 2024', chips:['GingerSun Games', '2024'],
+    {slug:'legends-of-crystal', date:'2024-06-28', steam:{app:'1765090', trailer:'1765090/658375/f50f0a13b5769f92ce9d754ed32d42c8d687a0de/1751028618', shots:5}, name:'Legends of Crystal', meta:'GingerSun Games · 2024', chips:['GingerSun Games', '2024'],
       desc:'A turn-based RPG that brings Nusantara and Japan together: a child chosen by a god sets out to save a crystal split into six powers.', link:['View on Steam', 'https://store.steampowered.com/app/1765090/']},
-    {slug:'grim-trials', steam:{app:'2621930', trailer:'2621930/1864314627/8ca2da13b43aaf120f6960ca83e09e8ecb57eb97/1787803852', shots:5}, name:'Grim Trials', meta:'Glory Jam · 2026', chips:['Glory Jam', 'Soft Source', '2026'],
+    {slug:'grim-trials', date:'2026-08-20', steam:{app:'2621930', trailer:'2621930/1864314627/8ca2da13b43aaf120f6960ca83e09e8ecb57eb97/1787803852', shots:5}, name:'Grim Trials', meta:'Glory Jam · 2026', chips:['Glory Jam', 'Soft Source', '2026'],
       desc:'Hack and blast through the Academy, a training ground for would-be Grim Reapers, and uncover the life and the love you had before you died.', link:['View on Steam', 'https://store.steampowered.com/app/2621930/']},
-    {slug:'brokenlore-follow', steam:{app:'2846530', trailer:'2846530/444799271/62441f7a8287a45921fb826a1f12ae068ca01ff5/1772527969', shots:5}, name:'BrokenLore: FOLLOW', meta:'Serafini Productions · 2026', chips:['Serafini Productions', 'Soft Source', '2026'],
+    {slug:'brokenlore-follow', date:'2026-06-01', steam:{app:'2846530', trailer:'2846530/444799271/62441f7a8287a45921fb826a1f12ae068ca01ff5/1772527969', shots:5}, name:'BrokenLore: FOLLOW', meta:'Serafini Productions · 2026', chips:['Serafini Productions', 'Soft Source', '2026'],
       desc:'First-person psychological horror about Anne, who faces bullying, self-acceptance and worthlessness among surreal, symbolic creatures.', link:['View on Steam', 'https://store.steampowered.com/app/2846530/']},
-    {slug:'brokenlore-miki-chan', steam:{app:'3975870', trailer:'3975870/390416873/f7c0c8fbb082c501b8d8297f7ce13099ae331682/1773664660', shots:5}, soon:true, name:'BrokenLore: MIKI-CHAN', meta:'Serafini Productions · 2027', chips:['Serafini Productions', 'Soft Source', '2027'],
+    {slug:'brokenlore-miki-chan', date:'2027', steam:{app:'3975870', trailer:'3975870/390416873/f7c0c8fbb082c501b8d8297f7ce13099ae331682/1773664660', shots:5}, soon:true, name:'BrokenLore: MIKI-CHAN', meta:'Serafini Productions · 2027', chips:['Serafini Productions', 'Soft Source', '2027'],
       desc:'First-person psychological horror in a Japanese high school, where Miki-chan, a virtual assistant, turns jealous and obsessive.', link:['View on Steam', 'https://store.steampowered.com/app/3975870/']},
     {slug:'ugly-within', steam:{app:'5179740', trailer:'5179740/1850834558/8f55aff9401691b2b2dbd2c5c0b184d324205663/1793377342', shots:5}, soon:true, name:'Ugly Within | 醜イ', meta:'Yamaitachi · Coming soon', chips:['Yamaitachi', 'Serafini Productions', 'Coming soon'],
       desc:'Third-person survival horror in a traditional Japanese estate: switch between Shu, who sees the past, and Reiko, an exorcist, to uncover the secrets of the Kamata family.', link:['View on Steam', 'https://store.steampowered.com/app/5179740/']},
     {slug:'project-jurit', steam:{app:'3550400', trailer:'3550400/878146/5b154ade64107b7d3fdd3687e9d5161554287da5/1750859860', shots:5}, soon:true, name:'Project: Jurit', meta:'Afternoon Studio · Coming soon', chips:['Afternoon Studio', 'Coming soon'],
       desc:'Zombie survival horror in an Indonesian school, about survival, friendship and people facing a supernatural outbreak.', link:['View on Steam', 'https://store.steampowered.com/app/3550400/']},
-    {slug:'azuras-crystals', steam:{app:'3104580', trailer:'3104580/737035/a2208ecb8b78b0bc0fa6f5ee0e975009c7a2ebde/1750975128', shots:5}, name:'Azura’s Crystals', meta:'Cranky Alien Games · 2024', chips:['Cranky Alien Games', 'Soft Source', '2024'],
+    {slug:'azuras-crystals', date:'2024-12-12', steam:{app:'3104580', trailer:'3104580/737035/a2208ecb8b78b0bc0fa6f5ee0e975009c7a2ebde/1750975128', shots:5}, name:'Azura’s Crystals', meta:'Cranky Alien Games · 2024', chips:['Cranky Alien Games', 'Soft Source', '2024'],
       desc:'An adventure with Azura, who bonds with mythical creatures through the Primalis Crystals and makes the choices that shape her fate.', link:['View on Steam', 'https://store.steampowered.com/app/3104580/']},
-    {slug:'reka', steam:{app:'1737870', trailer:'1737870/753628113/da82add4f4a1f74a39862b071af66ebaad2ebb98/1793008874', shots:5}, name:'REKA', meta:'Emberstorm Entertainment · 2026', chips:['Emberstorm Entertainment', 'Fireshine Games', '2026'],
+    {slug:'reka', date:'2026-10-26', steam:{app:'1737870', trailer:'1737870/753628113/da82add4f4a1f74a39862b071af66ebaad2ebb98/1793008874', shots:5}, name:'REKA', meta:'Emberstorm Entertainment · 2026', chips:['Emberstorm Entertainment', 'Fireshine Games', '2026'],
       desc:'A cozy witch game drawn from Slavic folklore: build and decorate a walking chicken-legged hut and learn witchcraft from Baba Jaga.', link:['View on Steam', 'https://store.steampowered.com/app/1737870/']},
   ]},
   {id:'rnd', name:'Research and Development', short:'R&D', unit:'projects', line:'Browser games and AI tools', items:[
@@ -73,8 +73,8 @@ window.WORK = [
     {slug:'stronghold-nusantara', name:'Stronghold: Nusantara', meta:'Strategy game', chips:['Browser', 'Strategy game'],
       desc:'A castle-building strategy game set in a Nusantara kingdom, in the spirit of Stronghold Crusader.',
       about:'A first playable prototype, about building walls and castles.', link:['Open the game', 'https://strongholdnusantara.vercel.app/']},
-    {slug:'laga-klenik', name:'Laga Klenik', meta:'Battle game', chips:['Browser', 'Battle game'],
-      desc:'A lane-battle game in the spirit of Miragine War, with wayang puppets and Indonesian folk ghosts.', link:['Open the game', 'https://lagaklenik.vercel.app/']},
+    {slug:'laga-klenik', name:'Laga Klenik', meta:'Lane-battle strategy', chips:['Browser', 'Strategy game', '32 spirits'],
+      desc:'A lane-battle strategy game staged as a wayang shadow-puppet show: two camps send spirits from Indonesian folklore down one long lane, and the first to burn down the other side’s gunungan wins. A 12-night story, 1 vs 1, 2 vs 2, survive until dawn and two players on one keyboard, in two looks: painted puppets on white cloth or silhouettes on a lit screen.', link:['Open the game', 'https://lagaklenik.vercel.app/']},
   ]},
   {id:'learn', name:'E-Learning', unit:'tools', line:'Learn business by doing', items:[
     {slug:'mba-draw', name:'MBA Draw', meta:'Diagram editor', chips:['Browser', 'Diagram editor'],

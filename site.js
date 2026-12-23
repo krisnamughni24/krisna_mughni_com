@@ -238,45 +238,50 @@
   // The bags and what is in them come from work.js. The scene (studio/js/scene.js) sends the cards into the bags and back (work), makes his reach (touch),
   // moves him (stand) and on phones raises him above the inventory (peek).
   // Without the scene, over the still picture, an item's card opens at once.
-  // each bag in order of year, then name; a game still to come goes after the rest, and items without a year go by name
-  const yearOf = it => { const c = (it.chips || []).find(c => /^\d{4}$/.test(c) || c === 'Coming soon'); return c === 'Coming soon' ? 1e4 : c ? +c : 0; };
-  for (const f of window.WORK || []) f.items.sort((a, b) => yearOf(a)-yearOf(b) || a.name.localeCompare(b.name, 'en', {sensitivity:'base'}));
+  // the order in each bag: GameDev newest first (by its release date; a game still to come before the rest), Gurita Bisnis by kind of business, in the order work.js
+  // lists the kinds (group), then by name; the others by name
+  const byName = (a, b) => a.name.localeCompare(b.name, 'en', {sensitivity:'base'}), when = it => it.date || (it.soon ? '9999' : '');
+  for (const f of window.WORK || []) { const kinds = [...new Set(f.items.map(it => it.group))];
+    f.items.sort(f.id === 'game' ? (a, b) => when(b).localeCompare(when(a)) || byName(a, b) : f.id === 'biz' ? (a, b) => kinds.indexOf(a.group)-kinds.indexOf(b.group) || byName(a, b) : byName); }
   const shelf = window.WORK || [], wk = $('#work'), inv = wk.querySelector('.inv'), bags = inv.querySelector('.bags'), slots = inv.querySelector('.slots'), sheetEl = wk.querySelector('.item'), seer = $('#work-open');
   let wanted = location.hash === '#work', here = 'game', held = null, Hls;
-  const seen = new Set(), esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="${d}"/></svg>`;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="${d}"/></svg>`;
   const GO = {next:'m9 5 7 7-7 7', out:'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5', shut:'M6 6l12 12M18 6 6 18', pin:'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', play:'M8 5.5v13l10.5-6.5z', lock:'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z'};
-  // the rarities: a game out on Steam is legendary, one still to come is locked, what I made myself is epic, a business is rare
-  const TIER = {gold:['Legendary', 'on Steam'], epic:['Epic', 'made by me'], rare:['Rare', 'a business'], soon:['Coming soon', 'not out yet']};
+  // the rarities: a game out on Steam is legendary, one still to come is locked, a business is rare; what I made myself (epic) shows no rarity
+  const TIER = {gold:['Legendary', 'on Steam'], epic:null, rare:['Rare', 'a business'], soon:['Coming soon', 'not out yet']};
   const tier = (f, it) => f.id === 'game' ? (it.soon ? 'soon' : 'gold') : f.id === 'biz' ? 'rare' : 'epic';
   const pic = (it, big) => it.cover ? `<span class="pic cover ${it.cover}">${esc(it.name)}</span>` : `<img class="pic" src="work/${it.slug}${big ? '' : '-s'}.webp" alt="" loading="lazy" decoding="async">`;
   const bag = () => shelf.find(f => f.id === here), named = f => f.short || f.name;
   inv.querySelector('.n').textContent = `${shelf.reduce((n, f) => n+f.items.length, 0)} items`;
   bags.innerHTML = shelf.map(f => `<button type="button" role="tab" data-f="${f.id}" aria-controls="inv-slots" aria-label="${esc(f.name)}, ${f.items.length} ${f.unit}"><span>${esc(named(f))}</span><em>${f.items.length}</em></button>`).join('');
   const pouches = [...bags.children];
-  // a bag's items as a list, each with its picture, name, what it is and its rarity, and the rarities this bag has; opening every bag fills the bar under them. Its projects float round him
-  // as cards too, the equipped one brought forward (scene.bag, scene.focus)
-  const fillBag = () => { const f = bag(); seen.add(f.id); if (state === 'work') scene.bag?.(f.id, f.items.map(it => ({slug:it.slug, name:it.name, pic:`work/${it.slug}.webp`})), named(f));
+  // a bag's items as a list, each with its picture, name, what it is and its rarity, under the name of its kind where the bag has kinds (group), and the
+  // rarities this bag has. Its projects float round him as cards too, the equipped one brought forward (scene.bag, scene.focus)
+  const fillBag = () => { const f = bag(); if (state === 'work') scene.bag?.(f.id, f.items.map(it => ({slug:it.slug, name:it.name, pic:`work/${it.slug}.webp`})), named(f));
     for (const b of pouches) { const on = b.dataset.f === here; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
-    slots.innerHTML = f.items.map((it, i) => { const t = tier(f, it); return `<button type="button" class="slot ${t}" data-i="${i}" style="--i:${i}" tabindex="${i ? -1 : 0}" aria-pressed="${held?.f === here && held.i === i}" aria-label="${esc(it.name)}, ${TIER[t][0]}"><span class="th"><img src="work/${it.slug}-s.webp" alt="" loading="lazy" decoding="async">${t === 'soon' ? icon(GO.lock) : ''}</span><span class="tx"><b>${esc(it.name)}</b><em>${esc(it.meta)}</em></span><i aria-hidden="true"></i></button>`; }).join('');
-    inv.querySelector('.legend').innerHTML = [...new Set(f.items.map(it => tier(f, it)))].map(t => `<span class="${t}"><i></i>${TIER[t][0]} · ${TIER[t][1]}</span>`).join('');
-    const n = seen.size, all = shelf.length; inv.querySelector('.sets b').style.width = `${n/all*100}%`; inv.querySelector('.sets em').textContent = n < all ? `${n} of ${all} · open every bag to see it all` : `All ${all} bags opened`; };
-  const openBag = (id, focus) => { if (!id || id === here && slots.children.length) return; here = id; fillBag(); sound.cue('pick'); if (focus) pouches.find(b => b.dataset.f === id).focus(); };
+    slots.innerHTML = f.items.map((it, i) => { const t = tier(f, it), head = it.group && it.group !== f.items[i-1]?.group ? `<p class="grp">${esc(it.group)}</p>` : ''; return `${head}<button type="button" class="slot ${t}" data-i="${i}" style="--i:${i}" tabindex="${i ? -1 : 0}" aria-pressed="${held?.f === here && held.i === i}" aria-label="${esc(it.name)}${TIER[t] ? `, ${TIER[t][0]}` : ''}"><span class="th"><img src="work/${it.slug}-s.webp" alt="" loading="lazy" decoding="async">${t === 'soon' ? icon(GO.lock) : ''}</span><span class="tx"><b>${esc(it.name)}</b><em>${esc(it.meta)}</em></span>${TIER[t] ? '<i aria-hidden="true"></i>' : ''}</button>`; }).join('');
+    inv.querySelector('.legend').innerHTML = [...new Set(f.items.map(it => tier(f, it)))].filter(t => TIER[t]).map(t => `<span class="${t}"><i></i>${TIER[t][0]} · ${TIER[t][1]}</span>`).join(''); };
+  const slotEls = () => [...slots.querySelectorAll('.slot')];
+  const openBag = (id, focus) => { if (!id || id === here && slotEls().length) return; here = id; fillBag(); sound.cue('pick'); if (focus) pouches.find(b => b.dataset.f === id).focus(); };
   // an item's card: its rarity, name and maker, its picture (a game: its trailer, played from Steam, and its screenshots), what it is, where it is, and the way to it
   const TRAIL = 'https://video.akamai.steamstatic.com/store_trailers/';
   const media = (it, k) => { if (!it.steam) return `<div class="media">${pic(it, true)}</div>`;
     const s = it.steam, shot = n => `work/steam/${it.slug}-${n}`;
     return `<div class="media">${k ? `<img src="${shot(k)}.webp" alt="Screenshot ${k} of ${esc(it.name)}">` : `<img src="${shot(1)}.webp" alt=""><button type="button" class="go" aria-label="Play the trailer of ${esc(it.name)}"><span>${icon(GO.play)}Play trailer</span></button>`}</div>
-      <div class="shots" role="group" aria-label="Trailer and screenshots"><button type="button" data-k="0" aria-pressed="${!k}" aria-label="Trailer"><img src="${shot(1)}s.webp" alt="">${icon(GO.play)}</button>${Array.from({length:s.shots}, (_, j) => `<button type="button" data-k="${j+1}" aria-pressed="${k === j+1}" aria-label="Screenshot ${j+1}"><img src="${shot(j+1)}s.webp" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>`; };
+      <div class="strip"><button type="button" class="sl" data-go="-1" aria-label="Earlier pictures" hidden>${icon('m15 5-7 7 7 7')}</button><div class="shots" role="group" aria-label="Trailer and screenshots"><button type="button" data-k="0" aria-pressed="${!k}" aria-label="Trailer"><img src="${shot(1)}s.webp" alt="">${icon(GO.play)}</button>${Array.from({length:s.shots}, (_, j) => `<button type="button" data-k="${j+1}" aria-pressed="${k === j+1}" aria-label="Screenshot ${j+1}"><img src="${shot(j+1)}s.webp" alt="" loading="lazy" decoding="async"></button>`).join('')}</div><button type="button" class="sl" data-go="1" aria-label="More pictures" hidden>${icon(GO.next)}</button></div>`; };
   const spread = (f, i, k = 0) => { const it = f.items[i], t = tier(f, it), n = f.items.length, nx = f.items[(i+1)%n];
-    sheetEl.innerHTML = `<div class="top"><span class="tier ${t}"><i></i>${TIER[t][0]} · ${TIER[t][1]}</span><button type="button" class="x" aria-label="Put ${esc(it.name)} away">${icon(GO.shut)}</button></div>
+    sheetEl.innerHTML = `<div class="top">${TIER[t] ? `<span class="tier ${t}"><i></i>${TIER[t][0]} · ${TIER[t][1]}</span>` : '<span></span>'}<button type="button" class="x" aria-label="Put ${esc(it.name)} away">${icon(GO.shut)}</button></div>
       <h3 tabindex="-1">${esc(it.name)}</h3><p class="meta">${esc(it.meta)}</p>${media(it, k)}
       <ul class="chips">${it.chips.map(c => `<li>${esc(c)}</li>`).join('')}${it.role ? `<li class="role">${esc(it.role)}</li>` : ''}</ul>
       <p class="desc">${esc(it.desc)}</p>${it.about ? `<h4>About the work</h4><p class="about">${esc(it.about)}</p>` : ''}
       ${it.places ? `<h4>${it.places.length > 1 ? 'Where to find it' : 'Where'}</h4><ul class="places">${it.places.map(([p, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${icon(GO.pin)}${esc(p)}</a></li>`).join('')}</ul>` : ''}
       <div class="acts">${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener">${esc(it.link[0])}<i>${icon(GO.out)}</i></a>` : ''}${n > 1 ? `<button type="button" class="next">Next: ${esc(nx.name)}${icon(GO.next)}</button>` : ''}</div>`; };
-  // a screenshot or the trailer in the card's picture, without drawing the rest of the card again
-  const frame = k => { const f = shelf.find(x => x.id === held.f), it = f.items[held.i], m = sheetEl.querySelector('.media'), s = sheetEl.querySelector('.shots'); quiet();
-    const tmp = document.createElement('div'); tmp.innerHTML = media(it, k); m.replaceWith(tmp.firstElementChild); s.replaceWith(tmp.lastElementChild); };
+  // a screenshot or the trailer in the card's picture, without drawing the rest of the card again (the strip keeps where it was scrolled to)
+  const frame = k => { const f = shelf.find(x => x.id === held.f), it = f.items[held.i], m = sheetEl.querySelector('.media'); quiet();
+    const tmp = document.createElement('div'); tmp.innerHTML = media(it, k); m.replaceWith(tmp.firstElementChild); for (const b of sheetEl.querySelectorAll('.shots button')) b.setAttribute('aria-pressed', +b.dataset.k === k); };
+  // the strip's arrows show while there are more pictures to that side; a press moves it on by most of its width
+  const strip = () => { const sh = sheetEl.querySelector('.shots'); if (!sh) return; const [l, r] = sheetEl.querySelectorAll('.strip .sl'), set = () => { l.hidden = sh.scrollLeft < 4; r.hidden = sh.scrollLeft+sh.clientWidth > sh.scrollWidth-4; };
+    sh.addEventListener('scroll', set, {passive:true}); requestAnimationFrame(set); for (const b of [l, r]) b.onclick = () => sh.scrollBy({left:+b.dataset.go*sh.clientWidth*.8, behavior:calm ? 'auto' : 'smooth'}); };
   // the trailer plays from Steam's own servers: as it is where the browser can, through hls.js where it cannot; where neither works, a link to it on Steam
   const play = async () => { const it = shelf.find(x => x.id === held.f).items[held.i], m = sheetEl.querySelector('.media'), src = `${TRAIL}${it.steam.trailer}/hls_264_master.m3u8`, mine = held;
     const v = Object.assign(document.createElement('video'), {controls:true, playsInline:true, poster:`work/steam/${it.slug}-1.webp`}); v.setAttribute('aria-label', `Trailer of ${it.name}`);
@@ -301,12 +306,12 @@
   // and he touches it (the air beside the card, while it is not there yet); on phones it only comes forward
   let moveAt = 0;
   const equip = (i, from) => { const f = bag(), it = f.items[i], same = held?.f === here && held.i === i; quiet(); held = {f:here, i};
-    for (const b of slots.children) b.setAttribute('aria-pressed', +b.dataset.i === i); spread(f, i); sheetEl.hidden = false; sheetEl.scrollTop = 0; root.classList.add('holding'); sound.cue('pick');
+    for (const b of slotEls()) b.setAttribute('aria-pressed', +b.dataset.i === i); spread(f, i); strip(); sheetEl.hidden = false; sheetEl.scrollTop = 0; root.classList.add('holding'); sound.cue('pick');
     if (same || state !== 'work' || calm) return; const wide = shape === 'wide'; scene.focus?.(it.slug, wide); stand(); clearTimeout(moveAt); if (!wide) return;
     scene.face?.(true); const mine = held; moveAt = setTimeout(() => { if (held === mine && !scene.touchCard?.(it.slug)) scene.touch(...drawn2(...room().reach)); }, 380); };
-  const unequip = () => { if (!held) return; const was = held; quiet(); held = null; sheetEl.hidden = true; root.classList.remove('holding'); clearTimeout(moveAt); stand(); if (state === 'work') { scene.focus?.(null); scene.face?.(false); } for (const b of slots.children) b.setAttribute('aria-pressed', false);
+  const unequip = () => { if (!held) return; const was = held; quiet(); held = null; sheetEl.hidden = true; root.classList.remove('holding'); clearTimeout(moveAt); stand(); if (state === 'work') { scene.focus?.(null); scene.face?.(false); } for (const b of slotEls()) b.setAttribute('aria-pressed', false);
     if (was.f === here) slots.querySelector(`[data-i="${was.i}"]`)?.focus({preventScroll:true}); };
-  addEventListener('resize', stand);
+  addEventListener('resize', () => { stand(); strip(); });
   // the inventory comes and goes: the name and the skills leave, the cards fly into the bags, and the inventory comes in as they arrive
   const work = () => { if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
     state = state === 'still' ? 'work-still' : 'work'; wk.inert = false; seer.setAttribute('aria-expanded', true); history.replaceState(null, '', '#work'); root.classList.add('work'); sound.more(); fillBag();
@@ -320,10 +325,10 @@
   slots.addEventListener('click', e => { const b = e.target.closest('.slot'); if (b) equip(+b.dataset.i, b); });
   sheetEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !held) return; const f = shelf.find(x => x.id === held.f);
     if (b.classList.contains('x')) unequip(); else if (b.classList.contains('go')) play(); else if (b.dataset.k) { frame(+b.dataset.k); sheetEl.querySelector(`.shots [data-k="${b.dataset.k}"]`)?.focus({preventScroll:true}); sound.cue('pick'); }
-    else if (b.classList.contains('next')) { const i = (held.i+1)%f.items.length; if (here !== f.id) { here = f.id; fillBag(); } equip(i, slots.children[i]); sheetEl.querySelector('h3').focus({preventScroll:true}); } });
+    else if (b.classList.contains('next')) { const i = (held.i+1)%f.items.length; if (here !== f.id) { here = f.id; fillBag(); } equip(i, slotEls()[i]); sheetEl.querySelector('h3').focus({preventScroll:true}); } });
   // the keys: arrows move up and down the list and between the bags; Q and E switch bags; Escape puts the item away, then leaves
-  slots.addEventListener('keydown', e => { const b = e.target.closest('.slot'); if (!b) return; const n = slots.children.length, cols = getComputedStyle(slots).gridTemplateColumns.split(' ').length, i = +b.dataset.i;
-    const to = {ArrowRight:i+1, ArrowLeft:i-1, ArrowDown:i+cols, ArrowUp:i-cols, Home:0, End:n-1}[e.key]; if (to == null) return; e.preventDefault(); const t = slots.children[Math.max(0, Math.min(n-1, to))]; b.tabIndex = -1; t.tabIndex = 0; t.focus(); });
+  slots.addEventListener('keydown', e => { const b = e.target.closest('.slot'); if (!b) return; const all = slotEls(), n = all.length, cols = 1, i = +b.dataset.i;
+    const to = {ArrowRight:i+1, ArrowLeft:i-1, ArrowDown:i+cols, ArrowUp:i-cols, Home:0, End:n-1}[e.key]; if (to == null) return; e.preventDefault(); const t = all[Math.max(0, Math.min(n-1, to))]; b.tabIndex = -1; t.tabIndex = 0; t.focus(); });
   bags.addEventListener('keydown', e => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const i = pouches.findIndex(b => b.dataset.f === here); openBag(pouches[(i+d+pouches.length)%pouches.length].dataset.f, true); });
   addEventListener('keydown', e => { if (state !== 'work' && state !== 'work-still') return;
     if (e.key === 'Escape') { if (held) unequip(); else { shut(); seer.focus({preventScroll:true}); } return; }
