@@ -93,7 +93,7 @@
   const file = (n, ext) => `media/${shape}${n}.${ext}?v=${n ? 4 : 5}`; // the still pictures
   // the words; a wireframe that does not match its letters (say, the font did not load) is left out
   const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); if (state === 'intro') sound.cue('words'); };
-  const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); else if (wanted) setTimeout(() => work(), 0); };
+  const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); else if (wanted) setTimeout(() => work(), 0); else if (ctAsked) setTimeout(() => contact(), 0); };
   // the drawing: its size in CSS pixels, in the shape the scene is framed for, and pixels per CSS pixel, at most about two million pixels in all
   const fit = () => { const a = shape === 'wide' ? 16/9 : 9/16, w = Math.max(innerWidth, stage.offsetHeight*a), h = w/a; return [Math.round(w), Math.round(h), Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.1e6/(w*h)))*quality]; };
   // a slow device draws fewer pixels: after each second that averages under 40 pictures a second, a fifth fewer per side, down to half
@@ -110,15 +110,15 @@
     state = 'intro'; canvas.classList.add('on'); root.classList.add('start'); sound.cue('enter'); sound.rise(2.8, 5, 0); go();
   };
   // each picture: the entrance's moments, then the portrait loop, and the moments of the about part
-  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else follow(); };
+  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else { follow(); ctFollow(); } };
   let settle = () => { state = 'loop'; pan = REST; aim(99); words(); };
   // the whole entrance once more, from the empty screen
-  const replay = () => { shut(true); state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
+  const replay = () => { shut(true); ctReset(); state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
   // the heart in the header: everything again from the loading screen, in the page (a modified click still opens the link)
   $('header .dot').addEventListener('click', e => { if (calm || !scene || state === 'load' || state === 'still' || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); scrollTo(0, 0); replay(); });
   const skip = e => { if (state !== 'intro' || scene.time+scene.INTRO >= SETTLED || e.target.closest?.('a, button')) return; scene.skip(SETTLED-scene.INTRO-scene.time); sound.hush('enter', .6); sound.rise(0, 3); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); const k = kind(), turned = k !== shape; shape = k; if (scene) scene.size(...fit()); if (state === 'work') requestAnimationFrame(() => scene.work(true, dirs())); if (!turned) return; if (state === 'me-still') rest.src = file('-about', 'webp'); else if (state === 'still') rest.src = file('', 'webp'); }, 200); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising', 'work'].includes(state)) go(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising', 'work', 'ct-up', 'ct', 'ct-down'].includes(state)) go(); });
 
   // ---------- about me: the cards burst, he falls on his back, steadies himself, turns into a mesh through a portal, it closes and opens again above him, and he rises whole through it to swim among the windows of his life ----------
   // Seconds into the about part (studio/js/scene.js): the words come in at TEXT, once he is whole again past the portal; on the way back the cards are whole again at HOME.
@@ -335,6 +335,78 @@
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return; const d = {q:-1, e:1, '[':-1, ']':1}[e.key.toLowerCase()]; if (!d) return;
     const i = pouches.findIndex(b => b.dataset.f === here); openBag(pouches[(i+d+pouches.length)%pouches.length].dataset.f); slots.querySelector('.slot')?.focus({preventScroll:true}); });
   const before = settle; settle = () => { before(); if (wanted) work(); };
+
+  // ---------- contact me: the curl on his head sends a signal, he shoots up out of the city into the night sky and floats beside the frequencies (studio/js/scene.js);
+  // he reaches for the frequency under the pointer, and a message folds into a paper plane that he throws to the signal tower as the visitor's email app opens with it ----------
+  const ct = $('#ct'), ctBtn = $('#contact'), freq = $('#ct .freq'), form = $('#ct .msg'), say = $('#ct .say'), toast = $('#ct .toast'), beam = $('#ct .beam'), plane = $('#ct svg.plane'), writer = $('#ct .write'), MAIL = 'krisnamughni24@gmail.com';
+  let ctAsked = location.hash === '#contact', flew = false, sayEnd = 0, aimAt = null;
+  const ctOpen = on => { ctBtn.setAttribute('aria-expanded', on); ct.inert = !on; history.replaceState(null, '', on ? '#contact' : location.pathname+location.search); };
+  // the drawing's -1..1 to the stage's CSS pixels and back, and an element's box on the stage
+  const css = p => { const v = look(); return [v.ox+(p[0]+1)/2*v.dw, v.oy+(1-p[1])/2*v.dh]; }, toNdc = (x, y) => { const v = look(); return [(x-v.ox)/v.dw*2-1, 1-(y-v.oy)/v.dh*2]; };
+  const spot = el => { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return {l:r.left-s.left, t:r.top-s.top, w:r.width, h:r.height}; };
+  // what he says: a bubble by his head while his mouth moves
+  const talk = (text, sec = 4.2) => { say.textContent = text; say.classList.add('on'); sayEnd = performance.now()+sec*1000; if (state === 'ct') scene.say(text, Math.min(sec, .6+text.length*.058)); };
+  const page = msg => { freq.hidden = msg; form.hidden = !msg; form.classList.remove('fold'); form.querySelector('.err').textContent = ''; };
+  const contact = () => {
+    if (state === 'work' || state === 'work-still') shut(true);
+    if (state === 'falling' || state === 'away') { ctAsked = true; return back(); }
+    if (state === 'me-still') back();
+    if (!['loop', 'still'].includes(state)) { ctAsked ||= ['load', 'intro', 'rising'].includes(state); return; }
+    ctAsked = false; page(false); root.classList.remove('ctx');
+    if (state === 'still') { state = 'ct-still'; ctOpen(true); rest.src = file('-contact', 'webp'); root.classList.add('ct', 'ct-away', 'ct-in'); $('#ct-title').focus({preventScroll:true}); return; }
+    if (!scene.contact(true)) return; ctOpen(true); state = 'ct-up'; flew = false; root.classList.add('ct', 'ct-away'); sound.more(); sound.cue('pick');
+  };
+  const ctHome = () => {
+    if (state === 'ct-still') { state = 'still'; ctOpen(false); root.classList.remove('ct', 'ct-away', 'ct-in'); rest.src = file('', 'webp'); return; }
+    if (state !== 'ct' && state !== 'ct-up') return; point(null); say.classList.remove('on'); toast.classList.remove('on'); if (!scene.contact(false)) return; ctOpen(false); root.classList.remove('ct-in');
+    if (!scene.ct()) { state = 'loop'; root.classList.remove('ct', 'ct-away'); return; } state = 'ct-down'; sound.cue('fly');
+  };
+  // the heart in the header plays everything again: contact closes at once
+  const ctReset = () => { if (!ct.inert) ctOpen(false); aimAt = null; beam.classList.remove('on'); say.classList.remove('on'); toast.classList.remove('on'); root.classList.remove('ct', 'ct-away', 'ct-in', 'ctx'); ctAsked = false; };
+  // each picture: the way up and down, the bubble by his head and the line from his hand to the frequency he reaches for
+  const ctFollow = () => {
+    if (ctAsked && state === 'loop') return contact();
+    if (state === 'ct-up') { const q = scene.ct(); if (!q) return; if (q.part !== 'sig' && !flew) { flew = true; sound.cue('fly'); }
+      if ((q.part === 'sky' || q.part === 'up' && q.c > scene.RISE-.6) && !root.classList.contains('ct-in')) { root.classList.add('ct-in'); $('#ct-title').focus({preventScroll:true}); }
+      if (q.part === 'sky') { state = 'ct'; talk(shape === 'wide' ? 'Hi! Pick a frequency, or send me a message.' : 'Hi! Tap a frequency, or send me a message.'); } }
+    else if (state === 'ct-down') { const q = scene.ct(); if (!q || q.up < .3) root.classList.remove('ct-away'); if (!q) { state = 'loop'; root.classList.replace('ct', 'ctx'); setTimeout(() => root.classList.remove('ctx'), 2100); } }
+    if (state !== 'ct') return;
+    if (say.classList.contains('on')) { if (performance.now() > sayEnd) say.classList.remove('on'); const hd = scene.headAt(); if (hd) { const [x, y] = css(hd); say.style.setProperty('--sx', `${Math.round(x)}px`); say.style.setProperty('--sl', `${Math.round(x)}px`); say.style.setProperty('--sy', `${Math.round(y-say.offsetHeight)}px`); } }
+    const h = aimAt && scene.hands(), s = h?.aim?.side; beam.classList.toggle('on', !!s && scene.touching() > .25);
+    if (s) { const [hx, hy] = css([h[s].x, h[s].y]), b = spot(aimAt), tx = b.l+6, ty = b.t+b.h/2, mx = (hx+tx)/2, my = Math.min(hy, ty)-50; beam.firstChild.setAttribute('d', `M${hx.toFixed(1)} ${hy.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`); beam.lastChild.setAttribute('cx', tx); beam.lastChild.setAttribute('cy', ty); }
+  };
+  // a frequency under the pointer (or the keys): it lights up, he reaches for it and looks at it
+  const point = el => { if (el === aimAt) return; aimAt?.classList.remove('on'); aimAt = el; if (!el) { beam.classList.remove('on'); if (state === 'ct') { scene.point(null); scene.lookAt(null); } return; }
+    el.classList.add('on'); if (state !== 'ct' || calm) return; const b = spot(el), p = toNdc(b.l+24, b.t+b.h/2); scene.point(p); scene.lookAt(p); };
+  ct.addEventListener('pointerover', e => { const c = e.target.closest('.ch'); if (c && e.pointerType !== 'touch' && c !== aimAt) { point(c); sound.cue('pick'); } });
+  ct.addEventListener('pointerout', e => { const c = e.target.closest('.ch'); if (c && !c.contains(e.relatedTarget)) point(null); });
+  ct.addEventListener('focusin', e => { const c = e.target.closest('.ch'); if (c) point(c); }); ct.addEventListener('focusout', e => { if (e.target.closest('.ch')) point(null); });
+  ct.querySelector('.copy').addEventListener('click', async e => { const b = e.currentTarget; let ok = false; try { await navigator.clipboard.writeText(MAIL); ok = true; } catch { const t = document.createElement('textarea'); t.value = MAIL; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch {} t.remove(); }
+    b.textContent = ok ? 'Copied' : 'Select it'; b.classList.add('done'); sound.cue('pick'); setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1800); });
+  writer.addEventListener('click', () => { point(null); page(true); talk('What would you like to talk about?'); sound.cue('pick'); setTimeout(() => form.elements.body.focus({preventScroll:true}), 60); });
+  form.querySelector('.back').addEventListener('click', () => { page(false); if (state === 'ct') scene.lookAt(null); writer.focus({preventScroll:true}); });
+  // while the message is typed his eyes follow it, along the line and down the lines
+  const typing = el => { if (state !== 'ct' || calm) return; const b = spot(el), n = el.value.length, long = el.tagName === 'TEXTAREA', per = Math.max(20, Math.round((b.w-28)/8.2)), k = long ? (n%per)/per : Math.min(1, n/per);
+    scene.lookAt(toNdc(b.l+14+k*(b.w-28), b.t+(long ? Math.min(b.h-14, 20+Math.floor(n/per)*22) : b.h/2))); };
+  form.addEventListener('input', e => { if (e.target.matches('input[name], textarea') && e.target.type !== 'radio') typing(e.target); });
+  form.addEventListener('focusin', e => { if (e.target.matches('input[name=name], textarea')) typing(e.target); });
+  // sent: the email app opens at once (while the press still counts as one), the message folds into a paper plane, and he throws it to the tower
+  form.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(form), body = String(f.get('body') || '').trim(), name = String(f.get('name') || '').trim(), topic = String(f.get('topic') || 'Hello');
+    if (!body) { form.querySelector('.err').textContent = 'Write your message first.'; form.elements.body.focus(); return; }
+    location.href = `mailto:${MAIL}?subject=${encodeURIComponent(name ? `${topic}, from ${name}` : topic)}&body=${encodeURIComponent(name ? `${body}\n\n${name}` : body)}`; send(); });
+  const send = () => {
+    form.classList.add('fold'); sound.cue('fly'); const was = state;
+    const done = () => { if (state !== was) return; page(false); form.reset(); toast.textContent = 'Your email app is open with your message. Send it from there.'; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 5600); if (shape === 'wide') talk('Thank you! I will get back to you soon.', 3.6); writer.focus({preventScroll:true}); };
+    const tw = state === 'ct' && !calm ? scene.tower() : null; if (!tw) return setTimeout(done, 480);
+    scene.lookAt(tw); scene.point(tw);
+    setTimeout(() => { if (state !== 'ct') return; const h = scene.hands(), s = h.aim?.side || 'L', [hx, hy] = css([h[s].x, h[s].y]), [tx, ty] = css(scene.tower() ?? tw), mx = (hx+tx)/2, my = Math.min(hy, ty)-110; scene.point(null);
+      const at = k => [(1-k)**2*hx+2*(1-k)*k*mx+k*k*tx, (1-k)**2*hy+2*(1-k)*k*my+k*k*ty], keys = Array.from({length:13}, (_, i) => { const k = i/12, [x, y] = at(k), [x2, y2] = at(Math.min(1, k+.02)), [x1, y1] = at(Math.max(0, k-.02)), a = Math.atan2(y2-y1, x2-x1)*180/Math.PI+43;
+        return {transform:`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(1)}deg) scale(${(1-k*.7).toFixed(3)})`, opacity:k < .92 ? 1 : 0}; });
+      plane.animate(keys, {duration:1150, easing:'cubic-bezier(.35,.1,.45,1)'}).finished.then(() => { if (state === 'ct') { scene.flash(); scene.lookAt(null); } sound.cue('pick'); done(); }, done); }, 540); };
+  ctBtn.addEventListener('click', () => state.startsWith('ct') ? ctHome() : contact()); ctBtn.addEventListener('pointerenter', () => sound.more());
+  btn.addEventListener('click', () => { if (state.startsWith('ct')) { ctHome(); ctBtn.focus({preventScroll:true}); } });
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || !['ct', 'ct-up', 'ct-still'].includes(state)) return; if (!form.hidden) { page(false); if (state === 'ct') scene.lookAt(null); writer.focus({preventScroll:true}); return; } ctHome(); ctBtn.focus({preventScroll:true}); });
+  addEventListener('resize', () => point(null));
 
   if (calm) quit(); else { fx?.size(); enter(); }
 })();

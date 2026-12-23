@@ -242,7 +242,8 @@ const toward = (nx, ny, d, out = new T.Vector3()) => { ray.setFromCamera(P2.set(
 // a little in front of his shoulder, and his body moves so that the outstretched arm just gets there; he turns part of the way towards it.
 export const TOUCH = .95;
 const touchNow = (dt, tl) => {
-  const r = reach; r.t += dt; const t = r.t, go = smooth(t, 0, .9)*(1-smooth(t, 1.25, 2.3)), w = smooth(t, .3, .88)*(1-smooth(t, 1.12, 1.75));
+  // pointing (Contact me) holds the arm out while on, and lets it down when off; he does not move over for it
+  const r = reach; r.t += dt; if (r.point) r.lv = clamp((r.lv || 0)+dt*(r.on ? 2.4 : -2)); const t = r.t, e = r.point ? r.lv*r.lv*(3-2*r.lv) : 0, go = r.point ? e : smooth(t, 0, .9)*(1-smooth(t, 1.25, 2.3)), w = r.point ? e : smooth(t, .3, .88)*(1-smooth(t, 1.12, 1.75));
   if (!r.D) { boy.g.updateWorldMatrix(true, true); const bone = n => boy.vrm.humanoid.getRawBoneNode(n), at = n => bone(n).getWorldPosition(new T.Vector3());
     if (r.world) { const q = r.world.clone().project(cam); r.at = [q.x, q.y]; } // a point in the scene (a card brought to him) rather than one on the screen
     const p0 = toward(r.at[0], r.at[1], 1), near = new T.Vector3(); cam.getWorldDirection(V5);
@@ -252,14 +253,14 @@ const touchNow = (dt, tl) => {
     // the point: where the line of sight through the folder passes the plane just in front of his shoulder
     plane.setFromNormalAndCoplanarPoint(V5, near.copy(S0).addScaledVector(V5, -pick(.28, .32))); ray.setFromCamera(P2.set(r.at[0], r.at[1]), cam); const P = r.world ? r.world.clone() : ray.ray.intersectPlane(plane, new T.Vector3()) ?? p0;
     // he goes most of the way sideways, but only a little up, down or nearer, so that he stays in the picture; the arm makes up the rest
-    let dir = P.clone().sub(S0).normalize(); const D = P.distanceTo(S0) < L*.9 ? new T.Vector3() : P.clone().addScaledVector(dir, -L*.9).sub(S0), cr = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), cu = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    let dir = P.clone().sub(S0).normalize(); const D = r.point || P.distanceTo(S0) < L*.9 ? new T.Vector3() : P.clone().addScaledVector(dir, -L*.9).sub(S0), cr = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), cu = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
     const dx = D.dot(cr), dy = clamp(D.dot(cu), -pick(.45, .55), pick(.1, .2)), dz = clamp(D.dot(V5), -.1, .1); r.D = cr.multiplyScalar(dx).addScaledVector(cu, dy).addScaledVector(V5, dz); dir = P.clone().sub(S0).sub(r.D).normalize();
     const face = boy.g.rotation.y, fl = Math.atan2(dir.x, dir.z); r.yaw = clamp((fl-face)*.4, -.55, .55); r.roll = clamp(-dir.x*.08, -.08, .08);
     // the arm in his own frame, facing +z with his left at +x: down below the shoulder, then swung forward (buddy.js)
     const dl = dir.clone().applyAxisAngle(V6.set(0, 1, 0), -(face+r.yaw)), lat = r.side === 'R' ? -dl.x : dl.x, down = Math.acos(clamp(lat, -1, 1)), fwd = Math.atan2(dl.z, -dl.y);
     r.aim = {side:r.side, down, fwd, turn:clamp(-r.yaw, -.6, .6)}; r.look = [clamp(dl.x*1.3, -1, 1), clamp(dl.y*1.2, -.8, .8)]; }
   boy.g.position.addScaledVector(r.D, go); boy.g.rotation.y += r.yaw*go; boy.g.rotation.z += r.roll*go;
-  if (t > 2.45) reach = null; return {w, go, aim:r.aim, look:r.look};
+  if (r.point ? !r.on && r.lv <= 0 : t > 2.45) reach = null; return {w, go, aim:r.aim, look:r.look};
 };
 const ray = new T.Raycaster(), plane = new T.Plane(), P2 = new T.Vector2(), V5 = new T.Vector3(), SIDE = new T.Vector3(), UP = new T.Vector3(), AHEAD = new T.Vector3(), Q6 = new T.Quaternion(), E6 = new T.Euler(0, 0, 0, 'YXZ');
 // the glass of a window, as on the cards; text shrinks to fit, then is cut short
@@ -487,18 +488,111 @@ const bagOpen = (name, items = [], label = '') => {
   if (!name) return; const spots = bagSpots(items.length), mine = name;
   items.forEach((it, i) => bagPic(it.pic).then(img => { if (BAG.name !== mine || !img) return; const m = quiet(() => card(img, it.name, label)); m.visible = false; m.renderOrder = 1; bagG.add(m);
     BAG.cards.push({mesh:m, bag:name, slug:it.slug, i, at:spots[i], t:0, f:0, mine:true}); })); };
+// ---------- Contact me: he goes up to the sky to send a message ----------
+// The pink curl on his head lights up and sends rings of signal out while the cards shiver (SIG seconds); he crouches and shoots straight up past them (RISE),
+// out of the dark of a ruined city into the night sky above it, where a signal tower blinks on the skyline. There he floats beside the frequencies of the page,
+// reaches towards the one under the pointer (point), follows the typing with his eyes (lookAt) and throws a message to the tower; on the way home he sinks back
+// down through the city to the cards (DOWN). HI is how far above the cards the sky is.
+export const SIG = .8, RISE = 2.2, DOWN = 2;
+const HI = 26, CT = {t0:1e12, back:1e12, look:null, gaze:{x:0, y:0}, built:null, flash:0};
+const inout = k => k < .5 ? 4*k*k*k : 1-(-2*k+2)**3/2, rush = k => k < .5 ? 4*k*k : 4*(1-k)**2; // rush is how fast inout goes, 0..1
+// where it is now: null while it is shut; part ('sig', 'up', 'sky' or 'down'), c (seconds into that part), h (how high he is), cam (how high the camera is),
+// up (0..1: how far the city has fallen away below him, and the sky come in), v (his speed, 0..1) and sig (the light of the signal, 0..1)
+const ctNow = () => {
+  if (CT.t0 > 1e11) return null; const c = now-CT.t0, b = now-CT.back;
+  if (b >= 0) { const k = clamp(b/DOWN), h = HI*(1-inout(k)); return {part:'down', c:b, h, cam:h+Math.sin(Math.PI*k)**2*.5, up:1-k, v:rush(k), sig:0}; }
+  if (c < SIG) return {part:'sig', c, h:0, cam:0, up:0, v:0, sig:smooth(c, 0, .12)};
+  const k = clamp((c-SIG)/RISE), h = HI*inout(k); return {part:k < 1 ? 'up' : 'sky', c:c-SIG, h, cam:h-Math.sin(Math.PI*k)**2*.55, up:k, v:rush(k), sig:1-smooth(c-SIG, 0, .45)};
+};
+// his body: a start as the signal goes out, a crouch, then up with his left arm stretched above him and his head raised, leaning back a little; in the sky he turns
+// towards the frequencies (on the right of wide pictures, below him on tall ones); on the way down his arms rise as the air rushes up past him
+const ctPose = (q, Q) => {
+  const s = q.part === 'sig', c = q.c, crouch = s ? smooth(c, .42, .72) : q.part === 'up' ? 1-smooth(c, 0, .28) : 0, lift = q.part === 'up' ? smooth(c, .02, .3)*(1-smooth(c, RISE-.6, RISE-.05)) : 0;
+  boy.g.position.y += q.h-crouch*.1; boy.g.rotation.x += .1*crouch-.14*lift; boy.g.rotation.y += pick(.55, .34)*smooth(q.up, .5, 1);
+  Object.assign(Q, {reach:lift, gaze:-.32*lift+(q.part === 'down' ? .2*q.v : 0)-(s ? .2*smooth(c, .15, .4)*(1-crouch) : 0), shock:s ? .7*smooth(c, 0, .1)*(1-smooth(c, .3, .6)) : 0, tuck:.5*crouch,
+    fall:q.part === 'down' ? .7*q.v : 0, wind:q.part === 'up' ? -.6*q.v : q.part === 'down' ? .6*q.v : 0});
+};
+// the sky (a picture behind everything), the city (twice the height of the picture: the skyline under the sky in its upper half, the dark of the buildings
+// below), the tower's light, the rings of signal from his curl, the streaks of air he rushes through and the pink trail under (or over) him
+const ctSky = quiet(() => sheet(null, 1, 1)), ctCity = quiet(() => sheet(null, 1, 1)), ctLamp = quiet(() => new T.Group()); ctSky.renderOrder = -7; ctCity.renderOrder = -6; ctCity.add(ctLamp);
+for (const m of [ctSky, ctCity]) { m.visible = false; m.material.opacity = 0; sc.add(m); }
+let ctRings = [], ctStreaks = null, ctTrail = null, ctGlow = null, TW = [.5, .5];
+const ctBuild = () => quiet(() => {
+  if (CT.built === port) return; CT.built = port; let s = 11; const rnd = () => (s = s*16807%2147483647)/2147483647;
+  for (const m of [ctSky, ctCity]) m.material.map?.dispose();
+  const [W, H] = pick([1600, 900], [900, 1600]), [b0, b1] = pick([.74, .93], [.58, .72]); TW = pick([.5, .52], [.84, .3]);
+  const dot = (x, a, b, r, c, o) => { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = o; x.fillStyle = g; x.fillRect(a-r, b-r, r*2, r*2); x.globalAlpha = 1; };
+  ctSky.material.map = canvas(W, H, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); [[0, '#08070D'], [.42, '#140B20'], [.78, '#26123A'], [1, '#3C1A48']].forEach(([k, c]) => g.addColorStop(k, c)); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    dot(x, TW[0]*w, h*b1, w*.75, 'rgba(255,61,127,.2)', 1); dot(x, w*.2, h*.25, w*.5, 'rgba(90,50,150,.16)', 1);
+    for (let i = 0; i < pick(300, 200); i++) { const a = rnd()*w, b = rnd()**1.25*h*b1, k = rnd(), r = .6+k*k*1.9; x.globalAlpha = .2+rnd()*.7; x.fillStyle = k > .93 ? '#FFD3E4' : '#FFFFFF'; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); x.globalAlpha = 1; if (k > .97) dot(x, a, b, r*7, 'rgba(255,255,255,.5)', .6); }
+  });
+  ctCity.material.map = canvas(W, H*2, (x, w, h2) => {
+    const h = h2/2, roofs = [], u = pick(1, .62); let a = 0;
+    while (a < w) { const bw = (38+rnd()*120)*u, top = h*(b0+rnd()*(b1-b0)); roofs.push([a, bw, top, rnd()]); a += bw+(rnd() < .3 ? 6*u : 0); }
+    const g = x.createLinearGradient(0, h*b0, 0, h*1.15); g.addColorStop(0, '#22172F'); g.addColorStop(1, '#0C0A11'); x.fillStyle = g;
+    for (const [a, bw, top, k] of roofs) { x.beginPath(); x.moveTo(a, h2); x.lineTo(a, top); if (k < .3) { x.lineTo(a+bw*.35, top-14*u); x.lineTo(a+bw*.55, top+10*u); x.lineTo(a+bw*.7, top-6*u); } else if (k < .45) { x.lineTo(a+bw*.4, top); x.lineTo(a+bw*.4, top-30*u); x.lineTo(a+bw*.6, top-30*u); x.lineTo(a+bw*.6, top); } x.lineTo(a+bw, top); x.lineTo(a+bw, h2); x.closePath(); x.fill();
+      if (k > .8) { x.strokeStyle = '#2A1D38'; x.lineWidth = 2*u; x.beginPath(); x.moveTo(a+bw*.5, top); x.lineTo(a+bw*.5, top-40*u*k); x.stroke(); } }
+    // the dark of the buildings below, in slabs, so that their rushing past can be seen
+    for (const [a, bw, , k] of roofs) { x.fillStyle = `rgba(255,255,255,${.012+k*.02})`; x.fillRect(a+bw*.08, h*1.02, bw*.84, h2); }
+    // a few lit windows
+    for (const [a, bw, top] of roofs) for (let y = top+16*u; y < h2; y += 26*u) for (let i = 4*u; i < bw-8*u; i += 18*u) if (rnd() < .05) { x.fillStyle = rnd() < .3 ? 'rgba(255,90,150,.55)' : 'rgba(255,196,150,.42)'; x.fillRect(a+i, y, 6*u, 9*u); }
+    // the tower: a lattice standing on the roofs, the light at its top (ctLamp)
+    const tx = TW[0]*w, top = TW[1]*h, foot = h*(b1+.04), sp = (foot-top)*.16; x.strokeStyle = '#5B4270'; x.lineWidth = 3.6*u; x.lineJoin = 'round'; x.beginPath();
+    x.moveTo(tx-sp, foot); x.lineTo(tx-sp*.12, top+20*u); x.moveTo(tx+sp, foot); x.lineTo(tx+sp*.12, top+20*u); for (let k = 0; k < 6; k++) { const y0 = foot-(foot-top)*k/6, y1 = foot-(foot-top)*(k+1)/6, w0 = sp*(1-k/6*.88), w1 = sp*(1-(k+1)/6*.88); x.moveTo(tx-w0, y0); x.lineTo(tx+w1, y1); x.moveTo(tx+w0, y0); x.lineTo(tx-w1, y1); x.moveTo(tx-w1, y1); x.lineTo(tx+w1, y1); }
+    x.moveTo(tx, top+20*u); x.lineTo(tx, top); x.stroke(); for (let k = 1; k < 6; k += 2) { const y = foot-(foot-top)*k/6, w0 = sp*(1-k/6*.88); for (const sx of [-1, 1]) dot(x, tx+sx*w0, y, 9*u, 'rgba(255,61,127,.9)', .8); }
+  });
+  ctLamp.clear(); const halo = canvas(128, 128, (x, w) => dot(x, w/2, w/2, w/2, '#FFFFFF', 1)), ring = canvas(256, 256, (x, w) => { const c = w/2, g = x.createRadialGradient(c, c, 0, c, c, c); for (const [k, o] of [[0, 0], [.74, 0], [.86, .2], [.93, 1], [.97, .35], [1, 0]]) g.addColorStop(k, `rgba(255,255,255,${o})`); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+  const glow = (map, c) => sheet(map, 1, 1, {color:new T.Color(c), blending:T.AdditiveBlending});
+  ctLamp.add(glow(halo, '#FF3D7F'), glow(halo, '#FFE0EC'), glow(ring, '#FF3D7F'), glow(ring, '#FF3D7F')); ctLamp.position.set(TW[0]-.5, .5-TW[1]/2, .001);
+  if (!ctStreaks) { // made once: they do not depend on the shape of the picture
+    const N = 260, p = new Float32Array(N*6), col = new Float32Array(N*6);
+    for (let i = 0; i < N; i++) { const t = rnd()*TAU, r = 1.4+rnd()**.7*6.5, X = Math.sin(t)*r, Z = Math.cos(t)*r*.8-1, Y = 2.6+rnd()*(HI+1), L = .5+rnd()*2.4, k = .35+rnd()*.65, pk = rnd() < .25;
+      p.set([X, Y, Z, X, Y+L, Z], i*6); col.set(pk ? [k, k*.3, k*.55, 0, 0, 0] : [k, k, k, 0, 0, 0], i*6); }
+    ctStreaks = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false}));
+    ctStreaks.geometry.setAttribute('position', new T.BufferAttribute(p, 3)); ctStreaks.geometry.setAttribute('color', new T.BufferAttribute(col, 3)); ctStreaks.frustumCulled = false; ctStreaks.visible = false; sc.add(ctStreaks);
+    const tail = canvas(64, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      const s = x.createLinearGradient(0, 0, w, 0); s.addColorStop(0, 'rgba(0,0,0,1)'); s.addColorStop(.5, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = s; x.fillRect(0, 0, w, h); });
+    ctTrail = new T.Sprite(new T.SpriteMaterial({map:tail, color:new T.Color('#FF5C93'), blending:T.AdditiveBlending, transparent:true, depthWrite:false})); ctTrail.visible = false; sc.add(ctTrail);
+    ctRings = Array.from({length:4}, () => { const m = new T.Sprite(new T.SpriteMaterial({map:ring, color:new T.Color('#FF3D7F').multiplyScalar(1.4), blending:T.AdditiveBlending, transparent:true, depthWrite:false})); m.visible = false; sc.add(m); return m; });
+    ctGlow = new T.Sprite(new T.SpriteMaterial({map:halo, color:new T.Color('#FF3D7F').multiplyScalar(1.3), blending:T.AdditiveBlending, transparent:true, depthWrite:false})); ctGlow.visible = false; sc.add(ctGlow);
+  }
+});
+const CURL = new T.Vector3();
+// after the camera: the sky and the city behind everything (well behind him, however far back the camera stands), the tower's light, the signal, the streaks, the trail; the shiver of the cards is in frame
+const ctDraw = (q, dt, d) => {
+  const on = !!q && !!ctStreaks; for (const m of [ctSky, ctCity, ...ctRings]) m.visible = false; if (ctStreaks) ctStreaks.visible = ctTrail.visible = ctGlow.visible = false; if (!on) return;
+  const f = Math.max(13.6, d+8), vh = 2*f*Math.tan(cam.fov*Math.PI/360), vw = vh*cam.aspect, op = smooth(q.up, 0, .2), off = 1-smooth(q.up, .12, .82);
+  ctSky.visible = ctCity.visible = op > 0; ctSky.material.opacity = ctCity.material.opacity = op;
+  for (const [m, z, y, sh] of [[ctSky, f, 0, 1], [ctCity, f-.2, (off-.5)*vh, 2]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, y, -z).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(vw, vh*sh, 1); }
+  // the tower's light blinks, sends a ring out every second and a half, and flashes when a message reaches it
+  CT.flash = Math.max(0, CT.flash-dt*1.2); const fl = CT.flash, pulse = .7+.3*Math.sin(now*4.2), r1 = (now*.66)%1, r2 = (now*.66+.5)%1, px = vh*.012;
+  const [a, b, c, e] = ctLamp.children, put = (m, size, o) => { m.scale.set(size/vw, size/(vh*2), 1); m.material.opacity = o*op; };
+  put(a, px*(9+fl*14), pulse*(.85+fl)); put(b, px*(2.6+fl*3), 1); put(c, px*(6+r1*26), (1-r1)**2*.8); put(e, px*(6+r2*26)*(1+fl*2), (1-r2)**2*.8+fl*.6);
+  // the rings of signal from his curl, one after another, and its glow
+  head(); CURL.copy(spot).y += .38; const sc0 = q.part === 'sig' ? q.c : q.part === 'up' ? SIG+q.c : 9;
+  ctRings.forEach((m, i) => { const t = (sc0-.04-i*.17)/.95; m.visible = t > 0 && t < 1; if (!m.visible) return; m.position.copy(CURL); m.scale.setScalar(.12+t*3.1); m.material.opacity = (1-t)**1.6; });
+  ctGlow.visible = q.sig > 0; ctGlow.position.copy(CURL); ctGlow.scale.setScalar(.38+.1*Math.sin(now*18)); ctGlow.material.opacity = q.sig*.8;
+  ember.position.copy(CURL); ember.color.set('#FF7FA8'); ember.intensity = Math.max(ember.intensity, q.sig*2.2); bloom.strength += q.sig*.15+q.v*.1;
+  // the air he rushes through, and the trail of light under him on the way up, over him on the way down
+  ctStreaks.visible = ctTrail.visible = q.v > .02; if (!ctStreaks.visible) return; ctStreaks.material.opacity = q.v*.85;
+  const up = q.part !== 'down', at = boy.vrm.humanoid.getRawBoneNode(up ? 'hips' : 'head').getWorldPosition(V6); ctTrail.center.set(.5, up ? 1 : 0); ctTrail.position.copy(at).y += up ? -.25 : .85; ctTrail.scale.set(.42, .3+q.v*4.2, 1); ctTrail.material.opacity = q.v*.55;
+};
 const frame = (dt, draw = true) => {
   const was = now+INTRO; now += dt; const u = now+INTRO; for (const [at, name] of EVENTS) if (was < at && u >= at) boy.gesture(name);
   if (u < 5) { boy.nextBlink = Math.max(boy.nextBlink, .5); boy.glance.next = Math.max(boy.glance.next, 1); } // no stray blink or glance during the entrance
   if (START < 1e11 && now-START >= BACKAT+BACK) { loop0 = START+BACKAT+BACK; START = 1e12; }
+  if (CT.back < 1e11 && now-CT.back >= DOWN) { CT.t0 = CT.back = 1e12; CT.look = null; if (reach?.point) reach = null; }
   const A = away(now), tl = A ? A.tl : now-loop0, v = A ? AB[A.part === 'back' ? 'back' : 'in'] : null, k = A ? (A.part === 'away' ? IN : A.k) : 0, Q = {};
   if (A?.part === 'in' && A.k >= .3 && A.k-dt < .3) boy.feel('surprised', 2.4);
   // no stray glance or blink while the starts of a fall or of the way back are still being pulled together
   if (A) { boy.glance.next = Math.max(boy.glance.next, 2); boy.glance.until = Math.min(boy.glance.until, boy.t+.2); if ((A.part === 'in' && A.k < 1.4) || (A.part === 'back' && A.k < 1.9)) boy.nextBlink = Math.max(boy.nextBlink, .3); }
   WK.k = clamp(WK.k+dt*(WK.to ? 1/1.2 : -1/1.1)); WK.peek += (WK.peekTo-WK.peek)*(1-Math.exp(-dt*2.6)); WK.sx += (WK.cx-WK.sx)*(1-Math.exp(-dt*3.2)); WK.fk += (WK.faceTo-WK.fk)*(1-Math.exp(-dt*3)); WK.at = WK.dirs.map((q, j) => q && toward(q[0], q[1], pick(3.2, 4.2), WK.at[j] || new T.Vector3()));
-  step(tl); bagTick(dt, tl); boy.g.scale.setScalar(HIGH/boy.h); let tt = null;
+  step(tl); bagTick(dt, tl); boy.g.scale.setScalar(HIGH/boy.h); let tt = null; const CQ = A ? null : ctNow();
+  // Contact me: the cards shiver as the signal goes out
+  if (CQ && (CQ.part === 'sig' || CQ.part === 'up' && CQ.c < .5)) { const sh = CQ.part === 'sig' ? smooth(CQ.c, .05, .2) : 1-smooth(CQ.c, 0, .5); deck.forEach((c, i) => { c.rotation.z += Math.sin(now*71+i*2.3)*.03*sh; c.position.y += Math.sin(now*57+i)*.012*sh; }); }
   // (while an item's card is open in See my work he turns to his left, towards the card on the right of the picture: WK.fk)
-  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04+WK.fk*(.42-S.face(99)), wave(tl, 1, 2)*.022); if (reach) tt = touchNow(dt, tl); }
+  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04+WK.fk*(.42-S.face(99)), wave(tl, 1, 2)*.022); if (CQ) ctPose(CQ, Q); if (reach) tt = touchNow(dt, tl); }
   else {
     // he turns about the middle of his body, not his feet
     const yawHome = S.face(99)+wave(tl)*.04, rollHome = wave(tl, 1, 2)*.022, bobHome = wave(tl, 1, .6)*.07, b = A.part === 'in' ? A.k-IN : A.part === 'away' ? A.k : A.k+AWAY+PB*(1-smooth(A.k, 0, 1.5)), bd = b, bob = Math.sin(TAU*b/AWAY)*.08, wob = Math.sin(TAU*b/AWAY+1)*.04, surge = Math.sin(TAU*b/STROKE)*.03;
@@ -508,9 +602,10 @@ const frame = (dt, draw = true) => {
     boy.g.rotation.order = 'YXZ'; boy.g.rotation.set(pitch, yaw, roll); centre.set(0, y, 0); boy.g.position.copy(centre).sub(up.set(0, CEN, 0).applyQuaternion(boy.g.quaternion));
     Object.assign(Q, {y, m, fall:v.fall(k), blown:v.blown(k), blast:v.blast(k), crack:v.crack(k), tau:A.part === 'in' ? A.k-BLAST : A.part === 'back' ? (KEND-A.k)*1.1 : 9, exit:v.exit(k), scan:AB.scan(A.part, k), box:v.box(k), look:v.look(k), reach:v.reach(k), shock:v.shock(k), wind:v.wind(k), swim:v.swim(k), gaze:v.gaze(k), stroke:b/STROKE, about:v.about(k), dark:v.dark(k), portal:v.portal(k), flash:v.flash(k), rain:v.rain(k), drift:v.drift(k), b, bd});
   }
+  if (CQ) { let gx = 0, gy = 0; if (CT.look && CQ.part === 'sky') { const h = head().clone().project(cam); gx = clamp((CT.look[0]-h.x)*1.3, -1, 1); gy = clamp((CT.look[1]-h.y)*1.3, -1, 1); } CT.gaze.x += (gx-CT.gaze.x)*(1-Math.exp(-dt*5)); CT.gaze.y += (gy-CT.gaze.y)*(1-Math.exp(-dt*5)); Q.cx = CT.gaze.x; Q.cy = CT.gaze.y; }
   const lk = tt ? smooth(tt.go, 0, .55) : 0; // while he reaches for a folder he looks at it; while he peeks over its window he looks down into it
-  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about)+gazeAt.x*.7*Q.about : mix(S.px(u)+wave(tl, 1, 1)*.06+WK.fk*.5, tt?.look[0] ?? 0, lk), py:A ? gazeAt.y*.6*Q.about : mix(S.nod(u), tt?.look[1] ?? 0, lk)-WK.peek*.3, touch:tt?.w || 0, aim:tt?.aim, lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
-  wind(A ? Q.wind : 0);
+  boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about)+gazeAt.x*.7*Q.about : mix(S.px(u)+wave(tl, 1, 1)*.06+WK.fk*.5, tt?.look[0] ?? 0, lk)+(Q.cx || 0)*.8, py:A ? gazeAt.y*.6*Q.about : mix(S.nod(u), tt?.look[1] ?? 0, lk)-WK.peek*.3+(Q.cy || 0)*.6, touch:tt?.w || 0, aim:tt?.aim, lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u)+(Q.tuck || 0), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
+  wind(Q.wind || 0);
   rim.color.set('#DDE6FF'); deep.visible = rain.visible = drift.visible = gate.visible = exit.visible = false; scanH = A ? Q.scan : -1e9; wholeCut.constant = -scanH; meshCut.constant = scanH;
   back.material.color.setScalar(1);
   if (A) { // the light, the dust and the portal of the about part
@@ -529,19 +624,23 @@ const frame = (dt, draw = true) => {
   if (!draw) return;
   let d, a, e, x, y, roll; if (!A) { const at = head(); d = S.dist(u); a = S.az(u); e = S.el(u); x = S.x(u)+at.x*S.follow(u); y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); roll = S.roll(u); y -= WK.peek*2*d*Math.tan(cam.fov*Math.PI/360)*pick(.22, .21);
     // See my work: the camera stands back, so that he is seen whole between the inventory and the item, as in a game's equipment screen
-    const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22); }
+    const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22);
+    if (CQ) { y += CQ.cam; d *= 1+smooth(CQ.up, .4, 1)*pick(.3, .95); } }
   else { const kk = A.part === 'away' ? IN : A.k, sway = Math.sin(TAU*Q.b/AWAY)*.04; d = v.dist(kk); a = v.az(kk)+sway*Q.m; e = v.el(kk); x = v.tx(kk); cam.fov = v.fov(kk); roll = v.roll(kk);
     // falling in, the camera lets him drop away from the cards, then catches up with him; in the empty space it frames him beside the text
     y = A.part === 'back' ? mix(Q.y+mix(SW.ty, AB.Y0-CEN, v.frame(A.k)), AB.Y0, smooth(A.k, 5.2, 5.9))-v.ahead(A.k) : mix(AB.Y0+drop(kk)*smooth(kk, .35, 1.3), Q.y+mix(AB.Y0-CEN, SW.ty, smooth(kk, 7.6, 9.6)), smooth(kk, 4.4, 6))-v.ahead(kk);
     if (A.part === 'in') { const q = A.k-BLAST, s = q > 0 ? Math.exp(-q*4.5)*smooth(q, 0, .04) : 0; roll += s*.05*Math.sin(A.k*61); x += s*.07*Math.sin(A.k*53+1); y += s*.06*Math.sin(A.k*47+2); } }
   cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(roll);
   // See my work: he glides to where the page asks (WK.cx, in the drawing's -1..1): the middle, or between the inventory and the item's card while it is open
+  // Contact me: in the sky he is framed left of the middle on wide pictures, beside the frequencies, and high on tall ones, above them
+  if (CQ) { const s = smooth(CQ.up, .4, 1), h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(.15, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
   if (!A && WK.k > 0 && Math.abs(WK.sx) > 1e-4) { const sb = WK.k*WK.k*(3-2*WK.k); cam.translateX(-sb*WK.sx*d*Math.tan(cam.fov*Math.PI/360)*cam.aspect); }
   // on wide screens, swimming in the empty space, he is framed left of the middle and a little low, at the height of the words beside him, which have the right
   // (ASIDE and LOWER: how far, as parts of the picture's width and height)
   if (A && !port) { const s = A.part === 'in' ? smooth(A.k, 7.6, 9.6) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, 1.4), h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*ASIDE*h*cam.aspect); cam.translateY(s*LOWER*h); } }
   glide(A, A ? Q.y : 0, dt, a);
   { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); for (const [m, f] of [[back, far], [deep, far-.1]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, 0, -f).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(q*f/far, q*f/far, 1); } }
+  ctDraw(CQ, dt, d); if (CQ) { rim.color.lerp(new T.Color('#C8A8FF'), CQ.up*.5); key.intensity *= mix(1, .85, CQ.up); }
   comp.render();
 };
 window.studio = {
@@ -571,7 +670,7 @@ window.studio = {
   tick(dt) { frame(Math.min(dt, 1/20), true); },
   get time() { return now; },
   // he falls now, from wherever the portrait loop is; true when that starts
-  fall() { if (START < 1e11) return false; START = now; PH = short(now-loop0); BACKAT = 1e9; PB = 0; fresh(); return true; },
+  fall() { if (START < 1e11 || CT.t0 < 1e11) return false; START = now; PH = short(now-loop0); BACKAT = 1e9; PB = 0; fresh(); return true; },
   // the way back, from wherever the swimming loop is; only once he swims
   rise() { const a = now-START; if (START > 1e11 || a < IN || BACKAT < 1e8) return false; BACKAT = a; PB = short(a-IN); return true; },
   // the windows of the about part: a list of {band, label, title, sub, year, icon, hot} (icon: an SVG document), {band, label, langs:[{flag, name}]} or {band, label, chips:[...]};
@@ -634,10 +733,29 @@ window.studio = {
   focus(slug, show) { BAG.focus = slug ?? null; BAG.show = slug && show ? new T.Vector3(pick(.82, .6), CEN+.2, .5) : null; },
   // for tests: the floating cards, as [bag, how many of the open bag show, how many are leaving]
   bagCards() { return [BAG.name, BAG.cards.filter(c => c.mine && c.mesh.visible).length, BAG.cards.filter(c => !c.mine).length]; },
+  // Contact me (see CT): contact(true) sends him up now, contact(false) brings him down from wherever he is; false when that cannot start now
+  SIG, RISE, DOWN,
+  contact(on) {
+    if (on) { if (CT.t0 < 1e11 || away(now) || !boy) return false; ctBuild(); CT.t0 = now; CT.back = 1e12; CT.look = null; reach = null; boy.feel('surprised', 1.4); return true; }
+    const q = ctNow(); if (!q || q.part === 'down') return false; if (reach?.point) reach.on = false; CT.look = null;
+    if (q.part === 'sig') { CT.t0 = 1e12; return true; } CT.back = q.part === 'up' ? now-(1-q.up)*DOWN : now; return true; },
+  // where it is: null, or {part: 'sig', 'up', 'sky' or 'down', c: seconds into that part, up: 0..1}
+  ct() { const q = ctNow(); return q && {part:q.part, c:q.c, up:q.up}; },
+  // in the sky: he reaches towards a point of the drawing (-1..1) and holds his arm there; null lets it down
+  point(p) { if (!p) { if (reach?.point) reach.on = false; return; } if (ctNow()?.part !== 'sky') return; if (reach?.point) Object.assign(reach, {at:p, on:true, D:null}); else reach = {t:0, at:p, point:true, on:true, lv:0}; },
+  // a point of the drawing his eyes follow (the typing), or null
+  lookAt(p) { CT.look = p; },
+  // he says something: his mouth and hands move for as long as it would take
+  say(text, sec) { boy?.say(text, sec); },
+  // the tower's light in the drawing's -1..1; flash() lights it up as a message arrives
+  tower() { if (!ctCity.visible) return null; ctLamp.updateWorldMatrix(true, false); const p = ctLamp.getWorldPosition(new T.Vector3()).project(cam); return [p.x, p.y]; },
+  flash() { CT.flash = 1; boy?.feel('happy', 2.5); },
+  // just above and beside his head on the camera's right (where a speech bubble starts), in the drawing's -1..1
+  headAt() { if (!boy) return null; const p = head().clone().addScaledVector(V5.setFromMatrixColumn(cam.matrixWorld, 0), .42); p.y += .62; p.project(cam); return [p.x, p.y]; },
   // where the about part is: null, or {part: 'in', 'away' or 'back', k: seconds into that part}
   about() { const A = away(now); return A && {part:A.part, k:A.k}; },
   // back to the first frame of the entrance, after the breathing and the hair have settled
-  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
+  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); Object.assign(CT, {t0:1e12, back:1e12, look:null, flash:0}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
   next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };

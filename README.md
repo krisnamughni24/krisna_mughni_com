@@ -20,12 +20,12 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Header, landing text, loading screen, about me, and the empty inventory of see my work |
+| `index.html` | Header, landing text, loading screen, about me, the empty inventory of see my work, and the frequencies and message form of contact me |
 | `work.js` | What is in see my work: the four bags and every project in them, with its pictures in `work/` (and a game's Steam screenshots in `work/steam/`) |
 | `work/` | The projects' pictures: `<slug>-s.webp` for the grid and the list, `<slug>.webp` for a project's page |
-| `site.js` | The order of loading screen, entrance, loop, about me and see my work, the drawing size and its pace, the sound, and the pointer trail |
+| `site.js` | The order of loading screen, entrance, loop, about me, see my work and contact me, the drawing size and its pace, the sound, and the pointer trail |
 | `style.css` | All styles |
-| `media/` | Stills for wide and tall screens, of the portrait (`.webp`) and of him swimming (`-about.webp`); the cues of the entrance (`sound.mp3`), of about me (`about.mp3`) and the loop under the page (`ambient.mp3`) |
+| `media/` | Stills for wide and tall screens, of the portrait (`.webp`), of him swimming (`-about.webp`) and of him in the night sky (`-contact.webp`); the cues of the entrance (`sound.mp3`), of about me (`about.mp3`) and the loop under the page (`ambient.mp3`) |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
 | `vercel.json`, `.vercelignore` | Cache time for the media, and what stays off the public site |
 | `studio/` | The scene: `js/scene.js` (camera, light, cards, every moment), `js/buddy.js` (his body language), `models/krisna.glb` (the avatar) and `cards/` (the pictures on the cards), all loaded by the page. Also, not deployed: `render.py` and `about.py`, which draw the scene frame by frame for the stills, `mesh.py`, which makes the wireframes of the headline, and `sound.py`, which makes all sound |
@@ -39,6 +39,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 - **The businesses:** as the Linktree of the businesses has them (linktr.ee/krisnamughni24), without its Edu, Tech, and Entertainment collection: Pet and Poultry, Distro and Clothing, Resto and Caffè, and Hobby. In the list each shows its own mark from there (`work/<slug>-s.webp`); on its card, each with a known place shows its map (`studio/maps/maps.py`): Giras, Disable and Kizaru's stores, Rumah Budhe and Rumatada, and Bekasi for Shumi, whose city alone is known. ATJastip, Lunatica Store and Gakufu sell online and show their mark.
 - **Maps of the businesses:** `python3 studio/maps/maps.py` draws them again from OpenStreetMap tiles (© OpenStreetMap contributors, written in each map's corner); the places and zooms are in `M` at its top. It is not deployed.
 - **Cards on the landing page:** `WORKS` in `studio/js/scene.js`, with their pictures in `studio/cards/` (800 × 600 is drawn, so anything about 1280 × 800 is plenty): MBA Lab and MBA Draw, Nusantara Music, and the six newest games. Each card says which bag of see my work it belongs to, and flies into that bag. The still pictures (`media/wide.webp`, `media/tall.webp`) are drawn from the same scene, so they are made again when the cards change.
+- **Contact me:** the frequencies are the `#ct` section in `index.html` (each a link with its mark from [Simple Icons](https://simpleicons.org), LinkedIn's from Font Awesome Free); the email address is also `MAIL` in `site.js`, and the topics of a message are the radio buttons of its form. What he says is in `site.js` (`talk`).
 - **Avatar:** replace `studio/models/krisna.glb` with another VRM file, then put its size in bytes in the `loadBuddy` call in `studio/js/scene.js`; the loading heart follows the download by that number, because Vercel compresses the file and sends no length.
 
 ## The entrance
@@ -113,6 +114,18 @@ The scene can still float windows round him and show the ones in front of him as
 Q and E (or [ and ]) switch bags, the arrows move between slots and bags, Enter equips, and Escape puts the item away, then leaves; the home icon in the header leaves too, and a link to `#work` opens it after the entrance. Over the still picture, for visitors who get no motion, an item's card opens at once.
 
 How far the camera stands back is in the camera of `frame` in `studio/js/scene.js` (`sb`); where he stands and the point he reaches for are worked out in `room` in `site.js`, and how he glides there is `WK.sx` in `studio/js/scene.js`. The screenshots are `work/steam/<slug>-<n>.webp` (1280 wide) and `-<n>s.webp` (384 wide), taken from each game's store page; the trailer's address is `steam.trailer` in `work.js`.
+
+## Contact me
+
+**Contact me** in the header sends him up to the sky to send a message (`contact` in `studio/js/scene.js`, `contact` in `site.js`):
+
+1. **The signal** (`SIG`, 0.8 s): the heart-shaped curl on his head lights up and sends rings of signal out, the cards shiver, he starts and crouches.
+2. **Up** (`RISE`, 2.2 s): he shoots straight up past the cards, his left arm stretched above him, a pink trail under him and streaks of air rushing past. He comes out of the dark of a ruined city, whose skyline falls away below him, into the night sky over it, where a signal tower blinks on the skyline.
+3. **The sky:** he floats there, framed left of the middle on wide screens and high on tall ones. The title and the **Frequencies** come in: Instagram, LinkedIn, X, Facebook and Email (with Copy). A bubble by his head says hello while his mouth moves. The frequency under the pointer (or the keys) lights up and its waveform comes alive; he reaches for it, looks at it, and a line of light runs from his hand to it. A press opens it.
+4. **Send a message:** a topic, a name and the message; his eyes follow the typing. **Send** opens the visitor's email app at once with the message, addressed to me, while it folds into a paper plane that he throws to the tower, which lights up as it arrives.
+5. **Home:** the home icon in the header, Contact me again or Escape (Escape closes the message first) sinks him back down through the city to the cards (`DOWN`, 2 s), and the landing page comes back.
+
+Contact me opens from See my work and About me too: See my work closes at once, and About me takes him home first. A link to `#contact` opens it after the entrance. For visitors who get no motion it opens over a still picture of him in the sky (`media/wide-contact.webp`, `media/tall-contact.webp`, drawn from the same scene with `studio.contact(true)`). The sky and the city are drawn on canvases in `ctBuild`, the tower's place is `TW`, and how high the sky is above the cards is `HI`.
 
 ## Change the scene
 
