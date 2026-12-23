@@ -136,7 +136,7 @@
   };
   const follow = () => {
     const A = scene.about();
-    if ((state === 'falling' || state === 'away') && root.classList.contains('me-in')) { scene.view(look()); place(); }
+    if ((state === 'falling' || state === 'away') && root.classList.contains('me-in')) scene.view(look());
     if (state === 'falling') { if (A?.k >= TEXT && !later && !root.classList.contains('me-in')) { root.classList.add('me-in'); $('#me-title').focus({preventScroll:true}); } if (A?.part === 'away') { state = 'away'; if (later) up(); } }
     else if (state === 'rising') { if (A?.part === 'back' && A.k >= HOME) root.classList.remove('me'); if (!A) { state = 'loop'; root.classList.remove('me'); } }
   };
@@ -150,8 +150,9 @@
   tabs.forEach((b, i) => b.addEventListener('click', () => { if (root.classList.contains('float')) return gather(band === b.getAttribute('aria-controls') ? null : b.getAttribute('aria-controls')); deck.scrollTo({left:i*step(), behavior:calm ? 'auto' : 'smooth'}); }));
   deck.addEventListener('scroll', () => { const i = Math.round(deck.scrollLeft/step()); tabs.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); }, {passive:true});
 
-  // ---------- about me, live: four windows float round him, one for each part of his life (a band: the id of its card); pick one and its windows come out of it into a ring, or grab one and throw it ----------
-  // what the windows say, from the cards: one window for each role or school, one for the languages and one for the skills, and the window each part rests in
+  // ---------- about me, live: four windows float round him, one for each part of his life (a band: the id of its card); pick one and it becomes the glass title of a table
+  // of what is in it, or grab one and throw it ----------
+  // what each window says, from the cards: its name, its icon, how many things are in it and the first of them
   const entries = () => {
     const doc = (svg, w, h, ink) => { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', w); c.setAttribute('height', h); c.removeAttribute('class');
       for (const n of c.querySelectorAll('.s')) { n.removeAttribute('class'); for (const [k, v] of Object.entries({fill:'none', stroke:ink, 'stroke-width':2, 'stroke-linecap':'round', 'stroke-linejoin':'round'})) n.setAttribute(k, v); } return new XMLSerializer().serializeToString(c); };
@@ -161,32 +162,45 @@
       if (card.id === 'speaks') { const icon = doc(card.querySelector('h3 svg'), 96, 96, '#F4F4F5'); out.push({band, label, icon, langs:[...card.querySelectorAll('.langs li')].map(li => ({flag:doc(li.querySelector('svg'), 120, 80), name:li.textContent.trim()}))}); out.push({band, label:card.querySelector('h4').textContent.trim(), icon, chips:[...card.querySelectorAll('.skills li')].map(li => li.textContent.trim())}); continue; }
       for (const li of card.querySelectorAll('li')) out.push({band, label, title:li.querySelector('b').textContent.trim(), sub:li.querySelector('span').textContent.trim(), year:li.querySelector('em').textContent.trim(), icon:doc(li.querySelector('svg'), 96, 96, card.id === 'now' ? '#FF3D7F' : '#F4F4F5'), hot:card.id === 'now'});
     }
-    // at keeps each window's place in its own part; then the window each part rests in: its name, its icon, how many and the first of them
-    out.forEach((it, i) => it.at = i);
-    const rests = [...me.querySelectorAll('.card')].map(card => { const mine = out.filter(it => it.band === card.id); return {band:card.id, cover:true, label:card.querySelector('h3').textContent.trim(), icon:doc(card.querySelector('h3 svg'), 96, 96, card.id === 'now' ? '#FF3D7F' : '#F4F4F5'), hot:card.id === 'now', count:mine.length, peek:mine.flatMap(it => it.langs ? it.langs.map(l => l.name) : [it.title ?? it.label])}; });
-    return [...out, ...rests];
+    return [...me.querySelectorAll('.card')].map(card => { const mine = out.filter(it => it.band === card.id); return {band:card.id, cover:true, label:card.querySelector('h3').textContent.trim(), icon:doc(card.querySelector('h3 svg'), 96, 96, card.id === 'now' ? '#FF3D7F' : '#F4F4F5'), hot:card.id === 'now', count:tbCount(card), peek:mine.flatMap(it => it.langs ? it.langs.map(l => l.name) : [it.title ?? it.label])}; });
   };
   const float = on => { root.classList.toggle('float', on); for (const b of tabs) if (on) { b.removeAttribute('aria-current'); b.setAttribute('aria-pressed', 'false'); } else { b.removeAttribute('aria-pressed'); } if (!on) tabs[0]?.setAttribute('aria-current', 'true'); };
-  let band = null, press = null; const hoop = $('#me .ring'), tally = hoop.querySelector('.count');
-  // gather one band into a column (null lets it go); quiet when the way back does it
-  const gather = (b, hush) => { if (b === band) return; band = b; scene?.gather(b); for (const t of tabs) t.setAttribute('aria-pressed', t.getAttribute('aria-controls') === b); if (!b) hoop.hidden = true; if (b && !hush) sound.cue('fly'); };
-  // the ring's buttons sit under its front window; they and the arrow keys turn it a window at a time
-  const place = () => { const r = band && scene?.ring(); if (!r?.at) { hoop.hidden = true; return; } hoop.hidden = false; tally.innerHTML = `<b>${r.front+1}</b> / ${r.count}`; const w = hoop.offsetWidth; hoop.style.transform = `translate(${Math.round(r.at.x-w/2)}px,${Math.round(r.at.y+12)}px)`; };
-  hoop.querySelector('.prev').addEventListener('click', () => { scene.turn(-1); sound.cue('pick'); }); hoop.querySelector('.next').addEventListener('click', () => { scene.turn(1); sound.cue('pick'); });
-  addEventListener('keydown', e => { if (!band || !playing() || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); scene.turn(e.key === 'ArrowLeft' ? -1 : 1); });
+  let band = null, press = null;
+  // open one band (null closes it); quiet and at once when the way back does it
+  const gather = (b, hush) => { if (b === band) return; band = b; scene?.gather(b); for (const t of tabs) t.setAttribute('aria-pressed', t.getAttribute('aria-controls') === b); tbOpen(b, hush); if (b && !hush) sound.cue('fly'); };
+  // the table of a band: the band's window flies from where it rests to be the glass title (its name, icon, how many, and a close button), and what is in it comes
+  // in below as plain text, a row at a time: role, where and years (on phones where goes under the role); languages with their flags, then the skills.
+  // Closing sends the title back to the window, which comes back as it goes. He looks at the title while it is open.
+  const tbl = $('#me .table'), tbCap = tbl.querySelector('.gl'), tbHeads = [...tbl.querySelectorAll('th')], tbRows = tbl.querySelector('tbody'), TB_HEADS = {studied:['Study', 'Where', 'Years'], speaks:['Language', '', '']};
+  const tbCount = card => card.querySelectorAll(card.id === 'speaks' ? '.langs li' : 'li').length;
+  const tbFill = b => { const card = $('#'+b), t = q => q.textContent.trim(); tbl.classList.toggle('now', b === 'now'); tbCap.querySelector('.ic').innerHTML = card.querySelector('h3 svg').outerHTML; tbCap.querySelector('h3').textContent = t(card.querySelector('h3')); tbCap.querySelector('u').textContent = tbCount(card);
+    tbCap.querySelector('.x').setAttribute('aria-label', `Close ${t(card.querySelector('h3'))}`); (TB_HEADS[b] ?? ['Role', 'Where', 'Years']).forEach((h, i) => tbHeads[i].textContent = h);
+    tbRows.innerHTML = b === 'speaks' ? [...card.querySelectorAll('.langs li')].map(li => `<tr><td class="r" colspan="3">${li.querySelector('svg').outerHTML}${esc(t(li))}</td></tr>`).join('')+`<tr><td class="r">${esc(t(card.querySelector('h4')))}</td><td class="w all" colspan="2">${[...card.querySelectorAll('.skills li')].map(li => esc(t(li))).join(', ')}</td></tr>`
+      : [...card.querySelectorAll('li')].map(li => `<tr><td class="r">${esc(t(li.querySelector('b')))}<span>${esc(t(li.querySelector('span')))}</span></td><td class="w">${esc(t(li.querySelector('span')))}</td><td class="y">${esc(t(li.querySelector('em')))}</td></tr>`).join('');
+    [...tbRows.children].forEach((r, i) => r.style.setProperty('--i', i)); };
+  // the title from (or back to) a window at rest: {x, y, w} on the stage
+  const tbFly = (from, home) => { const r = tbCap.getBoundingClientRect(), st = stage.getBoundingClientRect(), far = `translate(${Math.round(st.left+from.x-r.left-r.width/2)}px,${Math.round(st.top+from.y-r.top-r.height/2)}px) scale(${(from.w/r.width).toFixed(3)})`;
+    tbCap.style.transition = 'none'; tbCap.style.transform = home ? 'none' : far; tbCap.style.opacity = home ? 1 : .85; void tbCap.offsetWidth;
+    tbCap.style.transition = `transform ${home ? .42 : .62}s cubic-bezier(.2,.8,.2,1),opacity ${home ? .42 : .3}s`; tbCap.style.transform = home ? far : 'none'; tbCap.style.opacity = home ? 0 : 1; };
+  let tbWait = 0;
+  const tbOpen = (b, hush) => { clearTimeout(tbWait); const was = !tbl.hidden;
+    if (!b) { scene?.glance(null); root.classList.remove('picked'); tbl.classList.remove('on'); if (!was) return; const from = !hush && !calm && scene?.rest(tbl.dataset.b); if (!from) { tbl.hidden = true; return; } tbFly(from, true); tbWait = setTimeout(() => { tbl.hidden = true; tbCap.style.cssText = ''; }, 440); return; }
+    tbFill(b); tbl.dataset.b = b; tbl.hidden = false; tbCap.style.cssText = ''; root.classList.add('picked'); tbl.classList.remove('on'); void tbl.offsetWidth; tbl.classList.add('on');
+    const c = tbCap.getBoundingClientRect(), from = !hush && !calm && scene?.rest(b); scene?.glance(drawn2(c.left+c.width/2, c.top+c.height/2)); if (from) tbFly(from); };
+  tbCap.querySelector('.x').addEventListener('click', () => gather(null));
   // the stage as the page shows it: the drawing covers it as a video would (style.css), so part of it may be cut off; and the free part of it for a gathered band
   // (on wide screens the whole right side, down to the bottom unless the buttons reach across; on phones between the words and the buttons)
   const look = () => {
     const r = stage.getBoundingClientRect(), sw = r.width, sh = r.height, a = shape === 'wide' ? 16/9 : 9/16, dw = sw/sh > a ? sw : sh*a, dh = dw/a, [px, py] = getComputedStyle(canvas).objectPosition.split(' '), at = (v, room) => v?.endsWith('%') ? room*parseFloat(v)/100 : parseFloat(v) || room/2;
-    const box = q => { const b = q.getBoundingClientRect(); return {l:b.left-r.left, t:b.top-r.top, r:b.right-r.left, b:b.bottom-r.top}; }, top = box($('header')).b, m = box($('#me .sheet')), hint = box($('#me .hint')), words = box($('#me h2'));
+    const box = q => { const b = q.getBoundingClientRect(); return {l:b.left-r.left, t:b.top-r.top, r:b.right-r.left, b:b.bottom-r.top}; }, top = box($('header')).b, m = box($('#me .sheet')), words = box($('#me h2')), dk = box($('#me .dock')), h0 = box($('#me .hint')), hint = h0.b > h0.t ? h0 : {...dk, t:dk.t-30}; // (hidden while a table is open on phones: where it would be)
     return {dw, dh, ox:at(px, sw-dw), oy:at(py, sh-dh), dock:hint.t, free:shape === 'wide' ? [m.l, top+10, m.r, box($('#me .dock')).r < sw*.48 ? sh-24 : hint.t-14] : [m.l, words.b+16, m.r, hint.t-14]};
   };
   const ndc = e => { const v = look(), r = stage.getBoundingClientRect(); return [(e.clientX-r.left-v.ox)/v.dw*2-1, 1-(e.clientY-r.top-v.oy)/v.dh*2]; };
   const playing = () => root.classList.contains('float') && root.classList.contains('me-in') && (state === 'away' || state === 'falling');
-  stage.addEventListener('pointermove', e => { if (!playing()) return; const [x, y] = ndc(e); if (press) { if (Math.hypot(e.clientX-press.x, e.clientY-press.y) > 6) press.moved = true; if (press.ring) { if (press.moved) scene.drag(e.clientX-press.lx); press.lx = e.clientX; } else scene.move(x, y); return; } stage.style.cursor = scene.hover(x, y) >= 0 ? 'grab' : ''; });
-  stage.addEventListener('pointerdown', e => { if (!playing() || e.button || e.target.closest('a, button')) return; const [x, y] = ndc(e), i = scene.grab(x, y); if (i < 0) { if (band) { press = {ring:true, x:e.clientX, y:e.clientY, lx:e.clientX}; stage.setPointerCapture?.(e.pointerId); } return; } press = {x:e.clientX, y:e.clientY, i}; stage.setPointerCapture?.(e.pointerId); stage.style.cursor = 'grabbing'; sound.cue('pick'); });
+  stage.addEventListener('pointermove', e => { if (!playing()) return; const [x, y] = ndc(e); if (press) { if (Math.hypot(e.clientX-press.x, e.clientY-press.y) > 6) press.moved = true; if (!press.shut) scene.move(x, y); return; } stage.style.cursor = !e.target.closest('.table') && scene.hover(x, y) >= 0 ? 'grab' : ''; });
+  stage.addEventListener('pointerdown', e => { if (!playing() || e.button || e.target.closest('a, button, .table')) return; const [x, y] = ndc(e), i = scene.grab(x, y); if (i < 0) { if (band) press = {shut:true, x:e.clientX, y:e.clientY}; return; } press = {x:e.clientX, y:e.clientY, i}; stage.setPointerCapture?.(e.pointerId); stage.style.cursor = 'grabbing'; sound.cue('pick'); });
   // a finger leaves no pointer behind, so nothing stays lit after a tap
-  const lift = e => { if (!press) return; const p = press; press = null; if (p.ring) { if (p.moved) scene.settle(); else gather(null); return; } scene.drop(); stage.style.cursor = ''; if (e?.pointerType === 'touch') scene.hover(9, 9); if (!p.moved) { const b = scene.band(p.i); if (band && b === band) scene.front(p.i); else gather(b); } };
+  const lift = e => { if (!press) return; const p = press; press = null; if (p.shut) { if (!p.moved) gather(null); return; } scene.drop(); stage.style.cursor = ''; if (e?.pointerType === 'touch') scene.hover(9, 9); if (!p.moved) gather(scene.band(p.i)); };
   stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift); stage.addEventListener('pointerleave', () => { if (!press && scene && playing()) scene.hover(9, 9); });
 
   // ---------- see my work: the cards fly into four folders on a desktop; he floats to the one picked, touches it, floats back, and it opens as a window over him ----------

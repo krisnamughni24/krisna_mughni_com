@@ -302,7 +302,7 @@ let spin = 0, turnTo = 0, ringAt = null, bands = [];
 const RINGPTS = 160, unit = n => { const g = new T.BufferGeometry().setFromPoints(Array.from({length:n}, (_, i) => new T.Vector3(Math.cos(i/n*TAU), Math.sin(i/n*TAU), 0))); return g; };
 const loop = () => new T.LineLoop(unit(RINGPTS), new T.LineBasicMaterial({color:'#FFFFFF', transparent:true, opacity:0, depthWrite:false}));
 const hoop = quiet(() => { const l = loop(); float.add(l); return l; });
-let opened = 0;
+let opened = 0, eye = null; const rests = {};
 const fresh = () => { held = null; band = null; aim = -1; spin = turnTo = 0; ringAt = null; for (const w of wins) { w.pos.set(0, YW+CEN, 0); w.vel.set(0, 0, 0); w.size = 0; w.fade = 0; w.out = false; w.obj.visible = false; } };
 // CSS pixels to metres, at a distance from the camera, from the drawing's height on the page (view, from site.js)
 const perPx = dist => 2*dist*Math.tan(cam.fov*Math.PI/360)/(view?.dh ?? innerHeight);
@@ -333,7 +333,7 @@ const glide = (A, y, dt, az) => {
     const b = Math.max(0, bands.indexOf(w.band)), j = crew.indexOf(w), on_ = held?.w === w || aim === i ? 1 : 0, to = new T.Vector3(), look = new T.Quaternion(); let size, fade = 1, mini = port ? 1 : 0, born = on;
     if (w.cover) {
       // at rest, bobbing a little and turned a little towards him; when its band is picked it gives way to the ring, and so do the others
-      born = A.part === 'in' ? smooth(A.k, 8.15+b*.12, 8.95+b*.12) : on; const p = home(b), D = far-rest.deep, open = band === w.band, other = band && !open;
+      born = A.part === 'in' ? smooth(A.k, 8.15+b*.12, 8.95+b*.12) : on; const p = home(b), D = far-rest.deep, open = band === w.band, other = band && !open; rests[w.band] = p;
       const sw = port ? .4 : 1; at(p.x+Math.sin(t*.5+b*1.7)*5*sw, p.y+Math.sin(t*.7+b*2.3)*7*sw, D, to); size = p.w*perPx(D)*(open ? .7 : other ? .82 : 1); fade = open || other ? 0 : 1;
       look.copy(cam.quaternion).multiply(Q6.setFromEuler(E6.set(Math.sin(t*.4+b)*.05*sw, -Math.sign(p.x-mx)*.14*sw+Math.sin(t*.33+b*2)*.08*sw, Math.sin(t*.27+b*3)*.025*sw)));
     } else if (j >= 0) {
@@ -364,7 +364,7 @@ const glide = (A, y, dt, az) => {
   // the light round the window in the hand or under the pointer, and where he looks
   const g = held?.w ?? (aim >= 0 && wins[aim].fade > .25 ? wins[aim] : null); glint.material.opacity += ((g && !g.dom?.on ? .85 : 0)-glint.material.opacity)*k;
   if (g) { const mm = g.m > .5, gw = mm ? g.size*g.ms : g.size, gk = mm ? g.km : g.k; glint.position.copy(g.pos).addScaledVector(ahead, .01); glint.quaternion.copy(g.obj.quaternion); glint.scale.set(gw*1.1, gw*(gk+.08)*1.1, 1); glint.renderOrder = (mm ? g.mini : g.full).renderOrder-1; }
-  const see = g ?? (n ? crew[front] : null); let gx = 0, gy = 0; if (see && boy) { const p = see.pos.clone().project(cam), h = head().project(cam); gx = clamp((p.x-h.x)*1.4, -1, 1); gy = clamp((p.y-h.y)*1.4, -1, 1); }
+  const see = g ?? (n ? crew[front] : null); let gx = 0, gy = 0; if ((see || eye) && boy) { const p = see ? see.pos.clone().project(cam) : {x:eye[0], y:eye[1]}, h = head().project(cam); gx = clamp((p.x-h.x)*1.4, -1, 1); gy = clamp((p.y-h.y)*1.4, -1, 1); }
   gazeAt.x += (gx-gazeAt.x)*(1-Math.exp(-dt*3)); gazeAt.y += (gy-gazeAt.y)*(1-Math.exp(-dt*3));
 };
 // ---------- sharp windows ----------
@@ -536,7 +536,7 @@ window.studio = {
       wins = list.map(it => { const [map, k] = it.cover ? drawCover(it, pics, true) : drawWindow(it, pics), [mm, km] = it.cover ? drawCover(it, pics, false) : [drawMini(it, pics), 1], full = sheet(map, 1, k), mini = sheet(mm, 1, km), obj = new T.Group(); obj.add(full, mini); obj.visible = false; float.add(obj);
         return {obj, full, mini, k, km, ms:it.cover ? 1 : .42, cover:!!it.cover, band:it.band, label:it.label, at:it.at ?? 0, pos:new T.Vector3(), vel:new T.Vector3(), size:0, fade:0, m:0}; });
       // the bands in the order of the page, and each window's place in its own band
-      bands = [...new Set(wins.filter(w => !w.cover).sort((a, b) => a.at-b.at).map(w => w.band))]; for (const b of bands) { const mine = wins.filter(w => !w.cover && w.band === b).sort((a, c) => a.at-c.at); mine.forEach((w, j) => { w.j = j; w.n = mine.length; }); }
+      bands = [...new Set(wins.map(w => w.band))]; for (const b of bands) { const mine = wins.filter(w => !w.cover && w.band === b).sort((a, c) => a.at-c.at); mine.forEach((w, j) => { w.j = j; w.n = mine.length; }); }
       return 0; }); fresh();
   },
   // the stage as the page shows it: the drawing's size and offset in CSS pixels (dw, dh, ox, oy)
@@ -553,6 +553,10 @@ window.studio = {
   spots() { return wins.map(w => { const p = w.pos.clone().project(cam); return {band:w.band, cover:w.cover, x:p.x, y:p.y, shown:w.obj.visible && w.fade > .5}; }); },
   // gather a band into the ring (null lets it go); the ring: turn it by steps (by), by hand (drag, in CSS pixels, then settle), or bring a window of it to the front
   gather(name) { if ((name || null) !== band) { spin = turnTo = 0; opened = now; } band = name || null; },
+  // where a band's window rests on the stage, in CSS pixels ({x, y} its middle, w its width), for the page to grow something out of it
+  rest(name) { const p = rests[name]; return p ? {...p} : null; },
+  // a point of the drawing (-1..1) he looks at while nothing in the scene holds his eye, or null
+  glance(p) { eye = p; },
   turn(by) { turnTo = Math.round(turnTo)+by; },
   drag(px) { const n = band ? wins.filter(w => !w.cover && w.band === band).length : 0; if (n) turnTo = spin = spin-px/pick(260, 170); },
   settle() { turnTo = Math.round(spin); },
