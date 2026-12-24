@@ -1,7 +1,7 @@
 // Sky Dash: he flies to the right for as long as he can. Holding a key, the mouse button or the screen lifts him; letting go lets him drift down.
 // The windows of my projects come at him cracked, and touching one ends the run. Pink pulses: ten in a row give a boost (twice the distance, faster,
 // and he smashes through windows). The score is how far he flew.
-import {stage, input, loop, grid, win, heart, him, shout, cracks, ready, SPRITE, best, store, fmt, clamp, mix, rand, smooth, TAU} from './core.js';
+import {stage, input, loop, grid, touch, win, heart, him, shout, cracks, ready, SPRITE, best, store, fmt, clamp, mix, rand, smooth, TAU} from './core.js';
 
 export function make(env) {
   const S = stage(env.canvas), inp = input(env.canvas), works = env.works.filter(w => w.pic);
@@ -82,7 +82,7 @@ export function make(env) {
 
   const hud = () => { env.hud('left', `<span class="chip"><i class="hp"></i>${st.hearts}<span class="beads">${'<b></b>'.repeat(st.chain)}${'<b class="off"></b>'.repeat(10-st.chain)}</span></span>`);
     env.hud('mid', `<span class="chip big">${fmt(st.score)} m</span>`); env.hud('right', `<span class="chip"><span class="lbl">Best</span> ${fmt(Math.max(st.best0 || 0, st.score))} m</span>`);
-    env.hud('hint', S.tall ? 'Hold anywhere to rise' : '<kbd>Space</kbd> or hold the mouse to rise'); };
+    env.hud('hint', touch() ? 'Hold anywhere to rise' : '<kbd>Space</kbd> or hold the mouse to rise'); };
 
   const finish = () => {
     const m = Math.round(st.score), b = best('dash', m);
@@ -90,11 +90,13 @@ export function make(env) {
       stats:[['Pulses', fmt(st.hearts)], ['Longest boost', `${st.longest.toFixed(1)} s`], ['Best before', b.old == null ? '—' : `${fmt(b.old)} m`]], cards:st.passed.slice(-8), cardsLabel:'Windows you flew past: open them in My Work'});
   };
 
-  const run = loop(step, draw);
+  const run = loop(step, draw); let live = false;
   return {
-    async start() { await ready([SPRITE('fly').src, SPRITE('flyglad').src, ...works.map(w => w.pic)]); st = fresh(); st.best0 = store.get('best:dash', 0); hud(); run.start(); },
+    // (live: once a run has started, a preview still waiting for its pictures must not replace it; redraw: the same moment again after a resize)
+    async start() { live = true; await ready([SPRITE('fly').src, SPRITE('flyglad').src, ...works.map(w => w.pic)]); st = fresh(); st.best0 = store.get('best:dash', 0); hud(); run.start(); },
     pause() { run.stop(); }, resume() { inp.take(); run.start(); },
     stop() { run.stop(); inp.off(); removeEventListener('resize', onSize); },
-    async preview() { await ready([SPRITE('fly').src, ...works.map(w => w.pic)]); size(); st = fresh(); st.t = 24; st.y = H*.48; st.hearts = 12; st.chain = 4; for (let x = W*.45; x < W*1.1; x += 330*U) spawnWall(x); spawnBeats(px+180*U); hud(); draw(); },
+    redraw() { size(); draw(); },
+    async preview() { await ready([SPRITE('fly').src, ...works.map(w => w.pic)]); if (live) return; size(); st = fresh(); st.t = 24; st.y = H*.48; st.hearts = 12; st.chain = 4; for (let x = W*.45; x < W*1.1; x += 330*U) spawnWall(x); spawnBeats(px+180*U); hud(); draw(); },
   };
 }

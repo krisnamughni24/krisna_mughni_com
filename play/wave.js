@@ -1,7 +1,7 @@
 // Wave Rider: the melody of a song of mine runs across the screen as a glowing line, high notes high and low notes low, and he rides it with a ring.
 // While the ring stays on the line the band comes in, one part every few seconds (drums, strings, bass, brass, gamelan); slip off for long and the
 // last part to come in falls away. The song is six stems from studio/play_sound.py (media/wave-<part>.mp3) started together, each through its own gain.
-import {stage, input, loop, grid, him, shout, ready, SPRITE, best, fmt, clamp, mix, rand, smooth, TAU} from './core.js';
+import {stage, input, loop, grid, touch, him, shout, ready, SPRITE, best, fmt, clamp, mix, rand, smooth, TAU} from './core.js';
 
 let SONGS = null; const songs = () => SONGS ??= fetch('play/songs.json?v=1').then(r => r.json());
 const LEAD = 1.6, JOIN = 3.2, SLIP = 1.1, NAMES = {drums:'Drums', strings:'Strings', low:'Bass', brass:'Brass', gamelan:'Gamelan'};
@@ -15,7 +15,7 @@ export function make(env) {
   const onSize = () => { size(); if (notes.length) { notes.forEach(n => n.y = pitchY(n.m)); shape(); } }; addEventListener('resize', onSize);
   const fresh = () => ({y:H*.5, ty:H*.5, on:false, onT:0, offT:0, layers:0, sync:0, total:0, full:0, streak:0, bestStreak:0, maxLayers:0, joins:[], sparks:[], over:false, lastBeat:-1});
   st = fresh();
-  const clock = () => audio ? audio.ctx.currentTime-t0-(audio.ctx.outputLatency || audio.ctx.baseLatency || 0) : performance.now()/1000-t0;
+  let frozen = null, live = false; const clock = () => frozen ?? (audio ? audio.ctx.currentTime-t0-(audio.ctx.outputLatency || audio.ctx.baseLatency || 0) : performance.now()/1000-t0);
   const pitchY = m => mix(bot, top, clamp((m-60)/18));
   // the line's height at a time: each note eases in from the one before it over a short glide
   // (the steps from note to note smoothed into a wave: sampled 50 times a second, then blurred over about a quarter of a second)
@@ -73,10 +73,11 @@ export function make(env) {
 
   const pct = () => st.total ? Math.round(st.sync/st.total*100) : 0;
   const hud = t => { env.hud('left', `<span class="chip"><span class="lbl">Sync</span> ${pct()}%</span>`); env.hud('mid', `<span class="chip">♪ ${wave?.title ?? ''}</span>`);
-    env.hud('right', S.tall ? `<span class="chip ${st.layers ? 'hot' : ''}"><span class="lbl">Band</span> ${st.layers}/5</span>` : parts.slice(1).map((p, i) => `<span class="chip ${i < st.layers ? 'hot' : 'dim'}">${NAMES[p]}</span>`).join(''));
-    env.hud('hint', S.tall ? 'Drag up and down to keep the ring on the line' : env.audio() ? '<kbd>W</kbd><kbd>S</kbd> or the mouse to move the ring' : 'Sound is off: turn it on to hear the band join in'); };
+    // (the five parts as chips where there is room; on a narrow or a phone's screen, how many of them play)
+    env.hud('right', S.tall || S.W < 1000 ? `<span class="chip ${st.layers ? 'hot' : ''}"><span class="lbl">Band</span> ${st.layers}/5</span>` : parts.slice(1).map((p, i) => `<span class="chip ${i < st.layers ? 'hot' : 'dim'}">${NAMES[p]}</span>`).join(''));
+    env.hud('hint', touch() ? 'Drag up and down to keep the ring on the line' : env.audio() ? '<kbd>W</kbd><kbd>S</kbd> or the mouse to move the ring' : 'Sound is off: turn it on to hear the band join in'); };
   const finish = () => {
-    stopSound(); env.duck(false); const p = pct(), b = best('wave', p);
+    stopSound(); env.duck(false); frozen = clock(); run.stop(); const p = pct(), b = best('wave', p);
     env.end({id:'wave', title:p >= 80 ? 'In the pocket' : p >= 50 ? 'Song over' : 'Off the beat', big:`${p}% in sync`, label:`${wave.title} · most of the band: ${st.maxLayers === 5 ? 'full orchestra' : `${st.maxLayers} of 5 parts`}`, better:b.better && b.old != null,
       stats:[['Full orchestra', `${Math.round(st.full)} s`], ['Longest ride', `${st.bestStreak.toFixed(1)} s`], ['Best before', b.old == null ? '—' : `${b.old}%`]],
       listen:{file:'media/wave-full.mp3?v=1', title:`Hear ${wave.title}`, note:'The whole song, every part playing'}, share:`Wave Rider: ${p}% in sync with ${wave.title}`});
@@ -93,11 +94,12 @@ export function make(env) {
 
   const run = loop(step, draw);
   return {
-    async start() { await ready([SPRITE('fly').src]); await load(); size(); notes.forEach(n => n.y = pitchY(n.m)); shape(); st = fresh(); st.y = st.ty = yAt(0); startSound(-LEAD); run.start(); },
-    pause() { run.stop(); pausedAt = clock(); stopSound(); env.duck(false); },
-    resume() { inp.take(); startSound(pausedAt ?? 0); run.start(); },
+    async start() { live = true; frozen = null; await ready([SPRITE('fly').src]); await load(); size(); notes.forEach(n => n.y = pitchY(n.m)); shape(); st = fresh(); st.y = st.ty = yAt(0); startSound(-LEAD); run.start(); },
+    pause() { run.stop(); pausedAt = frozen = clock(); stopSound(); env.duck(false); },
+    resume() { inp.take(); frozen = null; startSound(pausedAt ?? 0); run.start(); },
     stop() { run.stop(); stopSound(); env.duck(false); inp.off(); removeEventListener('resize', onSize); },
-    async preview() { await ready([SPRITE('fly').src]); await load(); size(); notes.forEach(n => n.y = pitchY(n.m)); shape(); st = fresh(); audio = null; t0 = performance.now()/1000-14.2; st.layers = 3; st.onT = 1.8; st.sync = 12; st.total = 14; st.on = true;
+    redraw() { onSize(); draw(); },
+    async preview() { await ready([SPRITE('fly').src]); await load(); if (live) return; size(); notes.forEach(n => n.y = pitchY(n.m)); shape(); st = fresh(); audio = null; t0 = performance.now()/1000-14.2; st.layers = 3; st.onT = 1.8; st.sync = 12; st.total = 14; st.on = true;
       st.y = yAt(14.2); for (let i = 0; i < 14; i++) st.sparks.push({x:x0-i*9, y:st.y+rand(-8, 8), vy:0, t:i*.04}); draw(); hud(14.2); },
   };
 }

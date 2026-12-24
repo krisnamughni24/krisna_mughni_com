@@ -71,8 +71,10 @@ h1::before,.role::before{content:"Krisna\A Mughni" / "";position:absolute;left:0
 #about{display:none}.me #about{display:inline-flex}#about svg{width:22px;height:22px}
 article{transition:opacity .7s,transform 1.4s cubic-bezier(.4,0,.2,1)}.me article{opacity:0;transform:translateY(-14vh);pointer-events:none}.me .shade{opacity:0}
 #me{position:absolute;inset:0;z-index:4;pointer-events:none;visibility:hidden;transition:visibility 0s .6s}.me-in #me{visibility:visible;transition:none}
-#me .sheet{position:absolute;top:clamp(76px,10vh,108px);bottom:var(--y);right:var(--x);width:min(740px,50vw);display:flex;flex-direction:column;justify-content:center;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:4px;pointer-events:auto}
+#me .sheet{position:absolute;top:clamp(76px,10vh,108px);bottom:var(--y);right:var(--x);width:min(740px,50vw);display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:4px;pointer-events:auto}
 #me .sheet::-webkit-scrollbar{display:none}
+/* in the middle of its height when it fits, and from its top (scrolling) when it does not: centring with justify-content would push the top out of reach */
+@media(min-aspect-ratio:9/10){html:not(.float) #me .sheet>h2{margin-top:auto}html:not(.float) #me .sheet>.cards{margin-bottom:auto}}
 #me h2{margin:0 0 .28em;font-weight:600;font-size:clamp(42px,4vw,76px);letter-spacing:-.065em;line-height:.85;outline:0}#me h2 i{font-style:normal;color:var(--pink);margin-left:.03em}
 .motto{margin:0 0 12px;color:var(--pink);font-weight:500;font-size:clamp(18px,1.45vw,25px);letter-spacing:-.035em;line-height:1.15}
 .tabs{display:none}
@@ -426,6 +428,23 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
   #pl .game{display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px}#pl .game img{width:112px;flex:none;border-radius:10px}#pl .game .t{padding:0}#pl .game b{font-size:16px}
   .view .chip{height:32px;padding:0 11px;font-size:13.5px}.view .chip.big{height:36px;font-size:16px;padding:0 13px}.view .hint{left:0;right:0;text-align:center}.view .beads{display:none}
   .panel{top:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:22px 20px;max-height:calc(100svh - 110px)}@keyframes panelin{from{opacity:0;transform:translate(-50%,24px)}}
-  .panel .stats{grid-template-columns:1fr 1fr}.panel .cards{grid-template-columns:repeat(4,1fr)}.panel .acts .share{margin-left:0}.panel .acts .btn{flex:1}.panel .grade{font-size:64px;right:20px;top:20px}
+  .panel .stats{grid-template-columns:1fr 1fr}.panel .cards{grid-template-columns:repeat(4,1fr)}.panel .acts .share{margin-left:0}.panel .acts .btn{flex:1;white-space:nowrap}.panel .acts .share{flex:1 0 100%}.panel .grade{font-size:64px;right:20px;top:20px}
 }
 @media(prefers-reduced-motion:reduce){#pl *,#pl{animation:none!important;transition:none!important}.view .count.on{opacity:1}}
+/* the pause button of a game, top right (the numbers of the game leave room for it); not over a card */
+.view .pause{position:absolute;right:var(--x);top:calc(clamp(14px,2.7vh,26px) + 58px);z-index:2}.view .pause svg{width:18px;height:18px}#pl .hud{right:calc(var(--x) + 56px)}
+.view:has(.panel:not([hidden])) .pause,.view:has(.count.on) .pause{display:none}
+/* a phone held upright: the game turned a quarter round clockwise to fill the screen in landscape, with the page's header out of the way */
+@media(orientation:portrait){
+  .pl-turn #pl .view{position:fixed;inset:auto;top:0;left:100vw;left:100dvw;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg)}
+  .pl-turn header{visibility:hidden}.pl-turn #pl .hud{top:max(12px,env(safe-area-inset-left))}.pl-turn .view .pause{top:max(12px,env(safe-area-inset-left))}
+  .pl-turn .view .chip{height:32px;padding:0 11px;font-size:13.5px}.pl-turn .view .chip.big{height:36px;font-size:16px;padding:0 13px}
+  .pl-turn #pl .panel{top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(580px,calc(100vh - 48px));width:min(580px,calc(100dvh - 48px));max-height:calc(100vw - 24px);max-height:calc(100dvw - 24px);padding:20px 24px;animation:none}
+  .pl-turn #pl .panel.small{width:min(380px,calc(100dvh - 48px))}.pl-turn #pl .panel .stats{grid-template-columns:repeat(3,1fr)}.pl-turn #pl .panel .cards{grid-template-columns:repeat(6,1fr)}.pl-turn #pl .panel .acts .share{flex:0 0 auto}
+  .pl-turn .view .hint{left:var(--x);right:auto;text-align:left;bottom:12px}
+  .pl-turn #pl .panel h3{font-size:26px}.pl-turn #pl .panel .blurb{margin-top:5px;font-size:14px;line-height:1.4}.pl-turn #pl .panel .how{margin-top:10px;gap:6px}.pl-turn #pl .panel .how li{font-size:13.5px;line-height:1.35}.pl-turn #pl .panel .note{margin-top:10px;padding:7px 10px;font-size:13px}.pl-turn #pl .panel .acts{margin-top:14px}.pl-turn #pl .panel .btn{height:42px;font-size:15px}.pl-turn #pl .panel .score{font-size:44px}.pl-turn #pl .panel .grade{font-size:56px;top:18px;right:22px}.pl-turn #pl .panel .stats{margin-top:12px;gap:10px}.pl-turn #pl .panel .stats dd{font-size:18px}.pl-turn #pl .panel .lbl{margin-top:12px}.pl-turn #pl .panel .listen{margin-top:12px;padding:8px 12px}.pl-turn #pl .panel .listen i{width:36px;height:36px}.pl-turn #pl .panel .log{margin-top:12px;padding:8px 12px;font-size:12px;line-height:1.5}.pl-turn #pl .panel .more{margin-top:12px}
+}
+/* a short landscape screen (a phone turned on its side): the cards of a game kept small enough to fit */
+@media(max-height:500px) and (orientation:landscape){#pl .panel{padding:18px 22px;max-height:calc(100svh - 24px);top:50%;transform:translate(-50%,-50%);animation:none}#pl .panel h3{font-size:26px}#pl .panel .blurb{margin-top:5px;font-size:14px;line-height:1.4}#pl .panel .how{margin-top:10px;gap:6px}#pl .panel .how li{font-size:13.5px;line-height:1.35}#pl .panel .note{margin-top:10px;padding:7px 10px;font-size:13px}#pl .panel .acts{margin-top:14px}#pl .panel .btn{height:42px;font-size:15px}#pl .panel .score{font-size:44px}#pl .panel .grade{font-size:56px;top:18px;right:22px}#pl .panel .stats{margin-top:12px;gap:10px}#pl .panel .stats dd{font-size:18px}#pl .panel .lbl{margin-top:12px}#pl .panel .listen{margin-top:12px;padding:8px 12px}#pl .panel .listen i{width:36px;height:36px}#pl .panel .log{margin-top:12px;padding:8px 12px;font-size:12px;line-height:1.5}#pl .panel .more{margin-top:12px}#pl .hud{top:calc(clamp(10px,2.7vh,26px) + 52px)}}
+/* the buttons of a card stacked in a column keep their height; on a touch screen the keys beside them are not shown */
+#pl .panel .acts.col .btn{flex:none}@media(pointer:coarse){#pl .panel .btn kbd{display:none}}

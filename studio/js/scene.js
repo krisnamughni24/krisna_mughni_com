@@ -647,8 +647,11 @@ const ctDraw = (q, s, dt) => {
 export const PIN = 5, PBACK = 1.9;
 // the wind-up: 3, 2 and 1 come up behind him (COUNT), GO, and he is off, leaving a trail of his afterimages as in a fighting game
 const COUNT = [.9, 1.6, 2.3], GO = 3;
-const PL = {t0:1e12, back:1e12, ph:0, trail:[], ghost:0}, POFF = 11, PMID = 1.5;
-const plNow = () => { if (PL.t0 > 1e11) return null; const c = now-PL.t0, b = now-PL.back; return b >= 0 ? {part:'back', c:b} : c < PIN ? {part:'in', c} : {part:'away', c:c-PIN}; };
+// home asked for on the way: during the wind-up he settles back where he is (undo, UNDO seconds); once he has sprung, the way home takes over as soon as
+// he is off the screen, from the point where the way home has him off it too (skip); once he is coming back in, he arrives first
+const PL = {t0:1e12, back:1e12, skip:0, undo:1e12, from:0, ph:0, trail:[], ghost:0}, POFF = 11, PMID = 1.5, UNDO = .7, PL0 = {t0:1e12, back:1e12, skip:0, undo:1e12};
+const plNow = () => { if (PL.t0 > 1e11) return null; if (PL.undo < 1e11) return {part:'undo', c:now-PL.undo, from:PL.from};
+  const c = now-PL.t0; return now >= PL.back ? {part:'back', c:now-PL.back+PL.skip} : c < PIN ? {part:'in', c} : {part:'away', c:c-PIN}; };
 const easeIn = k => k*k*k, easeOut = k => 1-(1-k)**3;
 // his place (x, across the picture), his lean (tilt, about the middle of his body), how far he has turned to the right (face), the crouch, his raised arm
 // (lift), the glow of his curl, the Arcade (arc), how far the cards are swept away (push), how fast he goes (v, for the streaks), how far the camera
@@ -656,6 +659,13 @@ const easeIn = k => k*k*k, easeOut = k => 1-(1-k)**3;
 // (count: which, 0 to 2 or 3 for GO, and how long it has been up)
 const plAt = q => {
   const c = q.c, I = q.part === 'in', B = q.part === 'back', s = {x:0, tilt:0, face:1, crouch:0, lift:0, glow:0, arc:1, push:1, v:0, frame:1, near:0, shake:0, ghost:0, count:null};
+  if (q.part === 'undo') {
+    // the wind-up let go: everything eases back to the rest from where it was, the number fading
+    const a = plAt({part:'in', c:q.from}), k = smooth(c, 0, UNDO);
+    for (const f of ['x', 'tilt', 'face', 'crouch', 'lift', 'glow', 'arc', 'push', 'v', 'frame', 'near', 'shake', 'ghost']) s[f] = a[f]*(1-k);
+    if (a.count) s.count = {n:a.count.n, k:Math.min(a.count.k, .3), fade:1-smooth(c, 0, .25)};
+    return s;
+  }
   if (I) {
     const out = clamp((c-GO)/.55), inn = clamp((c-3.85)/.85), at = [...COUNT, GO], beat = Math.max(0, ...COUNT.map(t => c >= t ? Math.exp(-(c-t)*7) : 0));
     s.face = smooth(c, 0, .45);
@@ -702,7 +712,7 @@ const plBuild = () => quiet(() => {
 const plDraw = q => {
   if (!plStreaks) return; plStreaks.visible = false; for (const m of plCount) m.visible = false; PL.ghost = 0; if (!q) return; const s = q.s;
   // the number behind him: it comes up big and settles, then fades as the next one comes
-  if (s.count) { const {n, k} = s.count, m = plCount[n], go = n === 3, size = (go ? 3.4 : 2.7)*(1+(go ? .6 : .35)*Math.exp(-k*11)), a = smooth(k, 0, .06)*(1-smooth(k, go ? .45 : .55, go ? .7 : .68));
+  if (s.count) { const {n, k} = s.count, m = plCount[n], go = n === 3, size = (go ? 3.4 : 2.7)*(1+(go ? .6 : .35)*Math.exp(-k*11)), a = smooth(k, 0, .06)*(1-smooth(k, go ? .45 : .55, go ? .7 : .68))*(s.count.fade ?? 1);
     m.visible = a > 0; m.material.opacity = a; m.quaternion.copy(cam.quaternion); m.position.set(pick(-1.25, -.72), CEN+pick(.3, .95), -1.8); m.scale.setScalar(size*pick(1, .52)); }
   // his afterimages: where he was a moment ago, drawn again in pink and violet over the picture (in Making)
   PL.ghost = s.ghost;
@@ -718,7 +728,7 @@ const frame = (dt, draw = true) => {
   if (u < 5) { boy.nextBlink = Math.max(boy.nextBlink, .5); boy.glance.next = Math.max(boy.glance.next, 1); } // no stray blink or glance during the entrance
   if (START < 1e11 && now-START >= BACKAT+BACK) { loop0 = START+BACKAT+BACK; START = 1e12; }
   if (CT.back < 1e11 && now-CT.back >= CBACK) { CT.t0 = CT.back = 1e12; CT.look = null; if (reach?.point) reach = null; }
-  if (PL.back < 1e11 && now-PL.back >= PBACK) PL.t0 = PL.back = 1e12;
+  if (PL.back < 1e11 && now-PL.back+PL.skip >= PBACK || PL.undo < 1e11 && now-PL.undo >= UNDO) Object.assign(PL, PL0);
   const A = away(now), tl = A ? A.tl : now-loop0, v = A ? AB[A.part === 'back' ? 'back' : 'in'] : null, k = A ? (A.part === 'away' ? IN : A.k) : 0, Q = {};
   if (A?.part === 'in' && A.k >= .3 && A.k-dt < .3) boy.feel('surprised', 2.4);
   // no stray glance or blink while the starts of a fall or of the way back are still being pulled together
@@ -886,12 +896,17 @@ window.studio = {
   // Play (see PL): arcade(true) sends him off to the Arcade, arcade(false) brings him home (at once if he is still on the ground); false when that cannot start now
   PIN, PBACK,
   arcade(on) {
-    if (on) { if (PL.t0 < 1e11 || CT.t0 < 1e11 || away(now) || !boy) return false; ctBuild(); plBuild(); Object.assign(PL, {t0:now, back:1e12}); reach = null; return true; }
-    const q = plNow(); if (!q || q.part === 'back' || PL.back < 1e11) return false; if (q.part === 'in' && q.c < .55) { PL.t0 = 1e12; return true; } PL.back = q.part === 'in' ? PL.t0+PIN : now; return true; },
+    if (on) { if (PL.t0 < 1e11 || CT.t0 < 1e11 || away(now) || !boy) return false; ctBuild(); plBuild(); Object.assign(PL, PL0, {t0:now}); reach = null; return true; }
+    const q = plNow(); if (!q || q.part === 'back' || q.part === 'undo' || PL.back < 1e11) return false;
+    if (q.part === 'in' && q.c < GO-.05) { Object.assign(PL, {undo:now, from:q.c}); return true; }
+    if (q.part === 'in' && q.c < 3.85) { Object.assign(PL, {back:Math.max(now, PL.t0+3.55), skip:.7}); return true; }
+    Object.assign(PL, {back:q.part === 'in' ? PL.t0+PIN : now, skip:0}); return true; },
   // Play shut at once (another part of the site was asked for)
-  arcadeOff() { Object.assign(PL, {t0:1e12, back:1e12}); },
+  arcadeOff() { Object.assign(PL, PL0); },
   // where Play is: null, or {part, c}
   pl() { const q = plNow(); return q && {part:q.part, c:q.c}; },
+  // when the way home, once asked for, starts (seconds from now; 0 if it has) and where in it (skip), for its sound
+  plHomeAt() { return PL.back < 1e11 ? {in:Math.max(0, PL.back-now), skip:PL.skip} : null; },
   // where it is: null, or {part: 'in', 'away' or 'back', c: seconds into that part}
   ct() { const q = ctNow(); return q && {part:q.part, c:q.c}; },
   // in the space: he reaches towards a point of the drawing (-1..1) and holds his arm there; null lets it down
@@ -904,7 +919,7 @@ window.studio = {
   // where the about part is: null, or {part: 'in', 'away' or 'back', k: seconds into that part}
   about() { const A = away(now); return A && {part:A.part, k:A.k}; },
   // back to the first frame of the entrance, after the breathing and the hair have settled
-  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); Object.assign(CT, {t0:1e12, back:1e12, look:null, ph:0, glow:0}); Object.assign(PL, {t0:1e12, back:1e12}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
+  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); Object.assign(CT, {t0:1e12, back:1e12, look:null, ph:0, glow:0}); Object.assign(PL, PL0); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
   next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };

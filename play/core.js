@@ -16,15 +16,21 @@ export const SPRITE = n => pic(`play/sprites/${n}.webp`);
 // the canvas, sized to its box at up to two pixels per CSS pixel; U is the size unit (1 on a 1600 by 900 screen), W and H in CSS pixels
 export function stage(canvas) {
   const s = {W:0, H:0, U:1, dpr:1, g:canvas.getContext('2d')};
-  s.fit = () => { const r = canvas.getBoundingClientRect(); s.W = Math.max(1, r.width); s.H = Math.max(1, r.height); s.dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(s.W*s.dpr); canvas.height = Math.round(s.H*s.dpr);
+  // (its own layout size, not the box on the screen: on a phone held upright the game is turned a quarter round, and the box on the screen is turned with it)
+  s.fit = () => { s.W = Math.max(1, canvas.clientWidth); s.H = Math.max(1, canvas.clientHeight); s.dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(s.W*s.dpr); canvas.height = Math.round(s.H*s.dpr);
     s.U = Math.min(s.H/900, s.W/560); s.tall = s.W < s.H; s.g.setTransform(s.dpr, 0, 0, s.dpr, 0, 0); };
   s.fit(); return s;
 }
 
+// the game turned a quarter round clockwise (on a phone held upright, see .pl-turn in style.css): its box on the screen is its own box on its side
+export const turned = canvas => { const r = canvas.getBoundingClientRect(); return Math.abs(r.width-canvas.clientHeight) < 2 && Math.abs(r.height-canvas.clientWidth) < 2 && Math.abs(r.width-r.height) > 2; };
+// a touch screen: the hints say drag and tap, not keys
+export const touch = () => matchMedia('(pointer: coarse)').matches;
+
 // the keys held down (by code) and the pointer (CSS pixels on the canvas), with the presses since the last look
 export function input(canvas) {
   const i = {keys:new Set(), hit:new Set(), x:0, y:0, down:false, moved:false, taps:[]};
-  const pos = e => { const r = canvas.getBoundingClientRect(); i.x = e.clientX-r.left; i.y = e.clientY-r.top; };
+  const pos = e => { const r = canvas.getBoundingClientRect(); if (turned(canvas)) { i.x = e.clientY-r.top; i.y = r.right-e.clientX; } else { i.x = e.clientX-r.left; i.y = e.clientY-r.top; } };
   const kd = e => { if (e.target.closest?.('input, textarea, button')) return; if (!i.keys.has(e.code)) i.hit.add(e.code); i.keys.add(e.code); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); };
   const ku = e => i.keys.delete(e.code);
   const pd = e => { pos(e); i.down = true; i.moved = true; i.taps.push({x:i.x, y:i.y, id:e.pointerId}); canvas.setPointerCapture?.(e.pointerId); };

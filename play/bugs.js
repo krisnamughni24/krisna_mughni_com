@@ -1,7 +1,7 @@
 // Bug Blaster: the build is failing and he flies right through it, firing by himself. Six waves of bugs (null pointers, infinite loops, race conditions,
 // memory leaks that split, dependency hell that shoots back), then the boss: a MERGE CONFLICT, both halves of it. Three lives; power-ups drop from bugs:
 // CI green (spread shot), Docker (a shield that takes one hit) and Cache (twice the fire rate). Beat it and the build passes; the result is its log.
-import {stage, input, loop, grid, him, heart, shout, ready, SPRITE, best, fmt, clamp, mix, rand, smooth, TAU, rr} from './core.js';
+import {stage, input, loop, grid, touch, him, heart, shout, ready, SPRITE, best, fmt, clamp, mix, rand, smooth, TAU, rr} from './core.js';
 
 const KINDS = {
   nul:{name:'NullPointer', hp:1, r:22, v:210, pts:100, col:'#FF5F7E'},
@@ -126,19 +126,21 @@ export function make(env) {
   const hud = () => { const pw = [st.spread > 0 && 'CI green', st.shield && 'Docker', st.cache > 0 && 'Cache'].filter(Boolean);
     env.hud('left', `<span class="chip">${'<i class="hp"></i>'.repeat(Math.max(0, st.lives))}${'<i class="hp off"></i>'.repeat(3-Math.max(0, st.lives))}</span>${pw.map(p => `<span class="chip hot">${p}</span>`).join('')}`);
     env.hud('mid', `<span class="chip big">${fmt(st.score)}</span>`); env.hud('right', `<span class="chip">${st.boss ? 'Boss' : `Wave ${Math.max(1, st.wave+1)}/${WAVES.length}`}</span>`);
-    env.hud('hint', S.tall ? 'Drag to fly; he fires by himself' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, the arrows or the mouse to fly; he fires by himself'); };
+    env.hud('hint', touch() ? 'Drag to fly; he fires by himself' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, the arrows or the mouse to fly; he fires by himself'); };
   const finish = won => {
-    const b = best('bugs', st.score); if (!won) st.log.push(`✗ ${st.boss ? 'MERGE CONFLICT' : `wave ${st.wave+1}`}  build failed`);
+    setTimeout(() => run.stop(), 2500); const b = best('bugs', st.score); if (!won) st.log.push(`✗ ${st.boss ? 'MERGE CONFLICT' : `wave ${st.wave+1}`}  build failed`);
     env.end({id:'bugs', won, title:won ? 'Build passed' : 'Build failed', big:fmt(st.score), label:won ? `Shipped with ${st.lives} ${st.lives === 1 ? 'life' : 'lives'} left` : `Stopped at ${st.boss ? 'the boss' : `wave ${st.wave+1} of ${WAVES.length}`}`, better:b.better && b.old != null,
       stats:[['Bugs fixed', fmt(st.kills)], ['Hits taken', fmt(st.hits)], ['Best before', b.old == null ? '—' : fmt(b.old)]], log:['$ npm run build', ...st.log].join('\n'), share:`Bug Blaster: ${fmt(st.score)}, build ${won ? 'passed' : 'failed'}`});
   };
 
-  const run = loop(step, draw);
+  const run = loop(step, draw); let live = false;
   return {
-    async start() { await ready([SPRITE('fly').src]); size(); st = fresh(); hud(); run.start(); },
+    // (live: once a run has started, a preview still waiting for its picture must not replace it; redraw: the same moment again after a resize)
+    async start() { live = true; await ready([SPRITE('fly').src]); size(); st = fresh(); hud(); run.start(); },
     pause() { run.stop(); }, resume() { inp.take(); run.start(); },
     stop() { run.stop(); inp.off(); removeEventListener('resize', onSize); },
-    async preview() { await ready([SPRITE('fly').src]); size(); st = fresh(); st.wave = 2; st.x = W*.2; st.y = H*.55; st.score = 6450; st.kills = 31; st.spread = 5;
+    redraw() { size(); draw(); },
+    async preview() { await ready([SPRITE('fly').src]); if (live) return; size(); st = fresh(); st.wave = 2; st.x = W*.2; st.y = H*.55; st.score = 6450; st.kills = 31; st.spread = 5;
       [['nul', .55, .32], ['loop', .66, .6], ['race', .78, .42], ['dep', .86, .7], ['leak', .72, .24], ['nul', .92, .5]].forEach(([k, x, y], i) => { spawn(k, 'line', i, W*x, H*y); st.foes[i].t = i; });
       for (let i = 0; i < 9; i++) st.shots.push({x:W*.25+i*W*.035, y:H*.55+(i%3-1)*i*4*U, vx:1150*U, vy:(i%3-1)*170*U}); st.hostile.push({x:W*.7, y:H*.62, vx:0, vy:0}, {x:W*.63, y:H*.66, vx:0, vy:0}); st.drops.push({p:'docker', x:W*.48, y:H*.78, t:0});
       st.booms.push({x:W*.5, y:H*.4, t:.15, r:50*U, col:'#FF5F7E'}); st.scroll = 900; hud(); draw(); },

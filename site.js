@@ -443,7 +443,7 @@
   const works = (window.WORK || []).flatMap(f => f.items.filter(it => !it.cover).map(it => ({slug:it.slug, name:it.name, pic:`work/${it.slug}-s.webp`, tier:f.id === 'game' ? (it.soon ? 'soon' : 'gold') : f.id === 'biz' ? 'rare' : 'epic'})));
   const stored = () => { try { return JSON.parse(localStorage.getItem('km-arcade')) || {}; } catch { return {}; } };
   const bests = () => { const s = stored(); for (const b of hubEl.querySelectorAll('.game')) { const id = b.dataset.g, v = s[`best:${id}`]; b.querySelector('.best').textContent = v == null ? 'Not played yet' : `Best ${GAMES[id].best(v)}`; } };
-  let plAsked = location.hash === '#play', game = null, gameId = null, gameMod = null, paused = false, ended = false, counting = 0;
+  let plOut = false, plAsked = location.hash === '#play', game = null, gameId = null, gameMod = null, paused = false, ended = false, counting = 0;
   const plOpen = on => { plBtn.setAttribute('aria-expanded', on); pl.inert = !on; history.replaceState(null, '', on ? '#play' : location.pathname+location.search); };
   const playing2 = () => state === 'pl-game' || state === 'pl-still-game';
   const arcade = () => {
@@ -451,7 +451,7 @@
     if (state.startsWith('ct')) { ctHome(); }
     if (state === 'falling' || state === 'away') { plAsked = true; return back(); }
     if (state === 'me-still') back();
-    if (!['loop', 'still'].includes(state)) { plAsked ||= ['load', 'intro', 'rising', 'ct-down'].includes(state); return; }
+    if (!['loop', 'still'].includes(state)) { plAsked ||= ['load', 'intro', 'rising', 'ct-down', 'pl-down'].includes(state); return; }
     plAsked = false; bests(); sound.morePlay();
     if (state === 'still') { state = 'pl-still'; plOpen(true); rest.src = file('-arcade', 'webp'); root.classList.add('pl', 'pl-away', 'pl-in', 'pl-still'); $('#pl-title').focus({preventScroll:true}); return; }
     if (!scene.arcade(true)) return; plOpen(true); state = 'pl-up'; root.classList.add('pl', 'pl-away'); sound.cue('pl-in');
@@ -460,7 +460,7 @@
     if (playing2()) quitGame();
     if (state === 'pl-still') { state = 'still'; plOpen(false); rest.src = file('', 'webp'); root.classList.remove('pl', 'pl-away', 'pl-in', 'pl-still'); return; }
     if (state !== 'pl' && state !== 'pl-up') return; if (!scene.arcade(false)) return; plOpen(false); root.classList.remove('pl-in');
-    if (!scene.pl()) { state = 'loop'; root.classList.remove('pl', 'pl-away'); return; } state = 'pl-down'; sound.hush('pl-in'); sound.cue('pl-out');
+    if (!scene.pl()) { state = 'loop'; root.classList.remove('pl', 'pl-away'); return; } state = 'pl-down'; plOut = false; if (!scene.plHomeAt?.()) sound.hush('pl-in', .3);
   };
   // leaving for another part of the site at once, without the flight home
   const plLeave = () => { if (!state.startsWith('pl')) return; if (playing2()) quitGame(); const still = state.startsWith('pl-still'); if (still) rest.src = file('', 'webp'); scene?.arcadeOff?.(); plOpen(false); root.classList.remove('pl', 'pl-away', 'pl-in', 'pl-still', 'pl-game'); state = still ? 'still' : 'loop'; if (!still) go(); };
@@ -468,7 +468,10 @@
   const plFollow = () => {
     if (plAsked && state === 'loop') return arcade();
     if (state === 'pl-up') { const q = scene.pl(); if (!q) return; if ((q.part === 'away' || q.part === 'in' && q.c > scene.PIN-.6) && !root.classList.contains('pl-in')) { root.classList.add('pl-in'); $('#pl-title').focus({preventScroll:true}); } if (q.part === 'away') state = 'pl'; }
-    else if (state === 'pl-down') { const q = scene.pl(); if (!q || q.part === 'back' && q.c > 1.2) root.classList.remove('pl-away'); if (!q) { state = 'loop'; root.classList.remove('pl'); } }
+    else if (state === 'pl-down') { const q = scene.pl();
+      // the sound of the way home starts with it (it may wait for him to be off the screen, or to arrive), from the point it starts at
+      if (q?.part === 'back' && !plOut) { plOut = true; sound.hush('pl-in', .15); sound.cue('pl-out', q.c); }
+      if (!q || q.part === 'back' && q.c > 1.2 || q.part === 'undo' && q.c > .3) root.classList.remove('pl-away'); if (!q) { state = 'loop'; root.classList.remove('pl'); } }
   };
 
   // ---------- a game: its card of how to play, a count of three, the run, and its result ----------
@@ -476,8 +479,13 @@
   const env = id => ({canvas:pc, hud, works, calm,
     sfx:(n, o) => sound.cue(`pl-${n}`, 0, o), audio:() => sound.audio(), decode:url => sound.decode(url), duck() {},
     pause:() => pauseGame(), end:r => endGame(r)});
+  // on a touch screen a game is played in landscape: full screen and turned there where the browser allows it (Android), and where it does not (an
+  // iPhone held upright) the game is drawn turned a quarter round (.pl-turn in style.css), so that the phone is simply turned to play; back on leaving
+  const turn = on => { if (!matchMedia('(pointer: coarse)').matches) return; root.classList.toggle('pl-turn', on);
+    try { if (on) { const f = !document.fullscreenElement && root.requestFullscreen?.({navigationUI:'hide'}); Promise.resolve(f).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
+      else { screen.orientation?.unlock?.(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } } catch {} };
   const openGame = async id => {
-    if (state !== 'pl' && state !== 'pl-still') return; gameId = id; state = state === 'pl' ? 'pl-game' : 'pl-still-game'; root.classList.add('pl-game'); view.hidden = false; sound.cue('pick'); sound.mute(true);
+    if (state !== 'pl' && state !== 'pl-still') return; turn(true); gameId = id; state = state === 'pl' ? 'pl-game' : 'pl-still-game'; root.classList.add('pl-game'); view.hidden = false; sound.cue('pick'); sound.mute(true);
     run = false; for (const k of Object.keys(hudEl)) hud(k, ''); howTo(); 
     try { gameMod = await import(`./play/${id}.js?v=1`); } catch { panel.innerHTML = '<p class="err">This game did not load. Check the connection and try again.</p><div class="acts"><button type="button" class="btn" data-a="hub">Back to Arcade</button></div>'; return; }
     if (gameId !== id) return; game?.stop(); game = gameMod.make(env(id)); game.preview?.();
@@ -490,6 +498,7 @@
   const startGame = () => { if (!game || counting) return; panel.hidden = true; ended = paused = false; let n = 3; sound.cue('pl-count');
     const tickN = () => { count.textContent = n; count.classList.remove('on'); void count.offsetWidth; count.classList.add('on'); };
     tickN(); counting = setInterval(() => { n--; if (n > 0) { tickN(); sound.cue('pl-count'); return; } clearInterval(counting); counting = 0; count.classList.remove('on'); count.textContent = ''; sound.cue('pl-go'); game.start(); pc.focus({preventScroll:true}); }, 620); };
+  $('#pl .view .pause').addEventListener('click', () => pauseGame());
   const pauseGame = () => { if (!game || ended || paused || counting) return; paused = true; game.pause(); panel.hidden = false; panel.className = 'panel glass small';
     panel.innerHTML = `<p class="kick">Paused</p><h3 tabindex="-1">${GAMES[gameId].name}</h3><div class="acts col"><button type="button" class="btn pink" data-a="resume">Resume</button><button type="button" class="btn" data-a="restart">Start again</button><button type="button" class="btn" data-a="hub">Back to Arcade</button></div>`;
     panel.querySelector('[data-a=resume]').focus({preventScroll:true}); };
@@ -501,11 +510,11 @@
     panel.innerHTML = `<p class="kick">${r.title}${r.better ? '<span class="new">New best</span>' : ''}</p><p class="score">${r.big}</p><p class="lbl2">${r.label}</p>${r.grade ? `<span class="grade">${r.grade}</span>` : ''}
       <dl class="stats">${r.stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${cards}${listen}${log}${link}
       <div class="acts"><button type="button" class="btn pink" data-a="again">Play again ${shape === 'wide' ? KEY('R') : ''}</button><button type="button" class="btn" data-a="hub">Back to Arcade</button><button type="button" class="btn share" data-a="share">Share score</button></div>`;
-    panel._share = `${r.share || `${GAMES[gameId].name}: ${r.big}`} on krisnamughni.com`; panel.querySelector('[data-a=again]').focus({preventScroll:true}); };
-  const quitGame = () => { clearInterval(counting); counting = 0; count.textContent = ''; game?.stop(); game = null; gameId = null; ended = paused = false; listenStop(); sound.mute(false); view.hidden = true; panel.hidden = true; root.classList.remove('pl-game');
+    panel._share = `${r.share || `${GAMES[gameId].name}: ${r.big}`} on krisnamughni.com`; panel._calm = performance.now()+800; panel.querySelector('[data-a=again]').focus({preventScroll:true}); };
+  const quitGame = () => { turn(false); clearInterval(counting); counting = 0; count.textContent = ''; game?.stop(); game = null; gameId = null; ended = paused = false; listenStop(); sound.mute(false); view.hidden = true; panel.hidden = true; root.classList.remove('pl-game');
     if (state === 'pl-game') { state = 'pl'; go(); } else if (state === 'pl-still-game') state = 'pl-still'; bests(); };
   let listening = null; const listenStop = () => { listening?.stop(); listening = null; };
-  panel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+  panel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (!e.detail && performance.now() < (panel._calm || 0)) return;
     if (b.dataset.open) { const s = b.dataset.open; plLeave(); return showItem(s); }
     if (b.dataset.listen) { if (listening) { listenStop(); b.classList.remove('on'); return; } const a2 = sound.audio(); if (!a2) return; b.classList.add('on'); try { const buf = await sound.decode(b.dataset.listen); const s = a2.ctx.createBufferSource(); s.buffer = buf; s.connect(a2.out); s.onended = () => { if (listening === s) { listening = null; b.classList.remove('on'); } }; s.start(); listening = s; } catch { b.classList.remove('on'); } return; }
     if (a === 'start') startGame(); else if (a === 'hub') { quitGame(); hubEl.querySelector(`[data-g="${gameIdLast}"]`)?.focus({preventScroll:true}); } else if (a === 'resume') resumeGame();
@@ -524,8 +533,9 @@
       return; }
     if (e.key === 'Escape') { plHome(); plBtn.focus({preventScroll:true}); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing2()) pauseGame(); });
-  addEventListener('resize', () => { if (playing2() && game && (paused || !panel.hidden)) game.preview?.(); });
-  plBtn.addEventListener('click', () => { if (playing2()) { quitGame(); return; } state.startsWith('pl') ? plHome() : arcade(); }); plBtn.addEventListener('pointerenter', () => sound.morePlay());
+  // after a resize: a paused, counting or finished game drawn again as it was; behind its card, its preview
+  addEventListener('resize', () => { if (!playing2() || !game) return; if (paused || counting || ended) game.redraw?.(); else if (!panel.hidden) game.preview?.(); });
+  plBtn.addEventListener('click', () => { if (playing2()) { quitGame(); return; } state.startsWith('pl') && state !== 'pl-down' ? plHome() : arcade(); }); plBtn.addEventListener('pointerenter', () => sound.morePlay());
   btn.addEventListener('click', () => { if (state.startsWith('pl')) { plHome(); plBtn.focus({preventScroll:true}); } });
   // a card in a game's result opens in See my work
   const showItem = slug => { const f = shelf.find(x => x.items.some(it => it.slug === slug)); if (!f) return; work(); requestAnimationFrame(() => { openBag(f.id); const i = bag().items.findIndex(it => it.slug === slug); if (i >= 0) equip(i, slotEls()[i]); }); };
