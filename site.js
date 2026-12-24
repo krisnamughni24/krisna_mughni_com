@@ -95,7 +95,7 @@
 
   // ---------- the show: loading, entrance, loop ----------
   let shape = kind(), state = 'load', arrived = 0, scene = null, quality = 1, run = false, last = 0, slow = [];
-  const file = (n, ext) => `media/${shape}${n}.${ext}?v=5`; // the still pictures
+  const file = (n, ext) => `media/${shape}${n}.${ext}?v=6`; // the still pictures
   // the words; a wireframe that does not match its letters (say, the font did not load) is left out
   const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); if (state === 'intro') sound.cue('words'); };
   const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); else if (wanted) setTimeout(() => work(), 0); else if (ctAsked) setTimeout(() => contact(), 0); else if (plAsked) setTimeout(() => arcade(), 0); };
