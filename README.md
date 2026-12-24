@@ -25,7 +25,7 @@ Import the repository in Vercel with the **Other** preset, leave the build comma
 | `work/` | The projects' pictures: `<slug>-s.webp` for the grid and the list, `<slug>.webp` for a project's page |
 | `site.js` | The order of loading screen, entrance, loop, about me, see my work and contact me, the drawing size and its pace, the sound, and the pointer trail |
 | `style.css` | All styles |
-| `media/` | Stills for wide and tall screens, of the portrait (`.webp`), of him swimming (`-about.webp`) and of him in the night sky (`-contact.webp`); the cues of the entrance (`sound.mp3`), of about me (`about.mp3`) and the loop under the page (`ambient.mp3`) |
+| `media/` | Stills for wide and tall screens, of the portrait (`.webp`), of him swimming (`-about.webp`) and of him in the space of Contact me (`-contact.webp`); the cues of the entrance (`sound.mp3`), of about me (`about.mp3`) and the loop under the page (`ambient.mp3`) |
 | `og.jpg`, `favicon.svg` | Link preview (1200 x 630) and site icon |
 | `vercel.json`, `.vercelignore` | Cache time for the media, and what stays off the public site |
 | `studio/` | The scene: `js/scene.js` (camera, light, cards, every moment), `js/buddy.js` (his body language), `models/krisna.glb` (the avatar) and `cards/` (the pictures on the cards), all loaded by the page. Also, not deployed: `render.py` and `about.py`, which draw the scene frame by frame for the stills, `mesh.py`, which makes the wireframes of the headline, and `sound.py`, which makes all sound |
