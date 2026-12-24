@@ -224,9 +224,11 @@ let S, dust, gather, core; const PINK = new T.Color('#FF3D7F'), hands = new T.Ve
   deep.material.map = backdrop('#28232F', '#4C2C49', pick([.3, .44, .62], [.5, .3, .7]));
   // the portal once more, where it opens again over him
   exit = portal(PINK, 1.6, '#FFB8D0', .7); exit.position.set(0, YE, 0); exit.visible = false; stage.add(exit);
+  // and for Contact me: white above him on the way up, pink below him on the way home
+  ctGate = portal('#FFFFFF', 1.15, '#E6E6F0', .55); ctGate.visible = false; stage.add(ctGate); ctHome = portal(PINK, 1.6, '#FFB8D0', .7); ctHome.visible = false; stage.add(ctHome);
   seed = was;
 };
-let rain, drift, gate, exit, old; const deep = quiet(() => new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({depthWrite:false, transparent:true, opacity:0}))); deep.renderOrder = -8; sc.add(deep);
+let rain, drift, gate, exit, old, ctGate, ctHome; const deep = quiet(() => new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({depthWrite:false, transparent:true, opacity:0}))); deep.renderOrder = -8; sc.add(deep);
 
 // ---------- about me: the windows of his life, floating round him in the empty space ----------
 // site.js hands over what they say (studio.windows) and where the pointer is. A window can be grabbed and thrown; it drifts back to its place.
@@ -407,11 +409,13 @@ const markCurl = (hair, crown) => {
   for (let i = 0; i < ix.length; i += 3) { join(ix[i], ix[i+1]); join(ix[i], ix[i+2]); } for (const i of ix) if (p.getY(i) > crown) high.add(top(i));
   hair.geometry.setAttribute('curl', new T.BufferAttribute(Float32Array.from({length:p.count}, (_, i) => +high.has(top(i))), 1));
 };
-let lens = [], skin = [], scanH = -1e9;
-// where he is a mesh: the coloured model keeps what is above scanH, the mesh what is below
+let lens = [], skin = [], scanH = -1e9, scanDir = 1;
+// where he is a mesh: the coloured model keeps what is above scanH, the mesh what is below (scanDir -1: the other way round, for going up through a portal)
 const wholeCut = new T.Plane(new T.Vector3(0, 1, 0), 1e9), meshCut = new T.Plane(new T.Vector3(0, -1, 0), -1e9);
 const scanLook = quiet(() => ({solid:new T.MeshBasicMaterial({color:'#232328', polygonOffset:true, polygonOffsetFactor:2, polygonOffsetUnits:2, clippingPlanes:[meshCut]}), wire:new T.MeshBasicMaterial({wireframe:true, color:'#E8E8F0', clippingPlanes:[meshCut]}), curl:new T.MeshBasicMaterial({color:PINK, depthTest:false, depthWrite:false, clippingPlanes:[meshCut]})}));
 scanLook.curl.onBeforeCompile = (...a) => look.curl.onBeforeCompile(...a); scanLook.curl.customProgramCacheKey = () => 'scan-curl';
+const PURPLE = '#A867FF', glowCurl = quiet(() => new T.MeshBasicMaterial({color:PURPLE, transparent:true, opacity:0, depthWrite:false, depthFunc:T.LessEqualDepth}));
+glowCurl.onBeforeCompile = (...a) => look.curl.onBeforeCompile(...a); glowCurl.customProgramCacheKey = () => 'glow-curl';
 class Making extends Pass {
   constructor() {
     super(); this.needsSwap = false; this.to = [0,1,2].map(() => new T.WebGLRenderTarget(4, 4, {type:T.HalfFloatType})); this.u = {a:{value:this.to[0].texture}, b:{value:this.to[1].texture}, c:{value:this.to[2].texture}, flat_:{value:FLAT}, pink:{value:PINK}, at:{value:new T.Vector2()}, size:{value:new T.Vector2()}, line:{value:0}, glow:{value:0}, life:{value:0}};
@@ -434,7 +438,9 @@ class Making extends Pass {
     const u = now+INTRO, was = R.autoClear; R.autoClear = false; const draw = (t, bg, alpha) => { R.setRenderTarget(t); R.setClearColor(bg, alpha); R.clear(); };
     if (u >= MADE) { draw(out, '#000000', 1); R.render(sc, cam);
       // the mesh part of him, over the picture: a dark fill, white wires and the pink curl, as in the entrance
-      if (scanH > -1e8) { const kept = [stage.visible, back.visible, deep.visible]; stage.visible = back.visible = deep.visible = false; for (const m of lens) m.visible = false; for (const m of [scanLook.solid, scanLook.wire, scanLook.curl]) { sc.overrideMaterial = m; R.render(sc, cam); } sc.overrideMaterial = null; [stage.visible, back.visible, deep.visible] = kept; for (const m of lens) m.visible = true; }
+      if (scanDir > 0 ? scanH > -1e8 : scanH < 1e8) { const kept = [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible]; stage.visible = back.visible = deep.visible = ctFx.visible = bagG.visible = false; for (const m of lens) m.visible = false; for (const m of [scanLook.solid, scanLook.wire, scanLook.curl]) { sc.overrideMaterial = m; R.render(sc, cam); } sc.overrideMaterial = null; [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible] = kept; for (const m of lens) m.visible = true; }
+      // Contact me: his curl, purple and pulsing
+      if (CT.glow > .003) { const kept = [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible]; stage.visible = back.visible = deep.visible = ctFx.visible = bagG.visible = false; glowCurl.opacity = Math.min(1, CT.glow); sc.overrideMaterial = glowCurl; R.render(sc, cam); sc.overrideMaterial = null; [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible] = kept; }
       R.autoClear = was; return; }
     const only = (him, rest, wall) => { boy.g.visible = him; stage.visible = rest; back.visible = wall; }, cast = m => { sc.overrideMaterial = m; R.render(sc, cam); sc.overrideMaterial = null; };
     for (const m of lens) m.visible = false;
@@ -513,111 +519,97 @@ const bagOpen = (name, items = [], label = '') => {
   if (!name) return; const spots = bagSpots(items.length), mine = name;
   items.forEach((it, i) => bagPic(it.pic).then(img => { if (BAG.name !== mine || !img) return; const m = quiet(() => card(img, it.name, label)); m.visible = false; m.renderOrder = 1; bagG.add(m);
     BAG.cards.push({mesh:m, bag:name, slug:it.slug, i, at:spots[i], t:0, f:0, mine:true}); })); };
-// ---------- Contact me: he goes up to the sky to send a message ----------
-// The pink curl on his head lights up and sends rings of signal out while the cards shiver (SIG seconds); he crouches and shoots straight up past them (RISE),
-// out of the dark of a ruined city into the night sky above it, where a signal tower blinks on the skyline. There he floats beside the frequencies of the page,
-// reaches towards the one under the pointer (point), follows the typing with his eyes (lookAt) and throws a message to the tower; on the way home he sinks back
-// down through the city to the cards (DOWN). HI is how far above the cards the sky is.
-export const SIG = .8, RISE = 2.2, DOWN = 2;
-const HI = 26, CT = {t0:1e12, back:1e12, look:null, gaze:{x:0, y:0}, built:null, flash:0};
-const inout = k => k < .5 ? 4*k*k*k : 1-(-2*k+2)**3/2, rush = k => k < .5 ? 4*k*k : 4*(1-k)**2; // rush is how fast inout goes, 0..1
-// where it is now: null while it is shut; part ('sig', 'up', 'sky' or 'down'), c (seconds into that part), h (how high he is), cam (how high the camera is),
-// up (0..1: how far the city has fallen away below him, and the sky come in), v (his speed, 0..1) and sig (the light of the signal, 0..1)
-const ctNow = () => {
-  if (CT.t0 > 1e11) return null; const c = now-CT.t0, b = now-CT.back;
-  if (b >= 0) { const k = clamp(b/DOWN), h = HI*(1-inout(k)); return {part:'down', c:b, h, cam:h+Math.sin(Math.PI*k)**2*.5, up:1-k, v:rush(k), sig:0}; }
-  if (c < SIG) return {part:'sig', c, h:0, cam:0, up:0, v:0, sig:smooth(c, 0, .12)};
-  const k = clamp((c-SIG)/RISE), h = HI*inout(k); return {part:k < 1 ? 'up' : 'sky', c:c-SIG, h, cam:h-Math.sin(Math.PI*k)**2*.55, up:k, v:rush(k), sig:1-smooth(c-SIG, 0, .45)};
+// ---------- Contact me: up through a portal into the empty space, like About me the other way round ----------
+// The heart-shaped curl on his head turns purple and pulses, slowly and then faster and faster, sending rings out; he starts, looks up at it, crouches and flies
+// straight up, dodging the cards that come at him on the way (a step aside, another, and a barrel roll). A white portal opens above him and he goes up through it,
+// a mesh from the head down, into the empty space of About me; the portal closes below him, the pulse dies away and he is whole again from his feet up, and the
+// page brings in the frequencies (CIN seconds in all). The way home (CBACK): a pink portal opens under him, he sinks through it, a mesh again, falls past the
+// streaks to the cards and is whole again from the head down before he lands.
+export const CIN = 10.2, CBACK = 4.6;
+const CT = {t0:1e12, back:1e12, look:null, gaze:{x:0, y:0}, ph:0, glow:0};
+// the white portal on the way up (Y1), how high his middle floats in the space above where it is at home (VO), the pink portal on the way home (Y2)
+const Y1 = CEN+12.6, VO = 16.3, Y2 = CEN+VO-1.45-.8;
+// how high his middle is above home: up from the launch at 3.3 s, then home; the dodges: aside (x), leaning into them (roll) and a barrel roll (spin)
+const ctUp = track([[3.3,0],[3.6,.35],[4,1.6],[4.6,4.2],[5.3,7.2],[6,10],[6.5,12],[7,13.8],[7.5,15],[8.1,15.8],[8.8,16.2],[9.6,VO]]);
+const ctDown = track([[0,VO],[.45,VO+.15],[.9,15.9],[1.4,14.3],[1.9,12],[2.5,8.6],[3.1,4.6],[3.6,1.8],[4,.5],[4.4,.05],[CBACK,0]]);
+const ctX = track([[4,0],[4.25,.55],[4.6,.55],[4.85,-.5],[5.3,-.5],[5.65,0]]), ctRoll = track([[4,0],[4.22,-.45],[4.6,-.15],[4.85,.55],[5.3,.2],[5.65,0]]), ctSpin = track([[5.25,0],[6,TAU]]);
+// the cards that come at him: where on his way up (t: the time he passes them; above his middle by dy), aside and tilted
+const JUNK = [{t:4.3, x:-.45, z:.35, dy:.55, r:[.35, .12, .35]}, {t:4.95, x:.55, z:.3, dy:.5, r:[-.3, -.15, -.3]}, {t:5.6, x:.6, z:-.2, dy:.45, r:[.25, .2, .5]}];
+// where it is now: null while it is shut; part ('in', 'away' or 'back') and c, seconds into that part
+const ctNow = () => { if (CT.t0 > 1e11) return null; const c = now-CT.t0, b = now-CT.back; return b >= 0 ? {part:'back', c:b} : c < CIN ? {part:'in', c} : {part:'away', c:c-CIN}; };
+// everything that follows from that: his height (o) and speed (v, 0..1), the dodges, the pulse (0..1) and how fast it beats, the space (void), the portals, the
+// light of passing through them, where he is a mesh (scan: see scanH), and the camera's height (cam), its angle from below or above (el), how far back it
+// stands (far) and how far it frames him beside the frequencies (frame)
+const ctAt = q => {
+  const c = q.c, I = q.part === 'in', B = q.part === 'back', W = q.part === 'away', at = t => I ? (t < 3.3 ? 0 : ctUp(t)) : W ? VO : ctDown(Math.max(0, t)), s = {};
+  s.o = at(c); s.v = clamp(Math.abs(at(c+.05)-s.o)/.05/7); s.x = I ? ctX(c) : 0; s.roll = I ? ctRoll(c) : 0; s.spin = I ? ctSpin(c) : 0;
+  s.pulse = I ? smooth(c, 0, .2)*(1-smooth(c, 7.6, 8.4)) : 0; s.rate = 1.1+5.6*smooth(c, .2, 3.3);
+  s.void = I ? smooth(c, 6.75, 7.35) : W ? 1 : 1-smooth(c, 1.3, 1.9);
+  s.gate = I ? smooth(c, 5.4, 6)*(1-smooth(c, 7.3, 7.9)) : 0; s.home = B ? smooth(c, .1, .6)*(1-smooth(c, 1.9, 2.4)) : 0;
+  s.flash = I ? .6*Math.exp(-(((c-6.6)/.25)**2)) : B ? .5*Math.exp(-(((c-1.4)/.25)**2)) : 0;
+  const mid = CEN+s.o, feet = mid-1.5, top = mid+1.65;
+  s.scan = I ? (c < 6.2 ? [-1, 1e9] : c < 7.1 ? [-1, Y1] : c < 8.5 ? [-1, -1e9] : c < 9.7 ? [-1, mix(feet, top, smooth(c, 8.5, 9.7))] : [-1, 1e9])
+    : B ? (c < .95 ? [1, -1e9] : c < 1.85 ? [1, Y2] : c < 2.5 ? [1, 1e9] : c < 3.5 ? [1, mix(top, feet, smooth(c, 2.5, 3.5))] : [1, -1e9]) : [1, -1e9];
+  s.cam = at(c-(I ? .14 : .12)); s.el = I ? -.22*smooth(c, 3.5, 4.5)*(1-smooth(c, 7.3, 8.6)) : B ? .2*smooth(c, .5, 1.3)*(1-smooth(c, 3.2, 4.4)) : 0;
+  s.far = 1+.25*(I ? smooth(c, 3.4, 4.4)*(1-smooth(c, 7.4, 8.8)) : B ? smooth(c, .4, 1.2)*(1-smooth(c, 3.4, 4.5)) : 0); s.frame = I ? smooth(c, 8, 9.6) : W ? 1 : 1-smooth(c, 0, 1.2);
+  return s;
 };
-// his body: a start as the signal goes out, a crouch, then up with his left arm stretched above him and his head raised, leaning back a little; in the sky he turns
-// towards the frequencies (on the right of wide pictures, below him on tall ones); on the way down his arms rise as the air rushes up past him
-const ctPose = (q, Q) => {
-  const s = q.part === 'sig', c = q.c, crouch = s ? smooth(c, .42, .72) : q.part === 'up' ? 1-smooth(c, 0, .28) : 0, lift = q.part === 'up' ? smooth(c, .02, .3)*(1-smooth(c, RISE-.6, RISE-.05)) : 0;
-  boy.g.position.y += q.h-crouch*.1; boy.g.rotation.x += .1*crouch-.14*lift; boy.g.rotation.y += pick(.55, .34)*smooth(q.up, .5, 1);
-  Object.assign(Q, {reach:lift, gaze:-.32*lift+(q.part === 'down' ? .2*q.v : 0)-(s ? .2*smooth(c, .15, .4)*(1-crouch) : 0), shock:s ? .7*smooth(c, 0, .1)*(1-smooth(c, .3, .6)) : 0, tuck:.5*crouch,
-    fall:q.part === 'down' ? .7*q.v : 0, wind:q.part === 'up' ? -.6*q.v : q.part === 'down' ? .6*q.v : 0});
+// his body: a start as the curl lights up, a look up at it and a hand towards it, a crouch, then up with his left arm stretched above him; in the space he turns
+// towards the frequencies (on the right of wide pictures, below him on tall ones); on the way home his arms rise as the air rushes past, and he lands softly
+const ctPose = (q, s, Q) => {
+  const c = q.c, I = q.part === 'in', B = q.part === 'back', crouch = I ? smooth(c, 2.85, 3.25)*(1-smooth(c, 3.3, 3.6)) : B ? .6*smooth(c, 3.9, 4.15)*(1-smooth(c, 4.2, 4.6)) : 0;
+  const lift = I ? smooth(c, 3.35, 3.7)*(1-smooth(c, 7.2, 8)) : 0, feel = I ? smooth(c, 1.3, 1.7)*(1-smooth(c, 2.4, 2.8)) : 0;
+  boy.g.position.y += s.o-crouch*.12; boy.g.position.x += s.x; boy.g.rotation.z += s.roll; boy.g.rotation.x += .12*crouch-.12*lift; boy.g.rotation.y += s.spin+pick(.55, .34)*s.frame;
+  Object.assign(Q, {reach:Math.max(lift, feel*.55), gaze:I ? -.34*smooth(c, .8, 1.3)*(1-smooth(c, 2.6, 3))-.25*lift*(1-smooth(c, 6.4, 7.2)) : B ? .3*smooth(c, .1, .5)*(1-smooth(c, 1.4, 2)) : 0,
+    shock:I ? .65*smooth(c, .15, .3)*(1-smooth(c, .6, 1.1)) : 0, tuck:.55*crouch, fall:B ? .7*s.v : 0, wind:I ? -.6*s.v : B ? .6*s.v : 0});
 };
-// the sky (a picture behind everything), the city (twice the height of the picture: the skyline under the sky in its upper half, the dark of the buildings
-// below), the tower's light, the rings of signal from his curl, the streaks of air he rushes through and the pink trail under (or over) him
-const ctSky = quiet(() => sheet(null, 1, 1)), ctCity = quiet(() => sheet(null, 1, 1)), ctLamp = quiet(() => new T.Group()); ctSky.renderOrder = -7; ctCity.renderOrder = -6; ctCity.add(ctLamp);
-for (const m of [ctSky, ctCity]) { m.visible = false; m.material.opacity = 0; sc.add(m); }
-let ctRings = [], ctStreaks = null, ctTrail = null, ctGlow = null, TW = [.5, .5];
+// the rings of the pulse from his curl and its glow, the streaks of air he rushes through, and the cards that come at him (made the first time it opens)
+let ctRings = [], ctStreaks = null, ctGlow = null, ctJunk = []; const ctFx = quiet(() => new T.Group()); sc.add(ctFx); // ctFx: kept out of the passes that draw him alone
 const ctBuild = () => quiet(() => {
-  if (CT.built === port) return; CT.built = port; let s = 11; const rnd = () => (s = s*16807%2147483647)/2147483647;
-  for (const m of [ctSky, ctCity]) m.material.map?.dispose();
-  const [W, H] = pick([1600, 900], [900, 1600]), [b0, b1] = pick([.74, .93], [.58, .72]); TW = pick([.5, .52], [.84, .3]);
-  const dot = (x, a, b, r, c, o) => { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = o; x.fillStyle = g; x.fillRect(a-r, b-r, r*2, r*2); x.globalAlpha = 1; };
-  ctSky.material.map = canvas(W, H, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, 0, h); [[0, '#08070D'], [.42, '#140B20'], [.78, '#26123A'], [1, '#3C1A48']].forEach(([k, c]) => g.addColorStop(k, c)); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    dot(x, TW[0]*w, h*b1, w*.75, 'rgba(255,61,127,.2)', 1); dot(x, w*.2, h*.25, w*.5, 'rgba(90,50,150,.16)', 1);
-    for (let i = 0; i < pick(300, 200); i++) { const a = rnd()*w, b = rnd()**1.25*h*b1, k = rnd(), r = .6+k*k*1.9; x.globalAlpha = .2+rnd()*.7; x.fillStyle = k > .93 ? '#FFD3E4' : '#FFFFFF'; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); x.globalAlpha = 1; if (k > .97) dot(x, a, b, r*7, 'rgba(255,255,255,.5)', .6); }
-  });
-  ctCity.material.map = canvas(W, H*2, (x, w, h2) => {
-    const h = h2/2, roofs = [], u = pick(1, .62); let a = 0;
-    while (a < w) { const bw = (38+rnd()*120)*u, top = h*(b0+rnd()*(b1-b0)); roofs.push([a, bw, top, rnd()]); a += bw+(rnd() < .3 ? 6*u : 0); }
-    const g = x.createLinearGradient(0, h*b0, 0, h*1.15); g.addColorStop(0, '#22172F'); g.addColorStop(1, '#0C0A11'); x.fillStyle = g;
-    for (const [a, bw, top, k] of roofs) { x.beginPath(); x.moveTo(a, h2); x.lineTo(a, top); if (k < .3) { x.lineTo(a+bw*.35, top-14*u); x.lineTo(a+bw*.55, top+10*u); x.lineTo(a+bw*.7, top-6*u); } else if (k < .45) { x.lineTo(a+bw*.4, top); x.lineTo(a+bw*.4, top-30*u); x.lineTo(a+bw*.6, top-30*u); x.lineTo(a+bw*.6, top); } x.lineTo(a+bw, top); x.lineTo(a+bw, h2); x.closePath(); x.fill();
-      if (k > .8) { x.strokeStyle = '#2A1D38'; x.lineWidth = 2*u; x.beginPath(); x.moveTo(a+bw*.5, top); x.lineTo(a+bw*.5, top-40*u*k); x.stroke(); } }
-    // the dark of the buildings below, in slabs, so that their rushing past can be seen
-    for (const [a, bw, , k] of roofs) { x.fillStyle = `rgba(255,255,255,${.012+k*.02})`; x.fillRect(a+bw*.08, h*1.02, bw*.84, h2); }
-    // a few lit windows
-    for (const [a, bw, top] of roofs) for (let y = top+16*u; y < h2; y += 26*u) for (let i = 4*u; i < bw-8*u; i += 18*u) if (rnd() < .05) { x.fillStyle = rnd() < .3 ? 'rgba(255,90,150,.55)' : 'rgba(255,196,150,.42)'; x.fillRect(a+i, y, 6*u, 9*u); }
-    // the tower: a lattice standing on the roofs, the light at its top (ctLamp)
-    const tx = TW[0]*w, top = TW[1]*h, foot = h*(b1+.04), sp = (foot-top)*.16; x.strokeStyle = '#5B4270'; x.lineWidth = 3.6*u; x.lineJoin = 'round'; x.beginPath();
-    x.moveTo(tx-sp, foot); x.lineTo(tx-sp*.12, top+20*u); x.moveTo(tx+sp, foot); x.lineTo(tx+sp*.12, top+20*u); for (let k = 0; k < 6; k++) { const y0 = foot-(foot-top)*k/6, y1 = foot-(foot-top)*(k+1)/6, w0 = sp*(1-k/6*.88), w1 = sp*(1-(k+1)/6*.88); x.moveTo(tx-w0, y0); x.lineTo(tx+w1, y1); x.moveTo(tx+w0, y0); x.lineTo(tx-w1, y1); x.moveTo(tx-w1, y1); x.lineTo(tx+w1, y1); }
-    x.moveTo(tx, top+20*u); x.lineTo(tx, top); x.stroke(); for (let k = 1; k < 6; k += 2) { const y = foot-(foot-top)*k/6, w0 = sp*(1-k/6*.88); for (const sx of [-1, 1]) dot(x, tx+sx*w0, y, 9*u, 'rgba(255,61,127,.9)', .8); }
-  });
-  ctLamp.clear(); const halo = canvas(128, 128, (x, w) => dot(x, w/2, w/2, w/2, '#FFFFFF', 1)), ring = canvas(256, 256, (x, w) => { const c = w/2, g = x.createRadialGradient(c, c, 0, c, c, c); for (const [k, o] of [[0, 0], [.74, 0], [.86, .2], [.93, 1], [.97, .35], [1, 0]]) g.addColorStop(k, `rgba(255,255,255,${o})`); x.fillStyle = g; x.fillRect(0, 0, w, w); });
-  const glow = (map, c) => sheet(map, 1, 1, {color:new T.Color(c), blending:T.AdditiveBlending});
-  ctLamp.add(glow(halo, '#FF3D7F'), glow(halo, '#FFE0EC'), glow(ring, '#FF3D7F'), glow(ring, '#FF3D7F')); ctLamp.position.set(TW[0]-.5, .5-TW[1]/2, .001);
-  if (!ctStreaks) { // made once: they do not depend on the shape of the picture
-    const N = 260, p = new Float32Array(N*6), col = new Float32Array(N*6);
-    for (let i = 0; i < N; i++) { const t = rnd()*TAU, r = 1.4+rnd()**.7*6.5, X = Math.sin(t)*r, Z = Math.cos(t)*r*.8-1, Y = 2.6+rnd()*(HI+1), L = .5+rnd()*2.4, k = .35+rnd()*.65, pk = rnd() < .25;
-      p.set([X, Y, Z, X, Y+L, Z], i*6); col.set(pk ? [k, k*.3, k*.55, 0, 0, 0] : [k, k, k, 0, 0, 0], i*6); }
+  if (!ctStreaks) { let s = 11; const rnd = () => (s = s*16807%2147483647)/2147483647, N = 220, p = new Float32Array(N*6), col = new Float32Array(N*6);
+    const dot = (x, a, b, r, c) => { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(a-r, b-r, r*2, r*2); };
+    const halo = canvas(128, 128, (x, w) => dot(x, w/2, w/2, w/2, '#FFFFFF')), ring = canvas(256, 256, (x, w) => { const c = w/2, g = x.createRadialGradient(c, c, 0, c, c, c); for (const [k, o] of [[0, 0], [.74, 0], [.86, .2], [.93, 1], [.97, .35], [1, 0]]) g.addColorStop(k, `rgba(255,255,255,${o})`); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+    for (let i = 0; i < N; i++) { const t = rnd()*TAU, r = 1.4+rnd()**.7*6, X = Math.sin(t)*r, Z = Math.cos(t)*r*.8-1, Y = 2.6+rnd()*(VO+1), L = .5+rnd()*2.4, k = .35+rnd()*.65, pk = rnd() < .3;
+      p.set([X, Y, Z, X, Y+L, Z], i*6); col.set(pk ? [k*.75, k*.45, k, 0, 0, 0] : [k, k, k, 0, 0, 0], i*6); }
     ctStreaks = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false}));
-    ctStreaks.geometry.setAttribute('position', new T.BufferAttribute(p, 3)); ctStreaks.geometry.setAttribute('color', new T.BufferAttribute(col, 3)); ctStreaks.frustumCulled = false; ctStreaks.visible = false; sc.add(ctStreaks);
-    const tail = canvas(64, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-      const s = x.createLinearGradient(0, 0, w, 0); s.addColorStop(0, 'rgba(0,0,0,1)'); s.addColorStop(.5, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = s; x.fillRect(0, 0, w, h); });
-    ctTrail = new T.Sprite(new T.SpriteMaterial({map:tail, color:new T.Color('#FF5C93'), blending:T.AdditiveBlending, transparent:true, depthWrite:false})); ctTrail.visible = false; sc.add(ctTrail);
-    ctRings = Array.from({length:4}, () => { const m = new T.Sprite(new T.SpriteMaterial({map:ring, color:new T.Color('#FF3D7F').multiplyScalar(1.4), blending:T.AdditiveBlending, transparent:true, depthWrite:false})); m.visible = false; sc.add(m); return m; });
-    ctGlow = new T.Sprite(new T.SpriteMaterial({map:halo, color:new T.Color('#FF3D7F').multiplyScalar(1.3), blending:T.AdditiveBlending, transparent:true, depthWrite:false})); ctGlow.visible = false; sc.add(ctGlow);
-  }
+    ctStreaks.geometry.setAttribute('position', new T.BufferAttribute(p, 3)); ctStreaks.geometry.setAttribute('color', new T.BufferAttribute(col, 3)); ctStreaks.frustumCulled = false; ctStreaks.visible = false; ctFx.add(ctStreaks);
+    const glow = map => { const m = new T.Sprite(new T.SpriteMaterial({map, color:new T.Color(PURPLE).multiplyScalar(1.4), blending:T.AdditiveBlending, transparent:true, depthWrite:false})); m.visible = false; ctFx.add(m); return m; };
+    ctRings = Array.from({length:3}, () => glow(ring)); ctGlow = glow(halo); }
+  if (ctJunk[0]?.parent !== stage && deck.length) ctJunk = JUNK.map((j, i) => { const m = deck[(i*3+1)%deck.length].clone(); m.visible = false; stage.add(m); return m; });
 });
 const CURL = new T.Vector3();
-// after the camera: the sky and the city behind everything (well behind him, however far back the camera stands), the tower's light, the signal, the streaks, the trail; the shiver of the cards is in frame
-const ctDraw = (q, dt, d) => {
-  const on = !!q && !!ctStreaks; for (const m of [ctSky, ctCity, ...ctRings]) m.visible = false; if (ctStreaks) ctStreaks.visible = ctTrail.visible = ctGlow.visible = false; if (!on) return;
-  const f = Math.max(13.6, d+8), vh = 2*f*Math.tan(cam.fov*Math.PI/360), vw = vh*cam.aspect, op = smooth(q.up, 0, .2), off = 1-smooth(q.up, .12, .82);
-  ctSky.visible = ctCity.visible = op > 0; ctSky.material.opacity = ctCity.material.opacity = op;
-  for (const [m, z, y, sh] of [[ctSky, f, 0, 1], [ctCity, f-.2, (off-.5)*vh, 2]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, y, -z).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(vw, vh*sh, 1); }
-  // the tower's light blinks, sends a ring out every second and a half, and flashes when a message reaches it
-  CT.flash = Math.max(0, CT.flash-dt*1.2); const fl = CT.flash, pulse = .7+.3*Math.sin(now*4.2), r1 = (now*.66)%1, r2 = (now*.66+.5)%1, px = vh*.012;
-  const [a, b, c, e] = ctLamp.children, put = (m, size, o) => { m.scale.set(size/vw, size/(vh*2), 1); m.material.opacity = o*op; };
-  put(a, px*(9+fl*14), pulse*(.85+fl)); put(b, px*(2.6+fl*3), 1); put(c, px*(6+r1*26), (1-r1)**2*.8); put(e, px*(6+r2*26)*(1+fl*2), (1-r2)**2*.8+fl*.6);
-  // the rings of signal from his curl, one after another, and its glow
-  head(); CURL.copy(spot).y += .38; const sc0 = q.part === 'sig' ? q.c : q.part === 'up' ? SIG+q.c : 9;
-  ctRings.forEach((m, i) => { const t = (sc0-.04-i*.17)/.95; m.visible = t > 0 && t < 1; if (!m.visible) return; m.position.copy(CURL); m.scale.setScalar(.12+t*3.1); m.material.opacity = (1-t)**1.6; });
-  ctGlow.visible = q.sig > 0; ctGlow.position.copy(CURL); ctGlow.scale.setScalar(.38+.1*Math.sin(now*18)); ctGlow.material.opacity = q.sig*.8;
-  ember.position.copy(CURL); ember.color.set('#FF7FA8'); ember.intensity = Math.max(ember.intensity, q.sig*2.2); bloom.strength += q.sig*.15+q.v*.1;
-  // the air he rushes through, and the trail of light under him on the way up, over him on the way down
-  ctStreaks.visible = ctTrail.visible = q.v > .02; if (!ctStreaks.visible) return; ctStreaks.material.opacity = q.v*.85;
-  const up = q.part !== 'down', at = boy.vrm.humanoid.getRawBoneNode(up ? 'hips' : 'head').getWorldPosition(V6); ctTrail.center.set(.5, up ? 1 : 0); ctTrail.position.copy(at).y += up ? -.25 : .85; ctTrail.scale.set(.42, .3+q.v*4.2, 1); ctTrail.material.opacity = q.v*.55;
+// after the camera: the pulse, the cards that come at him, the portals, the streaks, the space and its light
+const ctDraw = (q, s, dt) => {
+  CT.glow = 0; for (const m of [...ctRings, ...ctJunk]) m.visible = false; if (ctStreaks) ctStreaks.visible = ctGlow.visible = false; if (drift) drift.position.y = 0; if (!q || !ctStreaks) return;
+  CT.ph += dt*s.rate*TAU; const beat = (.5+.5*Math.cos(CT.ph))**2; CT.glow = s.pulse*(.4+.6*beat); head(); CURL.copy(spot).y += .38;
+  const rf = q.part === 'in' ? 1-smooth(q.c, 3.3, 3.9) : 0; // the rings go out while he is on the ground; in flight only the curl beats
+  ctRings.forEach((m, i) => { const t = (CT.ph/TAU)%1+i; if (s.pulse*rf <= 0 || t > 2.6) return; m.visible = true; m.position.copy(CURL); m.scale.setScalar(.15+t*1.05); m.material.opacity = s.pulse*rf*(1-t/2.6)**2; });
+  ctGlow.visible = s.pulse > 0; ctGlow.position.copy(CURL); ctGlow.scale.setScalar(.3+.25*beat); ctGlow.material.opacity = s.pulse*(.3+.7*beat);
+  ember.position.copy(CURL); ember.color.set(PURPLE); ember.intensity = Math.max(ember.intensity, s.pulse*beat*1.8); bloom.strength += s.pulse*beat*.12+s.flash*.3+Math.max(s.gate, s.home)*.1;
+  if (q.part === 'in') ctJunk.forEach((m, i) => { const j = JUNK[i]; m.visible = q.c > 3.3 && q.c < 6.6; m.position.set(j.x, CEN+ctUp(j.t)+j.dy, j.z); m.rotation.set(j.r[0], j.r[1]+Math.sin(now*.8+i)*.15, j.r[2]); m.scale.setScalar(1.15); });
+  for (const [g, k, y] of [[ctGate, s.gate, Y1], [ctHome, s.home, Y2]]) if (g) { g.visible = k > 0; g.position.set(0, y, 0); g.scale.setScalar(Math.max(.001, 4.6*k*(1+s.flash*.5))); g.children[2].rotation.z = now*1.6; }
+  ctStreaks.visible = s.v > .02; ctStreaks.material.opacity = s.v*.8;
+  key.intensity = key.intensity*mix(1, .8, s.void)+s.flash*1.6; rim.intensity = rim.intensity*mix(1, 1.2, s.void)+s.flash*2.6; rim.color.lerp(new T.Color('#FF9CC0'), s.void*.55); hemi.intensity += s.flash*.6;
+  deep.visible = s.void > 0; deep.material.opacity = s.void;
+  if (drift && s.void > 0) { drift.visible = true; drift.material.opacity = s.void*.7; drift.position.y = VO-YW; const p = drift.geometry.attributes.position, f = (now/AWAY)%1;
+    drift.userData.space.forEach((d, i) => { const x = d.x-d.span*d.m*f; p.setX(i, x < -d.span/2 ? x+d.span*Math.ceil((-d.span/2-x)/d.span) : x); }); p.needsUpdate = true; }
 };
 const frame = (dt, draw = true) => {
   const was = now+INTRO; now += dt; const u = now+INTRO; for (const [at, name] of EVENTS) if (was < at && u >= at) boy.gesture(name);
   if (u < 5) { boy.nextBlink = Math.max(boy.nextBlink, .5); boy.glance.next = Math.max(boy.glance.next, 1); } // no stray blink or glance during the entrance
   if (START < 1e11 && now-START >= BACKAT+BACK) { loop0 = START+BACKAT+BACK; START = 1e12; }
-  if (CT.back < 1e11 && now-CT.back >= DOWN) { CT.t0 = CT.back = 1e12; CT.look = null; if (reach?.point) reach = null; }
+  if (CT.back < 1e11 && now-CT.back >= CBACK) { CT.t0 = CT.back = 1e12; CT.look = null; if (reach?.point) reach = null; }
   const A = away(now), tl = A ? A.tl : now-loop0, v = A ? AB[A.part === 'back' ? 'back' : 'in'] : null, k = A ? (A.part === 'away' ? IN : A.k) : 0, Q = {};
   if (A?.part === 'in' && A.k >= .3 && A.k-dt < .3) boy.feel('surprised', 2.4);
   // no stray glance or blink while the starts of a fall or of the way back are still being pulled together
   if (A) { boy.glance.next = Math.max(boy.glance.next, 2); boy.glance.until = Math.min(boy.glance.until, boy.t+.2); if ((A.part === 'in' && A.k < 1.4) || (A.part === 'back' && A.k < 1.9)) boy.nextBlink = Math.max(boy.nextBlink, .3); }
   WK.k = clamp(WK.k+dt*(WK.to ? 1/1.2 : -1/1.1)); WK.peek += (WK.peekTo-WK.peek)*(1-Math.exp(-dt*2.6)); WK.sx += (WK.cx-WK.sx)*(1-Math.exp(-dt*3.2)); WK.fk += (WK.faceTo-WK.fk)*(1-Math.exp(-dt*3)); WK.at = WK.dirs.map((q, j) => q && toward(q[0], q[1], pick(3.2, 4.2), WK.at[j] || new T.Vector3()));
-  step(tl); bagTick(dt, tl); boy.g.scale.setScalar(HIGH/boy.h); let tt = null; const CQ = A ? null : ctNow();
-  // Contact me: the cards shiver as the signal goes out
-  if (CQ && (CQ.part === 'sig' || CQ.part === 'up' && CQ.c < .5)) { const sh = CQ.part === 'sig' ? smooth(CQ.c, .05, .2) : 1-smooth(CQ.c, 0, .5); deck.forEach((c, i) => { c.rotation.z += Math.sin(now*71+i*2.3)*.03*sh; c.position.y += Math.sin(now*57+i)*.012*sh; }); }
+  step(tl); bagTick(dt, tl); boy.g.scale.setScalar(HIGH/boy.h); let tt = null; const CQ = A ? null : ctNow(), CS = CQ && ctAt(CQ);
+  if (CQ?.part === 'in' && CQ.c >= .2 && CQ.c-dt < .2) boy.feel('surprised', 2.2); if (CQ?.part === 'in' && CQ.c >= 9.6 && CQ.c-dt < 9.6) boy.feel('happy', 3);
+  // Contact me: the cards shiver as the pulse quickens
+  if (CQ?.part === 'in' && CQ.c < 3.6) { const sh = smooth(CQ.c, 2.2, 3.2)*(1-smooth(CQ.c, 3.3, 3.6)); deck.forEach((c, i) => { c.rotation.z += Math.sin(now*71+i*2.3)*.03*sh; c.position.y += Math.sin(now*57+i)*.012*sh; }); }
   // (while an item's card is open in See my work he turns to his left, towards the card on the right of the picture: WK.fk)
-  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04+WK.fk*(.42-S.face(99)), wave(tl, 1, 2)*.022); if (CQ) ctPose(CQ, Q); if (reach) tt = touchNow(dt, tl); }
+  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04+WK.fk*(.42-S.face(99)), wave(tl, 1, 2)*.022); if (CQ) ctPose(CQ, CS, Q); if (reach) tt = touchNow(dt, tl); }
   else {
     // he turns about the middle of his body, not his feet
     const yawHome = S.face(99)+wave(tl)*.04, rollHome = wave(tl, 1, 2)*.022, bobHome = wave(tl, 1, .6)*.07, b = A.part === 'in' ? A.k-IN : A.part === 'away' ? A.k : A.k+AWAY+PB*(1-smooth(A.k, 0, 1.5)), bd = b, bob = Math.sin(TAU*b/AWAY)*.08, wob = Math.sin(TAU*b/AWAY+1)*.04, surge = Math.sin(TAU*b/STROKE)*.03;
@@ -627,11 +619,11 @@ const frame = (dt, draw = true) => {
     boy.g.rotation.order = 'YXZ'; boy.g.rotation.set(pitch, yaw, roll); centre.set(0, y, 0); boy.g.position.copy(centre).sub(up.set(0, CEN, 0).applyQuaternion(boy.g.quaternion));
     Object.assign(Q, {y, m, fall:v.fall(k), blown:v.blown(k), blast:v.blast(k), crack:v.crack(k), tau:A.part === 'in' ? A.k-BLAST : A.part === 'back' ? (KEND-A.k)*1.1 : 9, exit:v.exit(k), scan:AB.scan(A.part, k), box:v.box(k), look:v.look(k), reach:v.reach(k), shock:v.shock(k), wind:v.wind(k), swim:v.swim(k), gaze:v.gaze(k), stroke:b/STROKE, about:v.about(k), dark:v.dark(k), portal:v.portal(k), flash:v.flash(k), rain:v.rain(k), drift:v.drift(k), b, bd});
   }
-  if (CQ) { let gx = 0, gy = 0; if (CT.look && CQ.part === 'sky') { const h = head().clone().project(cam); gx = clamp((CT.look[0]-h.x)*1.3, -1, 1); gy = clamp((CT.look[1]-h.y)*1.3, -1, 1); } CT.gaze.x += (gx-CT.gaze.x)*(1-Math.exp(-dt*5)); CT.gaze.y += (gy-CT.gaze.y)*(1-Math.exp(-dt*5)); Q.cx = CT.gaze.x; Q.cy = CT.gaze.y; }
+  if (CQ) { let gx = 0, gy = 0; if (CT.look && CQ.part === 'away') { const h = head().clone().project(cam); gx = clamp((CT.look[0]-h.x)*1.3, -1, 1); gy = clamp((CT.look[1]-h.y)*1.3, -1, 1); } CT.gaze.x += (gx-CT.gaze.x)*(1-Math.exp(-dt*5)); CT.gaze.y += (gy-CT.gaze.y)*(1-Math.exp(-dt*5)); Q.cx = CT.gaze.x; Q.cy = CT.gaze.y; }
   const lk = tt ? smooth(tt.go, 0, .55) : 0; // while he reaches for a folder he looks at it; while he peeks over its window he looks down into it
   boy.update(dt, {px:A ? wave(tl, 1, 1)*.06*(1-Q.about)+gazeAt.x*.7*Q.about : mix(S.px(u)+wave(tl, 1, 1)*.06+WK.fk*.5, tt?.look[0] ?? 0, lk)+(Q.cx || 0)*.8, py:A ? gazeAt.y*.6*Q.about : mix(S.nod(u), tt?.look[1] ?? 0, lk)-WK.peek*.3+(Q.cy || 0)*.6, touch:tt?.w || 0, aim:tt?.aim, lids:A ? 0 : S.lids(u), air:1, tuck:A ? 0 : S.tuck(u)+(Q.tuck || 0), hold:A ? 0 : S.hold(u), sway:TAU*tl/LOOP, fall:Q.fall || 0, blown:Q.blown || 0, box:Q.box || 0, look:Q.look || 0, reach:Q.reach || 0, shock:Q.shock || 0, swim:Q.swim || 0, stroke:Q.stroke || 0, gaze:Q.gaze || 0, idle:!A ? 1 : A.part === 'in' ? 1-smooth(A.k, .15, 1.1) : A.part === 'back' ? smooth(A.k, 2.6, 3.4) : 0, clock:A ? (A.part === 'in' ? 0 : A.part === 'away' ? 20 : 40)+A.k : undefined});
   wind(Q.wind || 0);
-  rim.color.set('#DDE6FF'); deep.visible = rain.visible = drift.visible = gate.visible = exit.visible = false; scanH = A ? Q.scan : -1e9; wholeCut.constant = -scanH; meshCut.constant = scanH;
+  rim.color.set('#DDE6FF'); deep.visible = rain.visible = drift.visible = gate.visible = exit.visible = false; [scanDir, scanH] = A ? [1, Q.scan] : CS ? CS.scan : [1, -1e9]; wholeCut.normal.set(0, scanDir, 0); wholeCut.constant = -scanDir*scanH; meshCut.normal.set(0, -scanDir, 0); meshCut.constant = scanDir*scanH;
   back.material.color.setScalar(1);
   if (A) { // the light, the dust and the portal of the about part
     key.intensity = key.intensity*mix(1, .8, Q.about)+Q.flash*1.6+Q.blast*2.4; rim.intensity = rim.intensity*mix(1, 1.2, Q.about)+Q.flash*2.6+Q.blast*3; rim.color.lerp(new T.Color('#FF9CC0'), Q.about*.55); hemi.intensity += Q.flash*.6; bloom.strength = .14+Q.flash*.3+Math.max(Q.portal, Q.exit)*.1+Q.blast*.35;
@@ -650,22 +642,22 @@ const frame = (dt, draw = true) => {
   let d, a, e, x, y, roll; if (!A) { const at = head(); d = S.dist(u); a = S.az(u); e = S.el(u); x = S.x(u)+at.x*S.follow(u); y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); roll = S.roll(u); y -= WK.peek*2*d*Math.tan(cam.fov*Math.PI/360)*pick(.22, .21);
     // See my work: the camera stands back, so that he is seen whole between the inventory and the item, as in a game's equipment screen
     const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22);
-    if (CQ) { y += CQ.cam; d *= 1+smooth(CQ.up, .4, 1)*pick(.3, .95); } }
+    if (CQ) { y += CS.cam; d *= CS.far*(1+CS.frame*pick(.3, .95)); e += CS.el; x += CS.x*.5; } }
   else { const kk = A.part === 'away' ? IN : A.k, sway = Math.sin(TAU*Q.b/AWAY)*.04; d = v.dist(kk); a = v.az(kk)+sway*Q.m; e = v.el(kk); x = v.tx(kk); cam.fov = v.fov(kk); roll = v.roll(kk);
     // falling in, the camera lets him drop away from the cards, then catches up with him; in the empty space it frames him beside the text
     y = A.part === 'back' ? mix(Q.y+mix(SW.ty, AB.Y0-CEN, v.frame(A.k)), AB.Y0, smooth(A.k, 5.2, 5.9))-v.ahead(A.k) : mix(AB.Y0+drop(kk)*smooth(kk, .35, 1.3), Q.y+mix(AB.Y0-CEN, SW.ty, smooth(kk, 7.6, 9.6)), smooth(kk, 4.4, 6))-v.ahead(kk);
     if (A.part === 'in') { const q = A.k-BLAST, s = q > 0 ? Math.exp(-q*4.5)*smooth(q, 0, .04) : 0; roll += s*.05*Math.sin(A.k*61); x += s*.07*Math.sin(A.k*53+1); y += s*.06*Math.sin(A.k*47+2); } }
   cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(roll);
   // See my work: he glides to where the page asks (WK.cx, in the drawing's -1..1): the middle, or between the inventory and the item's card while it is open
-  // Contact me: in the sky he is framed left of the middle on wide pictures, beside the frequencies, and high on tall ones, above them
-  if (CQ) { const s = smooth(CQ.up, .4, 1), h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(.15, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
+  // Contact me: in the space he is framed left of the middle on wide pictures, beside the frequencies, and high on tall ones, above them
+  if (CQ) { const s = CS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(.15, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
   if (!A && WK.k > 0 && Math.abs(WK.sx) > 1e-4) { const sb = WK.k*WK.k*(3-2*WK.k); cam.translateX(-sb*WK.sx*d*Math.tan(cam.fov*Math.PI/360)*cam.aspect); }
   // on wide screens, swimming in the empty space, he is framed left of the middle and a little low, at the height of the words beside him, which have the right
   // (ASIDE and LOWER: how far, as parts of the picture's width and height)
   if (A && !port) { const s = A.part === 'in' ? smooth(A.k, 7.6, 9.6) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, 1.4), h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*ASIDE*h*cam.aspect); cam.translateY(s*LOWER*h); } }
   glide(A, A ? Q.y : 0, dt, a);
   { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); for (const [m, f] of [[back, far], [deep, far-.1]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, 0, -f).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(q*f/far, q*f/far, 1); } }
-  ctDraw(CQ, dt, d); if (CQ) { rim.color.lerp(new T.Color('#C8A8FF'), CQ.up*.5); key.intensity *= mix(1, .85, CQ.up); }
+  ctDraw(CQ, CS, dt);
   comp.render();
 };
 window.studio = {
@@ -760,29 +752,30 @@ window.studio = {
   fit(nx) { BAG.lim = nx ?? null; },
   // for tests: the floating cards, as [bag, how many of the open bag show, how many are leaving]
   bagCards() { return [BAG.name, BAG.cards.filter(c => c.mine && c.mesh.visible).length, BAG.cards.filter(c => !c.mine).length]; },
-  // Contact me (see CT): contact(true) sends him up now, contact(false) brings him down from wherever he is; false when that cannot start now
-  SIG, RISE, DOWN,
+  // Contact me (see CT): contact(true) sends him up now; contact(false) brings him home, at once if he has not left the ground yet, as soon as he is in the
+  // space if he is on his way up; false when that cannot start now
+  CIN, CBACK,
   contact(on) {
-    if (on) { if (CT.t0 < 1e11 || away(now) || !boy) return false; ctBuild(); CT.t0 = now; CT.back = 1e12; CT.look = null; reach = null; boy.feel('surprised', 1.4); return true; }
-    const q = ctNow(); if (!q || q.part === 'down') return false; if (reach?.point) reach.on = false; CT.look = null;
-    if (q.part === 'sig') { CT.t0 = 1e12; return true; } CT.back = q.part === 'up' ? now-(1-q.up)*DOWN : now; return true; },
-  // where it is: null, or {part: 'sig', 'up', 'sky' or 'down', c: seconds into that part, up: 0..1}
-  ct() { const q = ctNow(); return q && {part:q.part, c:q.c, up:q.up}; },
-  // in the sky: he reaches towards a point of the drawing (-1..1) and holds his arm there; null lets it down
-  point(p) { if (!p) { if (reach?.point) reach.on = false; return; } if (ctNow()?.part !== 'sky') return; if (reach?.point) Object.assign(reach, {at:p, on:true, D:null}); else reach = {t:0, at:p, point:true, on:true, lv:0}; },
+    if (on) { if (CT.t0 < 1e11 || away(now) || !boy) return false; ctBuild(); Object.assign(CT, {t0:now, back:1e12, look:null, ph:0}); reach = null; return true; }
+    const q = ctNow(); if (!q || q.part === 'back' || CT.back < 1e11) return false; if (reach?.point) reach.on = false; CT.look = null;
+    if (q.part === 'in' && q.c < 3.3) { CT.t0 = 1e12; return true; } CT.back = q.part === 'in' ? CT.t0+CIN : now; return true; },
+  // where it is: null, or {part: 'in', 'away' or 'back', c: seconds into that part}
+  ct() { const q = ctNow(); return q && {part:q.part, c:q.c}; },
+  // in the space: he reaches towards a point of the drawing (-1..1) and holds his arm there; null lets it down
+  point(p) { if (!p) { if (reach?.point) reach.on = false; return; } if (ctNow()?.part !== 'away') return; if (reach?.point) Object.assign(reach, {at:p, on:true, D:null}); else reach = {t:0, at:p, point:true, on:true, lv:0}; },
   // a point of the drawing his eyes follow (the typing), or null
   lookAt(p) { CT.look = p; },
   // he says something: his mouth and hands move for as long as it would take
   say(text, sec) { boy?.say(text, sec); },
-  // the tower's light in the drawing's -1..1; flash() lights it up as a message arrives
-  tower() { if (!ctCity.visible) return null; ctLamp.updateWorldMatrix(true, false); const p = ctLamp.getWorldPosition(new T.Vector3()).project(cam); return [p.x, p.y]; },
-  flash() { CT.flash = 1; boy?.feel('happy', 2.5); },
+  // where a message he throws flies off to, up into the space, in the drawing's -1..1; flash(): he is glad it went
+  sendTo() { return ctNow()?.part === 'away' ? pick([.45, .95], [.75, .9]) : null; },
+  flash() { boy?.feel('happy', 2.5); },
   // just above and beside his head on the camera's right (where a speech bubble starts), in the drawing's -1..1
   headAt() { if (!boy) return null; const p = head().clone().addScaledVector(V5.setFromMatrixColumn(cam.matrixWorld, 0), .42); p.y += .62; p.project(cam); return [p.x, p.y]; },
   // where the about part is: null, or {part: 'in', 'away' or 'back', k: seconds into that part}
   about() { const A = away(now); return A && {part:A.part, k:A.k}; },
   // back to the first frame of the entrance, after the breathing and the hair have settled
-  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); Object.assign(CT, {t0:1e12, back:1e12, look:null, flash:0}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
+  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); Object.assign(CT, {t0:1e12, back:1e12, look:null, ph:0, glow:0}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
   next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };

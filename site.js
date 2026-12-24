@@ -336,8 +336,9 @@
     const i = pouches.findIndex(b => b.dataset.f === here); openBag(pouches[(i+d+pouches.length)%pouches.length].dataset.f); slots.querySelector('.slot')?.focus({preventScroll:true}); });
   const before = settle; settle = () => { before(); if (wanted) work(); };
 
-  // ---------- contact me: the curl on his head sends a signal, he shoots up out of the city into the night sky and floats beside the frequencies (studio/js/scene.js);
-  // he reaches for the frequency under the pointer, and a message folds into a paper plane that he throws to the signal tower as the visitor's email app opens with it ----------
+  // ---------- contact me: his curl pulses purple, faster and faster, he flies up dodging the cards and through a white portal into the empty space of About me
+  // (studio/js/scene.js), whole again there beside the frequencies; he reaches for the one under the pointer, and a message folds into a paper plane that he throws
+  // off into the space as the visitor's email app opens with it ----------
   const ct = $('#ct'), ctBtn = $('#contact'), freq = $('#ct .freq'), form = $('#ct .msg'), say = $('#ct .say'), toast = $('#ct .toast'), plane = $('#ct svg.plane'), writer = $('#ct .write'), MAIL = 'krisnamughni24@gmail.com';
   let ctAsked = location.hash === '#contact', flew = false, sayEnd = 0, aimAt = null;
   const ctOpen = on => { ctBtn.setAttribute('aria-expanded', on); ct.inert = !on; history.replaceState(null, '', on ? '#contact' : location.pathname+location.search); };
@@ -366,10 +367,10 @@
   // each picture: the way up and down, and the bubble by his head
   const ctFollow = () => {
     if (ctAsked && state === 'loop') return contact();
-    if (state === 'ct-up') { const q = scene.ct(); if (!q) return; if (q.part !== 'sig' && !flew) { flew = true; sound.cue('fly'); }
-      if ((q.part === 'sky' || q.part === 'up' && q.c > scene.RISE-.6) && !root.classList.contains('ct-in')) { root.classList.add('ct-in'); $('#ct-title').focus({preventScroll:true}); }
-      if (q.part === 'sky') { state = 'ct'; talk(shape === 'wide' ? 'Hi! Pick a frequency, or send me a message.' : 'Hi! Tap a frequency, or send me a message.'); } }
-    else if (state === 'ct-down') { const q = scene.ct(); if (!q || q.up < .3) root.classList.remove('ct-away'); if (!q) { state = 'loop'; root.classList.replace('ct', 'ctx'); setTimeout(() => root.classList.remove('ctx'), 2100); } }
+    if (state === 'ct-up') { const q = scene.ct(); if (!q) return; if (q.part === 'in' && q.c >= 3.3 && !flew) { flew = true; sound.cue('fly'); }
+      if ((q.part === 'away' || q.part === 'in' && q.c > scene.CIN-.7) && !root.classList.contains('ct-in')) { root.classList.add('ct-in'); $('#ct-title').focus({preventScroll:true}); }
+      if (q.part === 'away') { state = 'ct'; talk(shape === 'wide' ? 'Hi! Pick a frequency, or send me a message.' : 'Hi! Tap a frequency, or send me a message.'); } }
+    else if (state === 'ct-down') { const q = scene.ct(); if (!q || q.part === 'back' && q.c > 3.2) root.classList.remove('ct-away'); if (!q) { state = 'loop'; root.classList.replace('ct', 'ctx'); setTimeout(() => root.classList.remove('ctx'), 2100); } }
     if (state !== 'ct') return;
     if (say.classList.contains('on')) { if (performance.now() > sayEnd) say.classList.remove('on'); const hd = scene.headAt(); if (hd) { const [x, y] = css(hd); say.style.setProperty('--sx', `${Math.round(x)}px`); say.style.setProperty('--sl', `${Math.round(x)}px`); say.style.setProperty('--sy', `${Math.round(y-say.offsetHeight)}px`); } }
   };
@@ -395,9 +396,9 @@
   const send = () => {
     form.classList.add('fold'); sound.cue('fly'); const was = state;
     const done = () => { if (state !== was) return; page(false); form.reset(); toast.textContent = 'Your email app is open with your message. Send it from there.'; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 5600); if (shape === 'wide') talk('Thank you! I will get back to you soon.', 3.6); writer.focus({preventScroll:true}); };
-    const tw = state === 'ct' && !calm ? scene.tower() : null; if (!tw) return setTimeout(done, 480);
+    const tw = state === 'ct' && !calm ? scene.sendTo() : null; if (!tw) return setTimeout(done, 480);
     scene.lookAt(tw); scene.point(tw);
-    setTimeout(() => { if (state !== 'ct') return; const h = scene.hands(), s = h.aim?.side || 'L', [hx, hy] = css([h[s].x, h[s].y]), [tx, ty] = css(scene.tower() ?? tw), mx = (hx+tx)/2, my = Math.min(hy, ty)-110; scene.point(null);
+    setTimeout(() => { if (state !== 'ct') return; const h = scene.hands(), s = h.aim?.side || 'L', [hx, hy] = css([h[s].x, h[s].y]), [tx, ty] = css(tw), mx = (hx+tx)/2, my = Math.min(hy, ty)-110; scene.point(null);
       const at = k => [(1-k)**2*hx+2*(1-k)*k*mx+k*k*tx, (1-k)**2*hy+2*(1-k)*k*my+k*k*ty], keys = Array.from({length:13}, (_, i) => { const k = i/12, [x, y] = at(k), [x2, y2] = at(Math.min(1, k+.02)), [x1, y1] = at(Math.max(0, k-.02)), a = Math.atan2(y2-y1, x2-x1)*180/Math.PI+43;
         return {transform:`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(1)}deg) scale(${(1-k*.7).toFixed(3)})`, opacity:k < .92 ? 1 : 0}; });
       plane.animate(keys, {duration:1150, easing:'cubic-bezier(.35,.1,.45,1)'}).finished.then(() => { if (state === 'ct') { scene.flash(); scene.lookAt(null); } sound.cue('pick'); done(); }, done); }, 540); };

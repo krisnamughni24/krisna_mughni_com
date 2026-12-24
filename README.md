@@ -117,15 +117,17 @@ How far the camera stands back is in the camera of `frame` in `studio/js/scene.j
 
 ## Contact me
 
-**Contact me** in the header sends him up to the sky to send a message (`contact` in `studio/js/scene.js`, `contact` in `site.js`):
+**Contact me** in the header sends him up through a portal into the empty space of About me (`contact` in `studio/js/scene.js`, `contact` in `site.js`), about 10 seconds in all (`CIN`):
 
-1. **The signal** (`SIG`, 0.8 s): the heart-shaped curl on his head lights up and sends rings of signal out, the cards shiver, he starts and crouches.
-2. **Up** (`RISE`, 2.2 s): he shoots straight up past the cards, his left arm stretched above him, a pink trail under him and streaks of air rushing past. He comes out of the dark of a ruined city, whose skyline falls away below him, into the night sky over it, where a signal tower blinks on the skyline.
-3. **The sky:** he floats there, framed left of the middle on wide screens and high on tall ones. The title and the **Frequencies** come in: Instagram, LinkedIn, X, Facebook and Email (with Copy). A bubble by his head says hello while his mouth moves. The frequency under the pointer (or the keys) lights up and its waveform comes alive; he reaches for it and looks at it. A press opens it.
-4. **Send a message:** a topic, a name and the message; his eyes follow the typing. **Send** opens the visitor's email app at once with the message, addressed to me, while it folds into a paper plane that he throws to the tower, which lights up as it arrives.
-5. **Home:** the home icon in the header, Contact me again or Escape (Escape closes the message first) sinks him back down through the city to the cards (`DOWN`, 2 s), and the landing page comes back.
+1. **The pulse** (0 to 3.3 s): the heart-shaped curl on his head turns purple and pulses, slowly and then faster and faster, sending rings out; he starts, looks up at it and reaches towards it, the cards shiver, and he crouches.
+2. **Up** (3.3 to 6.2 s): he flies straight up, his left arm above him, past streaks of air, dodging the cards that come at him: a step aside, another, and a barrel roll.
+3. **The portal** (6.2 to 7.9 s): a white portal opens above him and he goes up through it, a mesh from the head down; it closes below him in the empty space, in the colours of About me.
+4. **Whole again** (7.6 to 9.7 s): the pulse dies away and he becomes whole again from his feet up, then turns towards the frequencies.
+5. **The frequencies:** the title and the **Frequencies** come in: Instagram, LinkedIn, X, Facebook and Email (with Copy). A bubble by his head says hello while his mouth moves. The frequency under the pointer (or the keys) lights up and its waveform comes alive; he reaches for it and looks at it. A press opens it.
+6. **Send a message:** a topic, a name and the message; his eyes follow the typing. **Send** opens the visitor's email app at once with the message, addressed to me, while it folds into a paper plane that he throws off into the space.
+7. **Home** (`CBACK`, 4.6 s): the home icon in the header, Contact me again or Escape (Escape closes the message first). A pink portal opens under him, he sinks through it, a mesh again, falls past the streaks and is whole again from the head down before he lands among the cards. Asked for on his way up, it starts as soon as he is in the space.
 
-Contact me opens from See my work and About me too: See my work closes at once, and About me takes him home first. A link to `#contact` opens it after the entrance. For visitors who get no motion it opens over a still picture of him in the sky (`media/wide-contact.webp`, `media/tall-contact.webp`, drawn from the same scene with `studio.contact(true)`). The sky and the city are drawn on canvases in `ctBuild`, the tower's place is `TW`, and how high the sky is above the cards is `HI`.
+Contact me opens from See my work and About me too: See my work closes at once, and About me takes him home first. A link to `#contact` opens it after the entrance. For visitors who get no motion it opens over a still picture of him in the space (`media/wide-contact.webp`, `media/tall-contact.webp`, drawn from the same scene with `studio.contact(true)`). The timings are tracks in `ctAt` (his height `ctUp`/`ctDown`, the dodges `ctX`, `ctRoll`, `ctSpin`, the cards he dodges `JUNK`), the portals' heights `Y1` and `Y2`, and the purple of the curl `PURPLE`.
 
 ## Change the scene
 
