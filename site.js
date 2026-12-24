@@ -41,13 +41,13 @@
   // ---------- sound ----------
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
-    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, space, bed, late, loading, on = false, fresh = true;
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, space, bed, late, loading, on = false, fresh = true;
     if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, away() {}, reset() {}, duck() {}}; }
     const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
     // fresh: the entrance has not been heard yet, so the button offers to play it again
     const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
     const make = () => { if (ctx) return; ctx = new Ctx(); const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -5; cap.knee.value = 4; cap.ratio.value = 12; cap.attack.value = .002; cap.release.value = .16; out = ctx.createGain(); out.gain.value = LEVEL; out.connect(cap).connect(ctx.destination); ctx.onstatechange = show; };
-    const file = async n => { const r = await fetch(`media/${n}.mp3?v=${n === 'about' ? 5 : 4}`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
+    const file = async n => { const r = await fetch(`media/${n}.mp3?v=${n === 'about' ? 6 : 4}`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
     // the cues first; the loop is not needed until he is out, so it may arrive later
     const load = () => loading ??= (async () => { make(); file('ambient').then(f => { space = f; if (!late) return; const [w, sec, at, t0] = late, t = ctx.currentTime; rise(Math.max(0, w-t), sec, at == null ? at : at+t-t0); }, () => {}); cues = await file('sound'); })().catch(() => { btn.hidden = true; });
     const node = (file, vol, dark) => { const s = ctx.createBufferSource(), g = ctx.createGain(), f = dark && ctx.createBiquadFilter(); s.buffer = file; g.gain.value = vol; if (f) { f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .5; s.connect(f).connect(g); } else s.connect(g); g.connect(out); return {s, g, f}; };
@@ -90,7 +90,7 @@
 
   // ---------- the show: loading, entrance, loop ----------
   let shape = kind(), state = 'load', arrived = 0, scene = null, quality = 1, run = false, last = 0, slow = [];
-  const file = (n, ext) => `media/${shape}${n}.${ext}?v=${n ? 4 : 5}`; // the still pictures
+  const file = (n, ext) => `media/${shape}${n}.${ext}?v=5`; // the still pictures
   // the words; a wireframe that does not match its letters (say, the font did not load) is left out
   const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); if (state === 'intro') sound.cue('words'); };
   const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); else if (wanted) setTimeout(() => work(), 0); else if (ctAsked) setTimeout(() => contact(), 0); };
@@ -339,14 +339,12 @@
   // ---------- contact me: his curl pulses purple, faster and faster, he flies up dodging the cards and through a white portal into the empty space of About me
   // (studio/js/scene.js), whole again there beside the frequencies; he reaches for the one under the pointer, and a message folds into a paper plane that he throws
   // off into the space as the visitor's email app opens with it ----------
-  const ct = $('#ct'), ctBtn = $('#contact'), freq = $('#ct .freq'), form = $('#ct .msg'), say = $('#ct .say'), toast = $('#ct .toast'), plane = $('#ct svg.plane'), writer = $('#ct .write'), MAIL = 'krisnamughni24@gmail.com';
-  let ctAsked = location.hash === '#contact', flew = false, sayEnd = 0, aimAt = null;
+  const ct = $('#ct'), ctBtn = $('#contact'), freq = $('#ct .freq'), form = $('#ct .msg'), toast = $('#ct .toast'), plane = $('#ct svg.plane'), writer = $('#ct .write'), MAIL = 'krisnamughni24@gmail.com';
+  let ctAsked = location.hash === '#contact', dropped = false, aimAt = null;
   const ctOpen = on => { ctBtn.setAttribute('aria-expanded', on); ct.inert = !on; history.replaceState(null, '', on ? '#contact' : location.pathname+location.search); };
   // the drawing's -1..1 to the stage's CSS pixels and back, and an element's box on the stage
   const css = p => { const v = look(); return [v.ox+(p[0]+1)/2*v.dw, v.oy+(1-p[1])/2*v.dh]; }, toNdc = (x, y) => { const v = look(); return [(x-v.ox)/v.dw*2-1, 1-(y-v.oy)/v.dh*2]; };
   const spot = el => { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return {l:r.left-s.left, t:r.top-s.top, w:r.width, h:r.height}; };
-  // what he says: a bubble by his head while his mouth moves
-  const talk = (text, sec = 4.2) => { say.textContent = text; say.classList.add('on'); sayEnd = performance.now()+sec*1000; if (state === 'ct') scene.say(text, Math.min(sec, .6+text.length*.058)); };
   const page = msg => { freq.hidden = msg; form.hidden = !msg; form.classList.remove('fold'); form.querySelector('.err').textContent = ''; };
   const contact = () => {
     if (state === 'work' || state === 'work-still') shut(true);
@@ -355,24 +353,23 @@
     if (!['loop', 'still'].includes(state)) { ctAsked ||= ['load', 'intro', 'rising'].includes(state); return; }
     ctAsked = false; page(false); root.classList.remove('ctx');
     if (state === 'still') { state = 'ct-still'; ctOpen(true); rest.src = file('-contact', 'webp'); root.classList.add('ct', 'ct-away', 'ct-in'); $('#ct-title').focus({preventScroll:true}); return; }
-    if (!scene.contact(true)) return; ctOpen(true); state = 'ct-up'; flew = false; root.classList.add('ct', 'ct-away'); sound.more(); sound.cue('pick');
+    if (!scene.contact(true)) return; ctOpen(true); state = 'ct-up'; dropped = false; root.classList.add('ct', 'ct-away'); sound.more(); sound.cue('rise'); sound.away('fall');
   };
   const ctHome = () => {
     if (state === 'ct-still') { state = 'still'; ctOpen(false); root.classList.remove('ct', 'ct-away', 'ct-in'); rest.src = file('', 'webp'); return; }
-    if (state !== 'ct' && state !== 'ct-up') return; point(null); say.classList.remove('on'); toast.classList.remove('on'); if (!scene.contact(false)) return; ctOpen(false); root.classList.remove('ct-in');
-    if (!scene.ct()) { state = 'loop'; root.classList.remove('ct', 'ct-away'); return; } state = 'ct-down'; sound.cue('fly');
+    if (state !== 'ct' && state !== 'ct-up') return; point(null); toast.classList.remove('on'); if (!scene.contact(false)) return; ctOpen(false); root.classList.remove('ct-in');
+    if (!scene.ct()) { state = 'loop'; root.classList.remove('ct', 'ct-away'); sound.hush('rise', .4); sound.away('home'); return; } state = 'ct-down';
   };
   // the heart in the header plays everything again: contact closes at once
-  const ctReset = () => { if (!ct.inert) ctOpen(false); aimAt = null; say.classList.remove('on'); toast.classList.remove('on'); root.classList.remove('ct', 'ct-away', 'ct-in', 'ctx'); ctAsked = false; };
-  // each picture: the way up and down, and the bubble by his head
+  const ctReset = () => { if (!ct.inert) ctOpen(false); aimAt = null; toast.classList.remove('on'); root.classList.remove('ct', 'ct-away', 'ct-in', 'ctx'); ctAsked = false; };
+  // each picture: the way up and down (its music starts as he lets go of the space: the way home may be asked for on the way up)
   const ctFollow = () => {
     if (ctAsked && state === 'loop') return contact();
-    if (state === 'ct-up') { const q = scene.ct(); if (!q) return; if (q.part === 'in' && q.c >= 3.3 && !flew) { flew = true; sound.cue('fly'); }
+    if (state === 'ct-up') { const q = scene.ct(); if (!q) return;
       if ((q.part === 'away' || q.part === 'in' && q.c > scene.CIN-.7) && !root.classList.contains('ct-in')) { root.classList.add('ct-in'); $('#ct-title').focus({preventScroll:true}); }
-      if (q.part === 'away') { state = 'ct'; talk(shape === 'wide' ? 'Hi! Pick a frequency, or send me a message.' : 'Hi! Tap a frequency, or send me a message.'); } }
-    else if (state === 'ct-down') { const q = scene.ct(); if (!q || q.part === 'back' && q.c > 3.2) root.classList.remove('ct-away'); if (!q) { state = 'loop'; root.classList.replace('ct', 'ctx'); setTimeout(() => root.classList.remove('ctx'), 2100); } }
+      if (q.part === 'away') state = 'ct'; }
+    else if (state === 'ct-down') { const q = scene.ct(); if (q?.part === 'back' && !dropped) { dropped = true; sound.hush('rise', .5); sound.cue('drop'); sound.away('home'); } if (!q || q.part === 'back' && q.c > 3.9) root.classList.remove('ct-away'); if (!q) { state = 'loop'; root.classList.replace('ct', 'ctx'); setTimeout(() => root.classList.remove('ctx'), 2100); } }
     if (state !== 'ct') return;
-    if (say.classList.contains('on')) { if (performance.now() > sayEnd) say.classList.remove('on'); const hd = scene.headAt(); if (hd) { const [x, y] = css(hd); say.style.setProperty('--sx', `${Math.round(x)}px`); say.style.setProperty('--sl', `${Math.round(x)}px`); say.style.setProperty('--sy', `${Math.round(y-say.offsetHeight)}px`); } }
   };
   // a frequency under the pointer (or the keys): it lights up, he reaches for it and looks at it
   const point = el => { if (el === aimAt) return; aimAt?.classList.remove('on'); aimAt = el; if (!el) { if (state === 'ct') { scene.point(null); scene.lookAt(null); } return; }
@@ -382,7 +379,7 @@
   ct.addEventListener('focusin', e => { const c = e.target.closest('.ch'); if (c) point(c); }); ct.addEventListener('focusout', e => { if (e.target.closest('.ch')) point(null); });
   ct.querySelector('.copy').addEventListener('click', async e => { const b = e.currentTarget; let ok = false; try { await navigator.clipboard.writeText(MAIL); ok = true; } catch { const t = document.createElement('textarea'); t.value = MAIL; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch {} t.remove(); }
     b.textContent = ok ? 'Copied' : 'Select it'; b.classList.add('done'); sound.cue('pick'); setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1800); });
-  writer.addEventListener('click', () => { point(null); page(true); talk('What would you like to talk about?'); sound.cue('pick'); setTimeout(() => form.elements.body.focus({preventScroll:true}), 60); });
+  writer.addEventListener('click', () => { point(null); page(true); sound.cue('pick'); setTimeout(() => form.elements.body.focus({preventScroll:true}), 60); });
   form.querySelector('.back').addEventListener('click', () => { page(false); if (state === 'ct') scene.lookAt(null); writer.focus({preventScroll:true}); });
   // while the message is typed his eyes follow it, along the line and down the lines
   const typing = el => { if (state !== 'ct' || calm) return; const b = spot(el), n = el.value.length, long = el.tagName === 'TEXTAREA', per = Math.max(20, Math.round((b.w-28)/8.2)), k = long ? (n%per)/per : Math.min(1, n/per);
@@ -395,7 +392,7 @@
     location.href = `mailto:${MAIL}?subject=${encodeURIComponent(name ? `${topic}, from ${name}` : topic)}&body=${encodeURIComponent(name ? `${body}\n\n${name}` : body)}`; send(); });
   const send = () => {
     form.classList.add('fold'); sound.cue('fly'); const was = state;
-    const done = () => { if (state !== was) return; page(false); form.reset(); toast.textContent = 'Your email app is open with your message. Send it from there.'; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 5600); if (shape === 'wide') talk('Thank you! I will get back to you soon.', 3.6); writer.focus({preventScroll:true}); };
+    const done = () => { if (state !== was) return; page(false); form.reset(); toast.textContent = 'Your email app is open with your message. Send it from there.'; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 5600); writer.focus({preventScroll:true}); };
     const tw = state === 'ct' && !calm ? scene.sendTo() : null; if (!tw) return setTimeout(done, 480);
     scene.lookAt(tw); scene.point(tw);
     setTimeout(() => { if (state !== 'ct') return; const h = scene.hands(), s = h.aim?.side || 'L', [hx, hy] = css([h[s].x, h[s].y]), [tx, ty] = css(tw), mx = (hx+tx)/2, my = Math.min(hy, ty)-110; scene.point(null);
