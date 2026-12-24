@@ -269,13 +269,19 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 .item .places a:hover{border-color:rgba(255,61,127,.5);color:#FF8DB2}
 .item .places svg{width:16px;height:16px;color:var(--pink)}
 .item .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.item .acts a,.item .acts button{display:inline-flex;align-items:center;gap:9px;height:42px;padding:0 16px;border-radius:13px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none}
-.item .acts a{background:var(--solid);color:var(--on);border:0}
-.item .acts a:hover{opacity:.88}
-.item .acts a i{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--pink);color:var(--bg)}
+.item .acts>a,.item .acts button{display:inline-flex;align-items:center;gap:9px;height:42px;padding:0 16px;border-radius:13px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.item .acts>a{background:var(--solid);color:var(--on);border:0}
+.item .acts>a:hover{opacity:.88}
+.item .acts>a i{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--pink);color:var(--bg)}
 .item .acts svg{width:15px;height:15px}
 .item .acts button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink)}
 .item .acts button:hover{background:rgba(255,255,255,.1)}
+/* a game's stores: their marks, side by side, Next at the far end */
+.item .stores{display:flex;flex-wrap:wrap;gap:6px;margin:0 auto 0 0;padding:0;list-style:none}
+.item .store{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);transition:background .2s,border-color .2s,color .2s}
+.item a.store:hover,.item a.store:focus-visible{background:rgba(255,61,127,.14);border-color:rgba(255,61,127,.6);color:#FFB3CC;outline:0}
+.item .store svg{width:20px;height:20px;fill:currentColor}
+.item .store.none{opacity:.32}
 @media(max-width:1180px) and (min-aspect-ratio:9/10){.inv{width:min(360px,33vw);padding:18px}#work .item{width:min(440px,38vw);padding:16px}#work .keys{display:none}}
 @media(max-height:720px) and (min-aspect-ratio:9/10){.inv,#work .item{top:84px}#work .item{max-height:calc(100% - 84px - var(--y))}.legend{display:none}}
 /* tall screens: him at the top, the inventory along the bottom, the item as a sheet over it */
@@ -290,7 +296,7 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
   #work .item{left:0;right:0;top:auto;bottom:0;width:auto;max-height:66%;padding:18px 16px 24px;border-radius:24px 24px 0 0;border-bottom:0;background:rgba(24,20,30,.94);animation-name:sheet}
   @keyframes sheet{from{transform:translateY(40%);opacity:.4}}
   .item h3{font-size:26px}
-  .item .acts a{flex:1;justify-content:center}
+  .item .acts>a{flex:1;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.slot,#work .item{animation:none}}
 /* the covers of businesses that have no photos yet */
