@@ -9,7 +9,7 @@
 window.WORK = [
   {id:'biz', name:'Gurita Bisnis', unit:'businesses', line:'Pet and poultry shops, clothing, caffès and hobbies', items:[
     {slug:'giras-pet-house', name:'Giras Pet House', group:'Pet and Poultry', meta:'Pet shop · Semarang', chips:['Pet shop', 'Semarang', '3 outlets'],
-      places:[['Wolter Monginsidi', 'https://maps.google.com/?q=Giras+Pet+House,+Jl.+Wolter+Monginsidi,+Tlogosari+Wetan,+Kec.+Pedurungan,+Kota+Semarang,+Jawa+Tengah+50196&ftid=0x2e708d45463e6b29:0x613bda410408f1c2'], ['Kartini', 'https://www.google.com/maps/place/Giras+Pet+Store/@-6.9849796,110.4362848,18z/data=!4m6!3m5!1s0x2e708dc0b998ee41:0xf266c01bf3a3fd82!8m2!3d-6.9850568!4d110.4373845!16s%2Fg%2F11txj92143'], ['Pasar Burung Karimata', 'https://maps.google.com/?q=GIRAS+PET+HOUSE+SEMARANG+1,+Ps.+Burung+Karimata,+Rejosari,+Kec.+Semarang+Tim.,+Kota+Semarang,+Jawa+Tengah+50125&ftid=0x2e708ca565bde8e7:0xe69c24bf8c63fb3f']],
+      places:[['Wolter Monginsidi', 'https://maps.app.goo.gl/hsR2YMx8AGbWSFpb6'], ['Kartini', 'https://maps.app.goo.gl/AqLJxpVSMMPsH5pf6'], ['Pasar Burung Karimata', 'https://maps.app.goo.gl/J55cqW8yUFzRnBKv9']],
       desc:'Pet food, gear and care from three outlets in Semarang: Wolter Monginsidi, Pasar Burung Karimata and Kartini.', link:['Visit the shop', 'https://lynk.id/giraspethouse']},
     {slug:'giras-poultry', name:'Giras Poultry', group:'Pet and Poultry', meta:'Poultry shop · Semarang', chips:['Poultry shop', 'Semarang'],
       places:[['Pasar Burung Karimata', 'https://maps.google.com/?q=Giras+Top+SMG,+Pasar+Burung+Karimata,+Rejosari,+Kec.+Semarang+Tim.,+Kota+Semarang,+Jawa+Tengah+50125&ftid=0x2e70f3b7e964a905:0x37d31f6aa386ca85']],
@@ -18,25 +18,27 @@ window.WORK = [
       places:[['Disable Store, office and warehouse', 'https://www.google.co.id/maps/place/Disable+Store,+Office+%26+Warehouse/@-7.8251108,110.3558475,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a57879abbc5c1:0x491ec82627e33f12!8m2!3d-7.8251161!4d110.3584278!16s%2Fg%2F11bc7qvxxy']],
       desc:'A clothing label with its own store in Yogyakarta, also sold on Shopee, Tokopedia and Blibli.', link:['Visit the shop', 'https://linktr.ee/disable.wardrobe']},
     // its exact place is left out until it is known, so its map shows Bandung
-    // its store as kizaruworldwide.com/about gives it; the site's front page now leads elsewhere (to a gambling site), so it has no link button
+    // its store as kizaruworldwide.com/about gives it; its shop is on Shopee
     {slug:'kizaru', name:'Kizaru', group:'Distro and Clothing', meta:'Distro · Bandung', chips:['Distro', 'Bandung', 'Since 2009'],
       places:[['Kizaru World Store, Jl. Laswi No.1', 'https://www.google.com/maps/search/?api=1&query=Kizaru+World+Store+Jl.+Laswi+No.1+Kacapiring+Bandung']],
-      desc:'Japan graphic artwear from Bandung, made since 2009, with its own store on Jl. Laswi.'},
-    // the rest, as the Linktree of the businesses has them (Resto and Caffè, Hobby), and their places from their own pages; ATJastip, Lunatica Store and
-    // Gakufu sell online and no place of theirs is known, so they show their own mark
+      desc:'Japan graphic artwear from Bandung, made since 2009, with its own store on Jl. Laswi.', link:['Visit the shop', 'https://shopee.co.id/kizaruworld']},
+    // the rest, as the Linktree of the businesses has them (Resto and Caffè, Hobby), and their places from their own pages; ATJastip, Lunatica Store,
+    // Gakufu and Figure Consign sell online and no place of theirs is known, so they show their own mark
     {slug:'rumah-budhe', name:'Rumah Budhe', group:'Resto and Caffè', meta:'Caffè · Yogyakarta', chips:['Caffè', 'Yogyakarta'],
       places:[['Jl. Gambir CT X No.02, Caturtunggal', 'https://share.google/sNGUWZMhrH1LzE12c']],
-      desc:'A homey coffee shop in Caturtunggal, Sleman, near the UGM and UNY campuses, where students come to study.', link:['Find it on Google', 'https://share.google/sNGUWZMhrH1LzE12c']},
+      desc:'A homey coffee shop in Caturtunggal, Sleman, near the UGM and UNY campuses, where students come to study.', link:['Visit the caffè', 'https://share.google/sNGUWZMhrH1LzE12c']},
     {slug:'rumatada', name:'Rumatada', group:'Resto and Caffè', meta:'Caffè · Surabaya', chips:['Caffè', 'Surabaya'],
       places:[['Rumatada Social Space', 'https://maps.app.goo.gl/mkcRAzQaLQLNpuDs5']],
       desc:'A social space and coffee stop in south Surabaya, with its menu on its own Linktree.', link:['Visit the caffè', 'https://linktr.ee/rumatada']},
-    // only its city is known (its shops online say Kota Bekasi), so its map shows Bekasi
+    // its preview is its shop's front page
     {slug:'shumi', name:'Shumi Hobby Shop', group:'Hobby', meta:'Hobby shop · Bekasi', chips:['Hobby shop', 'Bekasi'],
       desc:'Figures (Nendoroid, scale figures, figma), manga and light novels, from Bekasi and sold online.', link:['Visit the shop', 'https://shumi.shop']},
     {slug:'atjastip', name:'ATJastip', group:'Hobby', meta:'Jastip · Japan', chips:['Jastip', 'Japan'],
       desc:'Jastip from Japan: shopping there on behalf of buyers in Indonesia.', link:['See it on Facebook', 'https://web.facebook.com/profile.php?id=100092446643541&sk=about']},
     {slug:'lunatica', name:'Lunatica Store', group:'Hobby', meta:'Game top-up', chips:['Top-up agent', 'Games'],
       desc:'Top-ups for games, ordered on lunaticastore.id or by WhatsApp.', link:['Visit the store', 'https://linktr.ee/lunaticastoreid']},
+    {slug:'figure-consign', name:'Figure Consign', group:'Hobby', meta:'Figure consignment', chips:['Figures', 'Consign', 'Auction'],
+      desc:'Figures bought and sold on consignment, by order and at auction, arranged by WhatsApp.', link:['Visit the shop', 'https://linktr.ee/FigureConsign']},
     {slug:'gakufu', name:'Gakufu', group:'Hobby', meta:'Sheet music', chips:['Sheet music', 'Japan'],
       desc:'Sheet music from Print Gakufu (ぷりんと楽譜).', link:['Visit the site', 'https://www.print-gakufu.com/']},
   ]},

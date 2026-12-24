@@ -297,11 +297,11 @@
   const drawn2 = (x, y) => { const v = look(), r = stage.getBoundingClientRect(), w = wk.getBoundingClientRect(); x += w.left; y += w.top; return [(x-r.left-v.ox)/v.dw*2-1, 1-(y-r.top-v.oy)/v.dh*2]; };
   const dirs = () => pouches.map(b => { const q = b.getBoundingClientRect(), w = wk.getBoundingClientRect(); return drawn2(q.left+q.width/2-w.left, q.top+q.height/2-w.top); });
   // where he stands on wide screens: a little right of the middle of the screen, halfway to the middle of the room the inventory leaves (free), and while an item's
-  // card is open in the middle of the room between the inventory and the card
+  // card is open a little left of the middle of the room between the inventory and the card, so that the item's floating card has room on his right
   // (the card's width is read from its style even while it is hidden); reach: the point beside the card he touches when the item's floating card is not there
   const room = () => { const w = wk.getBoundingClientRect(), iv = inv.getBoundingClientRect(), x0 = iv.right-w.left, m = iv.left-w.left, cw = parseFloat(getComputedStyle(sheetEl).width) || w.width*.4, x1 = w.width-m-cw;
-    return {cx:(x0+x1)/2, x1, free:(w.width/2+(x0+w.width-m)/2)/2, reach:[x1-Math.min(70, (x1-x0)*.15), w.height*.46]}; };
-  const stand = () => { if (state !== 'work') return; if (shape !== 'wide') { scene.fit?.(null); return scene.stand?.(0); } const L = room(); scene.stand?.(drawn2(held ? L.cx : L.free, 0)[0]); scene.fit?.(held ? drawn2(L.x1-18, 0)[0] : null); };
+    return {cx:(x0+x1)/2, x0, x1, free:(w.width/2+(x0+w.width-m)/2)/2, reach:[x1-Math.min(70, (x1-x0)*.15), w.height*.46]}; };
+  const stand = () => { if (state !== 'work') return; if (shape !== 'wide') { scene.fit?.(null); return scene.stand?.(0); } const L = room(); scene.stand?.(drawn2(held ? L.x0+(L.x1-L.x0)*.4 : L.free, 0)[0]); scene.fit?.(held ? drawn2(L.x1-18, 0)[0] : null); };
   // equip: the card opens; where the scene runs he turns towards it and moves over between the inventory and the card, the item's floating card comes to him
   // and he touches it (the air beside the card, while it is not there yet); on phones it only comes forward
   let moveAt = 0;

@@ -15,7 +15,6 @@ M={ # name: (points [(lat,lon,label)], zoom, out size)
  'kizaru':([(-6.9166,107.6305,'Kizaru World Store')],15),
  'rumah-budhe':([(-7.7657563,110.3884491,'Rumah Budhe Coffee')],15),
  'rumatada':([(-7.3184835,112.7157552,'Rumatada Social Space')],15),
- 'shumi':([(-6.2349858,106.9945444,'~Bekasi')],12),  # only its city is known: the map shows Bekasi
 }
 W,H=1280,720  # physical pixels; logical = half, so tiles @2x
 out={}
