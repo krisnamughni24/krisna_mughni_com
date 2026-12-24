@@ -41,8 +41,8 @@
   // ---------- sound ----------
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
-    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1], 'pl-in':[0, 2.2, 2], 'pl-out':[2.5, 1.9, 2], 'pl-go':[4.6, 1.3, 2], 'pl-count':[6.1, .45, 2], 'pl-pulse':[6.7, .5, 2], 'pl-boost':[7.4, 1.7, 2], 'pl-crash':[9.3, 1.7, 2], 'pl-legend':[12, 1.3, 2], 'pl-crack':[13.5, .9, 2], 'pl-shot':[14.6, .2, 2], 'pl-pop':[15, .55, 2], 'pl-hurt':[15.8, .9, 2], 'pl-power':[16.9, 1.1, 2], 'pl-boss':[18.2, 2.6, 2], 'pl-win':[21, 3.2, 2], 'pl-lose':[24.4, 2.3, 2], 'pl-tick':[27, .3, 2], 'pl-miss':[27.5, .4, 2]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, game, gameAt, space, bed, late, loading, on = false, fresh = true;
-    if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, morePlay() {}, away() {}, reset() {}, duck() {}, audio:() => null, decode:() => Promise.reject()}; }
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1], 'pl-in':[0, 2.2, 2], 'pl-out':[2.5, 1.9, 2], 'pl-go':[4.6, 1.3, 2], 'pl-count':[6.1, .45, 2], 'pl-pulse':[6.7, .5, 2], 'pl-boost':[7.4, 1.7, 2], 'pl-crash':[9.3, 1.7, 2], 'pl-legend':[12, 1.3, 2], 'pl-crack':[13.5, .9, 2], 'pl-shot':[14.6, .2, 2], 'pl-pop':[15, .55, 2], 'pl-hurt':[15.8, .9, 2], 'pl-power':[16.9, 1.1, 2], 'pl-boss':[18.2, 2.6, 2], 'pl-win':[21, 3.2, 2], 'pl-lose':[24.4, 2.3, 2], 'pl-tick':[27, .3, 2], 'pl-miss':[27.5, .4, 2]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, game, gameAt, space, bed, late, loading, on = false, fresh = true, hold = false;
+    if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, morePlay() {}, away() {}, reset() {}, duck() {}, mute() {}, audio:() => null, decode:() => Promise.reject()}; }
     const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
     // fresh: the entrance has not been heard yet, so the button offers to play it again
     const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
@@ -69,7 +69,7 @@
     const rise = (after, sec, at) => { if (!heard()) return; const t = ctx.currentTime; if (!space) { late = [t+after, sec, at, t]; return; } late = null;
       if (bed && at != null) { const old = bed; old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, .03); old.s.stop(t+.25); bed = null; }
       if (!bed) { bed = node(space, 0, true); Object.assign(bed.s, {loop:true, loopStart:.25, loopEnd:.25+ROUND}); bed.s.start(0, .25+(((at || 0)-.25)%ROUND+ROUND)%ROUND); }
-      const g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setValueAtTime(g.value, t+after); g.linearRampToValueAtTime(BED, t+after+sec); };
+      const g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setValueAtTime(g.value, t+after); g.linearRampToValueAtTime(hold ? 0 : BED, t+after+sec); };
     // start() has to be called straight from a click or a key, or the browser keeps the page quiet
     const start = async () => { make(); on = true; keep('on'); const go = ctx.resume().catch(() => {}); out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(LEVEL, ctx.currentTime, .05); await load(); await Promise.race([go, wait(400)]); if (!cues) on = false; show(); return heard(); };
     const stop = () => { on = false; keep('off'); show(); if (!ctx) return; out.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => { if (!on) ctx.suspend(); }, 450); };
@@ -80,8 +80,10 @@
     // everything quiet at once, for the entrance to start again: every cue, and the loop under the page (rise starts it again)
     const reset = () => { if (!ctx) return; for (const n of Object.keys(now)) hush(n, .1); late = null; if (bed) { const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, .04); bed.s.stop(t+.3); bed = null; } };
     // the loop under the page drops back while a trailer plays with its own sound, and comes back when it stops
-    const duck = low => { if (!bed) return; const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(low ? BED*.1 : BED, t, .2); };
-    show(); return {load, free, start, stop, cue, hush, rise, away, reset, duck, more:() => { make(); fetchMore(); }, morePlay:() => { make(); morePlay(); }, audio:() => heard() ? {ctx, out} : null, decode};
+    const duck = low => { if (!bed) return; const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(hold ? 0 : low ? BED*.1 : BED, t, .2); };
+    // in a game of the Arcade the loop under the page is silent (hold), from its card to its result, and comes back when the game closes
+    const mute = on => { hold = on; if (!bed) return; const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(on ? 0 : BED, t, on ? .15 : .5); };
+    show(); return {load, free, start, stop, cue, hush, rise, away, reset, duck, mute, more:() => { make(); fetchMore(); }, morePlay:() => { make(); morePlay(); }, audio:() => heard() ? {ctx, out} : null, decode};
   })();
 
   // ---------- loading: the curl is drawn in one stroke as the entrance arrives, never faster than a hand would ----------
@@ -271,11 +273,13 @@
   inv.querySelector('.n').textContent = `${shelf.reduce((n, f) => n+f.items.length, 0)} items`;
   bags.innerHTML = shelf.map(f => `<button type="button" role="tab" data-f="${f.id}" aria-controls="inv-slots" aria-label="${esc(f.name)}, ${f.items.length} ${f.unit}"><span>${esc(named(f))}</span><em>${f.items.length}</em></button>`).join('');
   const pouches = [...bags.children];
-  // a bag's items as a list, each with its picture, name, what it is and its rarity, under the name of its kind where the bag has kinds (group), and the
+  // a bag's items as a list, each with its picture, name, what it is and its rarity, under the name of its kind where the bag has kinds (group; GameDev: the
+  // year it came out, or Coming soon, with how many in it), and the
   // rarities this bag has. Its projects float round him as cards too, the equipped one brought forward (scene.bag, scene.focus)
   const fillBag = () => { const f = bag(); if (state === 'work') scene.bag?.(f.id, f.items.map(it => ({slug:it.slug, name:it.name, pic:`work/${it.slug}.webp`})), named(f));
     for (const b of pouches) { const on = b.dataset.f === here; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
-    slots.innerHTML = f.items.map((it, i) => { const t = tier(f, it), head = it.group && it.group !== f.items[i-1]?.group ? `<p class="grp">${esc(it.group)}</p>` : ''; return `${head}<button type="button" class="slot ${t}" data-i="${i}" style="--i:${i}" tabindex="${i ? -1 : 0}" aria-pressed="${held?.f === here && held.i === i}" aria-label="${esc(it.name)}${TIER[t] ? `, ${TIER[t][0]}` : ''}"><span class="th"><img src="work/${it.slug}-s.webp" alt="" loading="lazy" decoding="async">${t === 'soon' ? icon(GO.lock) : ''}</span><span class="tx"><b>${esc(it.name)}</b><em>${esc(it.meta)}</em></span>${TIER[t] ? '<i aria-hidden="true"></i>' : ''}</button>`; }).join('');
+    const grp = it => f.id === 'game' ? (it.date ? String(it.date).slice(0, 4) : 'Coming soon') : it.group, many = {}; for (const it of f.items) { const k = grp(it); if (k) many[k] = (many[k] || 0)+1; }
+    slots.innerHTML = f.items.map((it, i) => { const t = tier(f, it), k = grp(it), head = k && (!i || k !== grp(f.items[i-1])) ? `<p class="grp">${esc(k)}${f.id === 'game' ? `<span>${many[k]}</span>` : ''}</p>` : ''; return `${head}<button type="button" class="slot ${t}" data-i="${i}" style="--i:${i}" tabindex="${i ? -1 : 0}" aria-pressed="${held?.f === here && held.i === i}" aria-label="${esc(it.name)}${TIER[t] ? `, ${TIER[t][0]}` : ''}"><span class="th"><img src="work/${it.slug}-s.webp" alt="" loading="lazy" decoding="async">${t === 'soon' ? icon(GO.lock) : ''}</span><span class="tx"><b>${esc(it.name)}</b><em>${esc(it.meta)}</em></span>${TIER[t] ? '<i aria-hidden="true"></i>' : ''}</button>`; }).join('');
     inv.querySelector('.legend').innerHTML = [...new Set(f.items.map(it => tier(f, it)))].filter(t => TIER[t]).map(t => `<span class="${t}"><i></i>${TIER[t][0]} · ${TIER[t][1]}</span>`).join(''); };
   const slotEls = () => [...slots.querySelectorAll('.slot')];
   const openBag = (id, focus) => { if (!id || id === here && slotEls().length) return; here = id; fillBag(); sound.cue('pick'); if (focus) pouches.find(b => b.dataset.f === id).focus(); };
@@ -470,10 +474,10 @@
   // ---------- a game: its card of how to play, a count of three, the run, and its result ----------
   const hud = (slot, html) => { const el = hudEl[slot]; if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };
   const env = id => ({canvas:pc, hud, works, calm,
-    sfx:(n, o) => sound.cue(`pl-${n}`, 0, o), audio:() => sound.audio(), decode:url => sound.decode(url), duck:on => sound.duck(on),
+    sfx:(n, o) => sound.cue(`pl-${n}`, 0, o), audio:() => sound.audio(), decode:url => sound.decode(url), duck() {},
     pause:() => pauseGame(), end:r => endGame(r)});
   const openGame = async id => {
-    if (state !== 'pl' && state !== 'pl-still') return; gameId = id; state = state === 'pl' ? 'pl-game' : 'pl-still-game'; root.classList.add('pl-game'); view.hidden = false; sound.cue('pick');
+    if (state !== 'pl' && state !== 'pl-still') return; gameId = id; state = state === 'pl' ? 'pl-game' : 'pl-still-game'; root.classList.add('pl-game'); view.hidden = false; sound.cue('pick'); sound.mute(true);
     run = false; for (const k of Object.keys(hudEl)) hud(k, ''); howTo(); 
     try { gameMod = await import(`./play/${id}.js?v=1`); } catch { panel.innerHTML = '<p class="err">This game did not load. Check the connection and try again.</p><div class="acts"><button type="button" class="btn" data-a="hub">Back to Arcade</button></div>'; return; }
     if (gameId !== id) return; game?.stop(); game = gameMod.make(env(id)); game.preview?.();
@@ -498,12 +502,12 @@
       <dl class="stats">${r.stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${cards}${listen}${log}${link}
       <div class="acts"><button type="button" class="btn pink" data-a="again">Play again ${shape === 'wide' ? KEY('R') : ''}</button><button type="button" class="btn" data-a="hub">Back to Arcade</button><button type="button" class="btn share" data-a="share">Share score</button></div>`;
     panel._share = `${r.share || `${GAMES[gameId].name}: ${r.big}`} on krisnamughni.com`; panel.querySelector('[data-a=again]').focus({preventScroll:true}); };
-  const quitGame = () => { clearInterval(counting); counting = 0; count.textContent = ''; game?.stop(); game = null; gameId = null; ended = paused = false; listenStop(); sound.duck(false); view.hidden = true; panel.hidden = true; root.classList.remove('pl-game');
+  const quitGame = () => { clearInterval(counting); counting = 0; count.textContent = ''; game?.stop(); game = null; gameId = null; ended = paused = false; listenStop(); sound.mute(false); view.hidden = true; panel.hidden = true; root.classList.remove('pl-game');
     if (state === 'pl-game') { state = 'pl'; go(); } else if (state === 'pl-still-game') state = 'pl-still'; bests(); };
   let listening = null; const listenStop = () => { listening?.stop(); listening = null; };
   panel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
     if (b.dataset.open) { const s = b.dataset.open; plLeave(); return showItem(s); }
-    if (b.dataset.listen) { if (listening) { listenStop(); b.classList.remove('on'); return; } const a2 = sound.audio(); if (!a2) return; b.classList.add('on'); try { const buf = await sound.decode(b.dataset.listen); const s = a2.ctx.createBufferSource(); s.buffer = buf; s.connect(a2.out); sound.duck(true); s.onended = () => { if (listening === s) { listening = null; b.classList.remove('on'); sound.duck(false); } }; s.start(); listening = s; } catch { b.classList.remove('on'); } return; }
+    if (b.dataset.listen) { if (listening) { listenStop(); b.classList.remove('on'); return; } const a2 = sound.audio(); if (!a2) return; b.classList.add('on'); try { const buf = await sound.decode(b.dataset.listen); const s = a2.ctx.createBufferSource(); s.buffer = buf; s.connect(a2.out); s.onended = () => { if (listening === s) { listening = null; b.classList.remove('on'); } }; s.start(); listening = s; } catch { b.classList.remove('on'); } return; }
     if (a === 'start') startGame(); else if (a === 'hub') { quitGame(); hubEl.querySelector(`[data-g="${gameIdLast}"]`)?.focus({preventScroll:true}); } else if (a === 'resume') resumeGame();
     else if (a === 'restart' || a === 'again') { listenStop(); game?.stop(); game = gameMod.make(env(gameId)); game.preview?.(); startGame(); }
     else if (a === 'share') { const t = panel._share; try { if (navigator.share) await navigator.share({text:t, url:location.origin+location.pathname+'#play'}); else { await navigator.clipboard.writeText(`${t} ${location.origin}${location.pathname}#play`); b.textContent = 'Copied'; } } catch {} } });

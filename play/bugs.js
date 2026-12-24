@@ -1,7 +1,7 @@
 // Bug Blaster: the build is failing and he flies right through it, firing by himself. Six waves of bugs (null pointers, infinite loops, race conditions,
 // memory leaks that split, dependency hell that shoots back), then the boss: a MERGE CONFLICT, both halves of it. Three lives; power-ups drop from bugs:
 // CI green (spread shot), Docker (a shield that takes one hit) and Cache (twice the fire rate). Beat it and the build passes; the result is its log.
-import {stage, input, loop, sky, him, heart, shout, ready, SPRITE, best, fmt, clamp, mix, rand, smooth, TAU, rr} from './core.js';
+import {stage, input, loop, grid, him, heart, shout, ready, SPRITE, best, fmt, clamp, mix, rand, smooth, TAU, rr} from './core.js';
 
 const KINDS = {
   nul:{name:'NullPointer', hp:1, r:22, v:210, pts:100, col:'#FF5F7E'},
@@ -25,7 +25,7 @@ const POWERS = {ci:{name:'CI green', col:'#28C840', mark:'✓'}, docker:{name:'D
 export function make(env) {
   const S = stage(env.canvas), inp = input(env.canvas);
   let W, H, U, bgSky, st;
-  const size = () => { S.fit(); ({W, H, U} = S); bgSky = sky(W, H, {top:'#0d0b12', mid:'#140f1a', bottom:'#1c1020', streaks:26}); };
+  const size = () => { S.fit(); ({W, H, U} = S); bgSky = grid(W, H, {streaks:24}); };
   size();
   const onSize = () => size(); addEventListener('resize', onSize);
   const fresh = () => ({t:0, x:W*.16, y:H*.5, tx:W*.16, ty:H*.5, lives:3, inv:0, shield:false, spread:0, cache:0, fire:0, shots:[], foes:[], hostile:[], drops:[], booms:[], pops:[], wave:-1, queue:[], waveT:0, banner:null, boss:null, score:0, kills:0, log:[], scroll:0, shake:0, over:false, won:false, hits:0});

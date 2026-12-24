@@ -104,6 +104,23 @@ export function sky(W, H, o = {}) {
   }};
 }
 
+// the floor of See my work: the dark grey of the page, lit a little up and to the right, and a faint square grid (44 px) that fades out towards the edges;
+// it scrolls with the play, and streaks of air pass over it to show the speed. The grid is drawn once on a canvas a cell wider than the screen.
+export function grid(W, H, o = {}) {
+  const CELL = 44, c = document.createElement('canvas'); c.width = Math.ceil(W+CELL); c.height = Math.ceil(H); const x = c.getContext('2d');
+  x.strokeStyle = `rgba(255,255,255,${o.line ?? .06})`; x.lineWidth = 1; x.beginPath();
+  for (let i = 0; i <= c.width; i += CELL) { x.moveTo(i+.5, 0); x.lineTo(i+.5, H); } for (let j = 0; j <= H; j += CELL) { x.moveTo(0, j+.5); x.lineTo(c.width, j+.5); } x.stroke();
+  const m = x.createRadialGradient(W/2, H*.58, 0, W/2, H*.58, Math.max(W*.6, H*.7)); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = m; x.fillRect(0, 0, c.width, H);
+  const streaks = Array.from({length:o.streaks ?? 18}, () => ({x:Math.random()*W, y:H*.08+Math.random()*H*.85, l:60+Math.random()*320, a:.15+Math.random()*.45, p:Math.random() < .25}));
+  return {draw(g, scroll = 0, speed = 1) {
+    g.fillStyle = '#18181a'; g.fillRect(0, 0, W, H);
+    const r = g.createRadialGradient(W*.6, H*.32, 0, W*.6, H*.32, Math.max(W, H)*.62); r.addColorStop(0, '#2c2c2f'); r.addColorStop(1, 'rgba(44,44,47,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H);
+    g.drawImage(c, -(((scroll*(o.depth ?? .5))%CELL)+CELL)%CELL, 0);
+    for (const s of streaks) { const sx = ((s.x-scroll*(1.4+s.a))%(W+400)+W+400)%(W+400)-200, lg = g.createLinearGradient(sx, 0, sx+s.l, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, s.p ? `rgba(255,120,170,${s.a*speed})` : `rgba(255,255,255,${s.a*.6*speed})`); g.fillStyle = lg; g.fillRect(sx, s.y, s.l*speed, 2); }
+  }};
+}
+
 // best scores and the card collection, kept in this browser
 const KEY = 'km-arcade';
 export const store = {

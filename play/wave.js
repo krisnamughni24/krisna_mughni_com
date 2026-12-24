@@ -1,7 +1,7 @@
 // Wave Rider: the melody of a song of mine runs across the screen as a glowing line, high notes high and low notes low, and he rides it with a ring.
 // While the ring stays on the line the band comes in, one part every few seconds (drums, strings, bass, brass, gamelan); slip off for long and the
 // last part to come in falls away. The song is six stems from studio/play_sound.py (media/wave-<part>.mp3) started together, each through its own gain.
-import {stage, input, loop, him, shout, ready, SPRITE, best, fmt, clamp, mix, rand, smooth, TAU} from './core.js';
+import {stage, input, loop, grid, him, shout, ready, SPRITE, best, fmt, clamp, mix, rand, smooth, TAU} from './core.js';
 
 let SONGS = null; const songs = () => SONGS ??= fetch('play/songs.json?v=1').then(r => r.json());
 const LEAD = 1.6, JOIN = 3.2, SLIP = 1.1, NAMES = {drums:'Drums', strings:'Strings', low:'Bass', brass:'Brass', gamelan:'Gamelan'};
@@ -47,9 +47,7 @@ export function make(env) {
 
   const draw = () => {
     const g = S.g, t = wave ? clock() : 0, beat = wave?.beat || .4, bp = ((t%beat)+beat)%beat/beat, pulse = Math.exp(-bp*5)*(st.layers >= 1 ? 1 : .35);
-    if (!bg) { bg = document.createElement('canvas'); bg.width = Math.round(W); bg.height = Math.round(H); const b = bg.getContext('2d'), gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0e0b14'); gr.addColorStop(.6, '#160f1d'); gr.addColorStop(1, '#22101e'); b.fillStyle = gr; b.fillRect(0, 0, W, H);
-      for (let i = 0; i < W*H/6000; i++) { b.globalAlpha = .1+Math.random()*.45; b.fillStyle = '#fff'; b.fillRect(Math.random()*W, Math.random()*H*.8, 1.4, 1.4); } b.globalAlpha = 1; }
-    g.drawImage(bg, 0, 0, W, H);
+    if (!bg) bg = grid(W, H, {streaks:0}); bg.draw(g, t*pps, 0);
     // the beat as faint bars moving with the song, brighter on each beat once the drums are in
     g.save(); for (let k = Math.floor(t/beat)-Math.ceil(x0/pps/beat)-1; k*beat < t+(W-x0)/pps+beat; k++) { const x = x0+(k*beat-t)*pps; g.fillStyle = k%4 ? `rgba(255,255,255,${.025+.03*pulse})` : `rgba(255,61,127,${.06+.1*pulse})`; g.fillRect(x, top-80*U, 1.5, bot-top+160*U); } g.restore();
     // the parts that play, as echoes of the line, each in its colour, below and above it

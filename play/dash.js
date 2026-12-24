@@ -1,12 +1,12 @@
 // Sky Dash: he flies to the right for as long as he can. Holding a key, the mouse button or the screen lifts him; letting go lets him drift down.
 // The windows of my projects come at him cracked, and touching one ends the run. Pink pulses: ten in a row give a boost (twice the distance, faster,
 // and he smashes through windows). The score is how far he flew.
-import {stage, input, loop, sky, win, heart, him, shout, cracks, ready, SPRITE, best, store, fmt, clamp, mix, rand, smooth, TAU} from './core.js';
+import {stage, input, loop, grid, win, heart, him, shout, cracks, ready, SPRITE, best, store, fmt, clamp, mix, rand, smooth, TAU} from './core.js';
 
 export function make(env) {
   const S = stage(env.canvas), inp = input(env.canvas), works = env.works.filter(w => w.pic);
   let W, H, U, bg, px, sw, st;
-  const size = () => { S.fit(); ({W, H, U} = S); bg = sky(W, H); px = W*(S.tall ? .18 : .22); sw = 200*U*(S.tall ? 1.15 : 1); };
+  const size = () => { S.fit(); ({W, H, U} = S); bg = grid(W, H); px = W*(S.tall ? .18 : .22); sw = 200*U*(S.tall ? 1.15 : 1); };
   const fresh = () => ({t:0, dist:0, y:H*.5, vy:0, walls:[], beats:[], bits:[], next:W*.9, nextBeat:W*.6, hearts:0, chain:0, boost:0, longest:0, boostT:0, passed:[], dead:0, shake:0, score:0, flash:0, over:false});
   size(); st = fresh();
   addEventListener('resize', onSize); function onSize() { size(); }
