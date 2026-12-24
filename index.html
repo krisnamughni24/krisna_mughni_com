@@ -171,18 +171,17 @@
     <p class="toast" role="status"></p>
     <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 11.2 21 3.5l-5.6 17-4.3-6.9-8.6-2.4Z"/><path d="m11.1 13.6 3.4-3.6"/></svg>
   </section>
-  <!-- play: he flies off to the right into the Arcade (studio/js/scene.js) and hovers on its left beside these games; each game is a module in play/
+  <!-- play: he flies off to the right into the Arcade (studio/js/scene.js) and hovers on its left beside these three games; each game is a module in play/
        drawn on the canvas below, with its card of how to play, a count of three and its result (site.js) -->
   <section id="pl" aria-labelledby="pl-title" inert>
-    <div class="head"><h2 id="pl-title" tabindex="-1">Arcade<i>.</i></h2><p>Five small games, made by me. Scores stay on this device.</p></div>
+    <div class="hub">
+    <div class="head"><h2 id="pl-title" tabindex="-1">Arcade<i>.</i></h2></div>
     <ul class="games">
       <li><button class="game" type="button" data-g="dash"><img src="play/thumbs/dash.webp?v=1" alt=""><span class="t"><b>Sky Dash</b><span>Fly right, dodge the broken windows.</span><em class="best"></em></span></button></li>
       <li><button class="game" type="button" data-g="wave"><img src="play/thumbs/wave.webp?v=1" alt=""><span class="t"><b>Wave Rider</b><span>Ride the sound wave, bring the music in.</span><em class="best"></em></span></button></li>
-      <li><button class="game" type="button" data-g="gamelan"><img src="play/thumbs/gamelan.webp?v=1" alt=""><span class="t"><b>Gamelan Rush</b><span>Strike the gamelan notes on the beat.</span><em class="best"></em></span></button></li>
-      <li><button class="game" type="button" data-g="cards"><img src="play/thumbs/cards.webp?v=1" alt=""><span class="t"><b>Card Catcher</b><span>Catch my projects as they fly past.</span><em class="best"></em></span></button></li>
       <li><button class="game" type="button" data-g="bugs"><img src="play/thumbs/bugs.webp?v=1" alt=""><span class="t"><b>Bug Blaster</b><span>Blast the bugs, ship the build.</span><em class="best"></em></span></button></li>
     </ul>
-    <p class="keys"><kbd>←</kbd><kbd>→</kbd> choose <kbd>Enter</kbd> play <kbd>Esc</kbd> home</p>
+    </div>
     <div class="view" hidden>
       <canvas tabindex="-1" aria-label="The game"></canvas>
       <div class="hud" aria-hidden="true"><div class="l"></div><div class="m"></div><div class="r"></div></div>

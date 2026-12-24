@@ -633,8 +633,8 @@ const ctDraw = (q, s, dt) => {
   if (drift && s.void > 0) { drift.visible = true; drift.material.opacity = s.void*.7; drift.position.y = VO-YW; const p = drift.geometry.attributes.position, f = (now/AWAY)%1;
     drift.userData.space.forEach((d, i) => { const x = d.x-d.span*d.m*f; p.setX(i, x < -d.span/2 ? x+d.span*Math.ceil((-d.span/2-x)/d.span) : x); }); p.needsUpdate = true; }
 };
-// ---------- Play: he turns to the right, gathers himself and flies off to the right past the cards, which are swept away to the left; the Arcade (a pink
-// horizon, a city and a floor grid) comes in and he flies back in from the left, to hover on its left beside the games (PIN seconds); the way home (PBACK) is
+// ---------- Play: he turns to the right, gathers himself and flies off to the right past the cards, which are swept away to the left; the Arcade (the pink
+// empty space of About me and Contact me) comes in and he flies back in from the left, to hover on its left beside the games (PIN seconds); the way home (PBACK) is
 // the same the other way round: off to the right again, and back in from the left to his place among the cards ----------
 export const PIN = 2.3, PBACK = 1.9;
 const PL = {t0:1e12, back:1e12, ph:0}, POFF = 11, PMID = 1.5;
@@ -668,34 +668,21 @@ const plPose = (q, s, Q) => {
 };
 // the cards swept away to the left (after step, which puts them in their places)
 const plPush = s => { if (!s || s.push <= 0) return; deck.forEach((c, i) => { const k = s.push*(1+.3*Math.sin(i*2.1)); c.position.x -= 18*k; c.position.y += Math.sin(i*1.3)*1.2*k; c.rotation.z += k*(.5+.3*Math.cos(i))*(i%2 ? 1 : -1); c.rotation.y += k*.6; }); };
-// the Arcade's backdrop, drawn once on a square (wide screens see its middle band, tall ones its middle column): a dark sky, a city on the horizon, the
-// horizon's pink glow and a floor grid running away to it; and the streaks of air he rushes through
-let arc = null, plStreaks = null;
+// the Arcade is the pink empty space of About me and Contact me (deep, with its drifting specks); built here: the streaks of air he rushes through
+let plStreaks = null;
 const plBuild = () => quiet(() => {
-  if (arc) return;
-  const tex = canvas(1536, 1536, (x, w, h) => {
-    const hz = h*.62, g = x.createRadialGradient(w/2, h*.3, 0, w/2, h*.3, w*.8); g.addColorStop(0, '#1d1424'); g.addColorStop(.55, '#110d15'); g.addColorStop(1, '#09080b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    let s = 5; const r = () => (s = s*16807%2147483647)/2147483647;
-    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${.1+r()*.45})`; const z = r() < .8 ? 1.5 : 2.5; x.fillRect(r()*w, r()*hz*.95, z, z); }
-    const glow = x.createLinearGradient(0, hz-160, 0, hz+160); glow.addColorStop(0, 'rgba(255,61,127,0)'); glow.addColorStop(.5, 'rgba(255,61,127,.32)'); glow.addColorStop(1, 'rgba(255,61,127,0)'); x.fillStyle = glow; x.fillRect(0, hz-160, w, 320);
-    for (let px = 0; px < w;) { const bw = 30+r()*90, bh = (.15+r()*.85)*150; x.fillStyle = '#120f16'; x.beginPath(); x.moveTo(px, hz); x.lineTo(px, hz-bh*(r() < .4 ? .7+r()*.3 : 1)); x.lineTo(px+bw*(.3+r()*.4), hz-bh); x.lineTo(px+bw, hz-bh*(r() < .4 ? .6+r()*.3 : 1)); x.lineTo(px+bw, hz); x.fill();
-      for (let k = 0; k < 3; k++) if (r() < .5) { x.fillStyle = r() < .5 ? '#FF3D7F' : '#FFD0E0'; x.globalAlpha = .7; x.fillRect(px+r()*bw*.8, hz-bh*r()*.9, 3, 3); x.globalAlpha = 1; } px += bw+r()*16-6; }
-    x.fillStyle = '#0c0a10'; x.fillRect(0, hz, w, h-hz);
-    x.strokeStyle = 'rgba(255,61,127,.38)'; x.lineWidth = 2;
-    for (let i = -24; i <= 24; i++) { x.globalAlpha = .9; x.beginPath(); x.moveTo(w/2+i*14, hz); x.lineTo(w/2+i*230, h); x.stroke(); }
-    for (let k = 1; k < 18; k++) { const y = hz+(h-hz)*(k/18)**2.2; x.globalAlpha = .25+.75*(k/18); x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
-    x.globalAlpha = 1; const line = x.createLinearGradient(0, 0, w, 0); line.addColorStop(0, 'rgba(255,120,170,0)'); line.addColorStop(.5, 'rgba(255,150,190,.95)'); line.addColorStop(1, 'rgba(255,120,170,0)'); x.fillStyle = line; x.fillRect(0, hz-1.5, w, 3);
-  });
-  arc = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map:tex, depthWrite:false, transparent:true, opacity:0})); arc.renderOrder = -7; arc.visible = false; ctFx.add(arc);
+  if (plStreaks) return;
   let s = 23; const rnd = () => (s = s*16807%2147483647)/2147483647, N = 260, p = new Float32Array(N*6), col = new Float32Array(N*6);
   for (let i = 0; i < N; i++) { const y = -1+rnd()*7, z = -3+rnd()*5, X = -12+rnd()*24, L = 1+rnd()*4, k = .35+rnd()*.65, pk = rnd() < .3; p.set([X, y, z, X+L, y, z], i*6); col.set(pk ? [0, 0, 0, k, k*.3, k*.55] : [0, 0, 0, k, k, k], i*6); }
   plStreaks = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false}));
   plStreaks.geometry.setAttribute('position', new T.BufferAttribute(p, 3)); plStreaks.geometry.setAttribute('color', new T.BufferAttribute(col, 3)); plStreaks.frustumCulled = false; plStreaks.visible = false; ctFx.add(plStreaks);
 });
-// after the camera: the backdrop facing the camera, the streaks, the glow of his curl
-const plDraw = (q, s, far, sq) => {
-  if (!arc) return; arc.visible = plStreaks.visible = false; if (!q) return;
-  arc.visible = s.arc > 0; arc.material.opacity = s.arc; arc.quaternion.copy(cam.quaternion); arc.position.set(0, 0, -(far-.2)).applyQuaternion(cam.quaternion).add(cam.position); arc.scale.set(sq*(far-.2)/far, sq*(far-.2)/far, 1);
+// after the camera: the space coming in (its colours, its specks at his height, drifting, and its pink rim light), the streaks, the glow of his curl
+const plDraw = q => {
+  if (!plStreaks) return; plStreaks.visible = false; if (!q) return; const s = q.s;
+  if (s.arc > 0) { deep.visible = true; deep.material.opacity = s.arc; rim.color.lerp(new T.Color('#FF9CC0'), s.arc*.55); rim.intensity *= mix(1, 1.2, s.arc); key.intensity *= mix(1, .8, s.arc);
+    if (drift) { drift.visible = true; drift.material.opacity = s.arc*.7; drift.position.y = -YW; const p = drift.geometry.attributes.position, f = (now/AWAY)%1;
+      drift.userData.space.forEach((d, i) => { const x = d.x-d.span*d.m*f; p.setX(i, x < -d.span/2 ? x+d.span*Math.ceil((-d.span/2-x)/d.span) : x); }); p.needsUpdate = true; } }
   plStreaks.visible = s.v > .02; plStreaks.material.opacity = Math.min(1, s.v)*.8; plStreaks.position.set(cam.position.x-((now*14)%8), cam.position.y-2.5, 0);
   PL.ph += 1/60*TAU*2.2; const beat = (.5+.5*Math.cos(now*TAU*1.4))**2; CT.glow = Math.max(CT.glow, s.glow*(.45+.55*beat));
   if (s.glow > 0) { head(); ember.position.copy(spot).y += .38; ember.color.copy(PINK); ember.intensity = Math.max(ember.intensity, s.glow*beat*1.6); }
@@ -759,7 +746,7 @@ const frame = (dt, draw = true) => {
   cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(roll);
   // See my work: he glides to where the page asks (WK.cx, in the drawing's -1..1): the middle, or between the inventory and the item's card while it is open
   // Contact me: in the space he is framed left of the middle on wide pictures, beside the frequencies, and high on tall ones, above them
-  if (PQ) { const s = PS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(.33, -.13)*h*cam.aspect); cam.translateY(s*pick(.035, -.24)*h); } }
+  if (PQ) { const s = PS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(.33, -.13)*h*cam.aspect); cam.translateY(s*pick(-.075, -.14)*h); } }
   if (CQ) { const s = CS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(ASIDE, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
   if (!A && WK.k > 0 && Math.abs(WK.sx) > 1e-4) { const sb = WK.k*WK.k*(3-2*WK.k); cam.translateX(-sb*WK.sx*d*Math.tan(cam.fov*Math.PI/360)*cam.aspect); }
   // on wide screens, swimming in the empty space, he is framed left of the middle and a little low, at the height of the words beside him, which have the right
@@ -767,7 +754,7 @@ const frame = (dt, draw = true) => {
   if (A && !port) { const s = A.part === 'in' ? smooth(A.k, 7.6, 9.6) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, 1.4), h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*ASIDE*h*cam.aspect); cam.translateY(s*LOWER*h); } }
   glide(A, A ? Q.y : 0, dt, a);
   { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); for (const [m, f] of [[back, far], [deep, far-.1]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, 0, -f).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(q*f/far, q*f/far, 1); } }
-  ctDraw(CQ, CS, dt); { const far = 14; plDraw(PQ, PS, far, 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1)); }
+  ctDraw(CQ, CS, dt); plDraw(PQ && {...PQ, s:PS});
   comp.render();
 };
 window.studio = {

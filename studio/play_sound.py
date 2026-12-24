@@ -1,6 +1,5 @@
 """Sounds for the Arcade (play/): the cue sheet (media/play.mp3), the Wave Rider song as one file per part plus the full mix
-(media/wave-<part>.mp3, media/wave-full.mp3), the gamelan piece of Gamelan Rush (media/gamelan.mp3), and play/songs.json with the
-melody the wave follows and the note charts of both Gamelan Rush songs.
+(media/wave-<part>.mp3, media/wave-full.mp3), and play/songs.json with the melody the wave follows.
 
     python3 studio/play_sound.py          # everything (the instrument samples come with studio/sound.py)
 
@@ -118,65 +117,12 @@ def wave():
     save(full*k, 'wave-full', '128k')
     return melody, round(sec, 2)
 
-# ---------- Gamelan Rush: an original piece in a slendro-like scale, six cycles of sixteen beats, closed by the gong ----------
-G_BEAT = .6
-DEG = {1: 'D', 2: 'E', 3: 'F#', 5: 'A', 6: 'B'}
-LANE = {1: 0, 2: 1, 3: 1, 5: 2, 6: 3, 8: 3}
-CYCLES = {'A': [2, 3, 2, 1, 3, 2, 1, 6, 1, 2, 3, 5, 6, 5, 3, 2], 'B': [5, 6, 5, 3, 6, 5, 3, 2, 3, 5, 6, 8, 6, 5, 3, 2]}   # 8: the high 1
-FORM = 'AABBAB'
-
-def gnote(d, octave): return midi(('D' if d == 8 else DEG[d])+str(octave+(1 if d == 8 else 0)))
-
-def gamelan():
-    cyc = 16*G_BEAT; end = len(FORM)*cyc; sec = end+4; b = Bus(sec); chart = []; prev = {}
-    def mark(t, lane, d=0.):
-        if any(abs(t-tt) < .12 for tt in prev.get(lane, [])): return
-        prev.setdefault(lane, []).append(t); chart.append((round(t, 4), lane, round(d, 3)))
-    for c, form in enumerate(FORM):
-        line = CYCLES[form]; at0 = c*cyc; loud = .55+.07*c
-        for i, d in enumerate(line):
-            t = at0+i*G_BEAT
-            note(b, 'xylo', gnote(d, 5), t, vel=loud, gain=.7, p=-.2, wet=.35)                      # balungan
-            if i % 4 == 3: play(b, timp(.35+.05*c), t, gain=.45, wet=.4)                            # kenong at the end of each gatra
-            if c >= 1 or i % 2 == 0: mark(t, LANE[d])
-            # bonang: from the second pass, two notes to each beat, the beat's note and the next, an octave up; from the fifth, four
-            if c >= 2:
-                nxt = line[(i+1) % 16]; per = 4 if c >= 4 else 2
-                for j in range(per):
-                    nn = (d, nxt, d, nxt)[j]; tt = t+j*G_BEAT/per
-                    note(b, 'glock', gnote(nn, 6), tt, vel=.4+.04*c, gain=.2, p=.25, wet=.45)
-                    if j and (per == 2 or j == 2): mark(tt, LANE[nn])
-            # kendang: a soft drum on the off-beats, louder towards the end
-            if i % 2 == 1: hit(b, 'tenor', t+G_BEAT/2, .3+.04*c, gain=.35, p=.1)
-            if i % 8 == 7: hit(b, 'sticks', t+G_BEAT*.75, .4, gain=.3)
-        # the gong closes each cycle; in the chart, a held note
-        play(b, read(GONG), at0+cyc-.02 if c < len(FORM)-1 else end, gain=.5, wet=.55)
-    # the last stroke: the gong and a held chord
-    for d, g in ((1, .6), (5, .4)): note(b, 'xylo', gnote(d, 5), end, vel=.6, gain=g, loose=0)
-    mark(end, 0, 1.8)
-    for c in range(1, len(FORM)): mark(c*cyc-.01, 3, 1.2)
-    x = b.mix(); save(finish(x, .8, 1.15), 'gamelan', '128k')
-    return sorted(chart), round(sec, 2)
-
-def battle_chart(melody):
-    """The battle theme's chart for Gamelan Rush: the theme's notes (long ones held), and the big drum where the theme rests."""
-    lo, hi = min(m for _, m, _ in melody[:-1]), max(m for _, m, _ in melody[:-1])
-    chart = [(t, min(3, int((m-lo)/(hi-lo+1e-9)*4)), round(d-.15, 3) if d >= 2*BEAT-1e-6 else 0.) for t, m, d in melody[:-1]]
-    for k in range(32):
-        for step in (0, 8):
-            t = k*BAR+step*BEAT/4
-            if all(abs(t-tt) > .25 for tt, _, _ in chart): chart.append((round(t, 4), 0 if step == 0 else 3, 0.))
-    chart.append((melody[-1][0], 1, 2.0))
-    return sorted(chart)
-
 if __name__ == '__main__':
     S.fetch(); S.rng = np.random.default_rng(303); S.TURN.clear()
     cues()
-    melody, wsec = wave(); gchart, gsec = gamelan()
+    melody, wsec = wave()
     songs = {'wave': {'title': 'Battle of Nusantara', 'sec': wsec, 'parts': list(PARTS), 'melody': melody, 'beat': BEAT},
-             'gamelan': [{'id': 'senja', 'title': 'Gending Senja', 'level': 'Normal', 'file': 'gamelan', 'sec': gsec, 'chart': gchart},
-                         {'id': 'battle', 'title': 'Battle of Nusantara', 'level': 'Hard', 'file': 'wave-full', 'sec': wsec, 'chart': battle_chart(melody)}],
              'play': PLAY}
     os.makedirs(f'{ROOT}/play', exist_ok=True)
     with open(f'{ROOT}/play/songs.json', 'w') as f: json.dump(songs, f, separators=(',', ':'))
-    print('charts', len(gchart), len(songs['gamelan'][1]['chart']), 'melody', len(melody))
+    print('melody', len(melody))

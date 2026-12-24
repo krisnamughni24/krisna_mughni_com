@@ -41,7 +41,7 @@
   // ---------- sound ----------
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
-    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1], 'pl-in':[0, 2.2, 2], 'pl-out':[2.5, 1.9, 2], 'pl-go':[4.6, 1.3, 2], 'pl-count':[6.1, .45, 2], 'pl-pulse':[6.7, .5, 2], 'pl-boost':[7.4, 1.7, 2], 'pl-crash':[9.3, 1.7, 2], 'pl-catch':[11.2, .6, 2], 'pl-legend':[12, 1.3, 2], 'pl-crack':[13.5, .9, 2], 'pl-shot':[14.6, .2, 2], 'pl-pop':[15, .55, 2], 'pl-hurt':[15.8, .9, 2], 'pl-power':[16.9, 1.1, 2], 'pl-boss':[18.2, 2.6, 2], 'pl-win':[21, 3.2, 2], 'pl-lose':[24.4, 2.3, 2], 'pl-tick':[27, .3, 2], 'pl-miss':[27.5, .4, 2]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, game, gameAt, space, bed, late, loading, on = false, fresh = true;
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1], 'pl-in':[0, 2.2, 2], 'pl-out':[2.5, 1.9, 2], 'pl-go':[4.6, 1.3, 2], 'pl-count':[6.1, .45, 2], 'pl-pulse':[6.7, .5, 2], 'pl-boost':[7.4, 1.7, 2], 'pl-crash':[9.3, 1.7, 2], 'pl-legend':[12, 1.3, 2], 'pl-crack':[13.5, .9, 2], 'pl-shot':[14.6, .2, 2], 'pl-pop':[15, .55, 2], 'pl-hurt':[15.8, .9, 2], 'pl-power':[16.9, 1.1, 2], 'pl-boss':[18.2, 2.6, 2], 'pl-win':[21, 3.2, 2], 'pl-lose':[24.4, 2.3, 2], 'pl-tick':[27, .3, 2], 'pl-miss':[27.5, .4, 2]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, game, gameAt, space, bed, late, loading, on = false, fresh = true;
     if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, morePlay() {}, away() {}, reset() {}, duck() {}, audio:() => null, decode:() => Promise.reject()}; }
     const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
     // fresh: the entrance has not been heard yet, so the button offers to play it again
@@ -423,7 +423,7 @@
   addEventListener('keydown', e => { if (e.key !== 'Escape' || !['ct', 'ct-up', 'ct-still'].includes(state)) return; if (!form.hidden) { page(false); if (state === 'ct') scene.lookAt(null); writer.focus({preventScroll:true}); return; } ctHome(); ctBtn.focus({preventScroll:true}); });
   addEventListener('resize', () => point(null));
 
-  // ---------- play: he turns to the right and flies off to the Arcade (studio/js/scene.js, PL), where five small games wait; each game is a module in play/
+  // ---------- play: he turns to the right and flies off to the Arcade (studio/js/scene.js, PL), where three small games wait; each game is a module in play/
   // (see play/core.js) drawn on its own canvas, while the scene rests behind it ----------
   const pl = $('#pl'), plBtn = $('#play-open'), hubEl = pl.querySelector('.games'), view = pl.querySelector('.view'), pc = view.querySelector('canvas'), panel = view.querySelector('.panel'), count = view.querySelector('.count');
   const hudEl = {left:view.querySelector('.hud .l'), mid:view.querySelector('.hud .m'), right:view.querySelector('.hud .r'), hint:view.querySelector('.hint')};
@@ -433,18 +433,13 @@
       how:[[KEY('Space'), 'or hold the mouse button to rise; let go to drift down. On a phone, hold the screen.'], ['<i class="hp"></i>', 'Pink pulses: ten in a row give a boost (twice the distance, and you smash through windows).']], best:v => `${v.toLocaleString('en-US')} m`},
     wave:{name:'Wave Rider', line:'A song of mine plays as a wave. Keep the ring on it, and the band joins in part by part; slip off, and it falls away again.',
       how:[[KEY('W')+KEY('S'), 'or move the mouse up and down; on a phone, drag. The ring follows.'], ['♪', 'Drums, strings, bass, brass and gamelan come in as you ride. All five: full orchestra.']], best:v => `${v}%`, sound:true},
-    gamelan:{name:'Gamelan Rush', line:'Gamelan notes roll in from the right. Strike each one as it reaches the pink line.',
-      how:[[KEY('D')+KEY('F')+KEY('J')+KEY('K'), 'one key for each lane, top to bottom; on a phone, tap the lane.'], [KEY('Hold'), 'long notes: hold until the tail ends. A long combo starts Gamelan Fever (twice the points).']], best:v => v.toLocaleString('en-US'), sound:true,
-      songs:[['senja', 'Gending Senja', 'Normal'], ['battle', 'Battle of Nusantara', 'Hard']]},
-    cards:{name:'Card Catcher', line:'My projects fly past as cards. Catch as many as you can in 60 seconds; each one goes into your collection.',
-      how:[[KEY('↑')+KEY('↓'), 'or the mouse; on a phone, drag. Fly up and down to catch.'], ['<i class="tier gold"></i>', 'Gold (Legendary) 500, blue (Rare) 200, grey (Epic) 100. Cracked cards break your combo; three and the run ends.']], best:v => `${v} caught`},
     bugs:{name:'Bug Blaster', line:'The build is failing. Blast through six waves of bugs and beat the boss to ship it.',
       how:[[KEY('↑')+KEY('↓')+KEY('←')+KEY('→'), 'or W A S D, or the mouse; on a phone, drag. He fires by himself.'], ['✓', 'Power-ups: CI green (spread shot), Docker (shield), Cache (faster fire).']], best:v => v.toLocaleString('en-US')},
   };
   const works = (window.WORK || []).flatMap(f => f.items.filter(it => !it.cover).map(it => ({slug:it.slug, name:it.name, pic:`work/${it.slug}-s.webp`, tier:f.id === 'game' ? (it.soon ? 'soon' : 'gold') : f.id === 'biz' ? 'rare' : 'epic'})));
   const stored = () => { try { return JSON.parse(localStorage.getItem('km-arcade')) || {}; } catch { return {}; } };
   const bests = () => { const s = stored(); for (const b of hubEl.querySelectorAll('.game')) { const id = b.dataset.g, v = s[`best:${id}`]; b.querySelector('.best').textContent = v == null ? 'Not played yet' : `Best ${GAMES[id].best(v)}`; } };
-  let plAsked = location.hash === '#play', game = null, gameId = null, gameMod = null, paused = false, ended = false, counting = 0, song = null;
+  let plAsked = location.hash === '#play', game = null, gameId = null, gameMod = null, paused = false, ended = false, counting = 0;
   const plOpen = on => { plBtn.setAttribute('aria-expanded', on); pl.inert = !on; history.replaceState(null, '', on ? '#play' : location.pathname+location.search); };
   const playing2 = () => state === 'pl-game' || state === 'pl-still-game';
   const arcade = () => {
@@ -474,19 +469,18 @@
 
   // ---------- a game: its card of how to play, a count of three, the run, and its result ----------
   const hud = (slot, html) => { const el = hudEl[slot]; if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };
-  const env = id => ({canvas:pc, hud, works, calm, opt:{song},
+  const env = id => ({canvas:pc, hud, works, calm,
     sfx:(n, o) => sound.cue(`pl-${n}`, 0, o), audio:() => sound.audio(), decode:url => sound.decode(url), duck:on => sound.duck(on),
     pause:() => pauseGame(), end:r => endGame(r)});
   const openGame = async id => {
     if (state !== 'pl' && state !== 'pl-still') return; gameId = id; state = state === 'pl' ? 'pl-game' : 'pl-still-game'; root.classList.add('pl-game'); view.hidden = false; sound.cue('pick');
-    run = false; for (const k of Object.keys(hudEl)) hud(k, ''); song = GAMES[id].songs?.[0][0] ?? null; howTo(); 
+    run = false; for (const k of Object.keys(hudEl)) hud(k, ''); howTo(); 
     try { gameMod = await import(`./play/${id}.js?v=1`); } catch { panel.innerHTML = '<p class="err">This game did not load. Check the connection and try again.</p><div class="acts"><button type="button" class="btn" data-a="hub">Back to Arcade</button></div>'; return; }
     if (gameId !== id) return; game?.stop(); game = gameMod.make(env(id)); game.preview?.();
   };
   const howTo = () => { const g = GAMES[gameId]; panel.hidden = false; panel.className = 'panel glass';
-    const songs = g.songs ? `<div class="songs" role="radiogroup" aria-label="Song">${g.songs.map(([sid, t, lv]) => `<button type="button" role="radio" aria-checked="${sid === song}" data-song="${sid}"><b>${t}</b><span>${lv}</span></button>`).join('')}</div>` : '';
     const note = g.sound && !sound.audio() ? '<p class="note">Sound is off: turn it on to hear the music.</p>' : '';
-    panel.innerHTML = `<p class="kick">How to play</p><h3 tabindex="-1">${g.name}</h3><p class="blurb">${g.line}</p>${songs}<ul class="how">${g.how.map(([k, t]) => `<li><span class="keys">${k}</span><span>${t}</span></li>`).join('')}</ul>${note}
+    panel.innerHTML = `<p class="kick">How to play</p><h3 tabindex="-1">${g.name}</h3><p class="blurb">${g.line}</p><ul class="how">${g.how.map(([k, t]) => `<li><span class="keys">${k}</span><span>${t}</span></li>`).join('')}</ul>${note}
       <div class="acts"><button type="button" class="btn pink" data-a="start">Start ${shape === 'wide' ? KEY('Space') : ''}</button><button type="button" class="btn" data-a="hub">Back to Arcade</button></div>`;
     panel.querySelector('h3').focus({preventScroll:true}); };
   const startGame = () => { if (!game || counting) return; panel.hidden = true; ended = paused = false; let n = 3; sound.cue('pl-count');
@@ -508,7 +502,6 @@
     if (state === 'pl-game') { state = 'pl'; go(); } else if (state === 'pl-still-game') state = 'pl-still'; bests(); };
   let listening = null; const listenStop = () => { listening?.stop(); listening = null; };
   panel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-    if (b.dataset.song) { song = b.dataset.song; for (const x of panel.querySelectorAll('[data-song]')) x.setAttribute('aria-checked', x === b); game?.stop(); game = gameMod.make(env(gameId)); game.preview?.(); sound.cue('pick'); return; }
     if (b.dataset.open) { const s = b.dataset.open; plLeave(); return showItem(s); }
     if (b.dataset.listen) { if (listening) { listenStop(); b.classList.remove('on'); return; } const a2 = sound.audio(); if (!a2) return; b.classList.add('on'); try { const buf = await sound.decode(b.dataset.listen); const s = a2.ctx.createBufferSource(); s.buffer = buf; s.connect(a2.out); sound.duck(true); s.onended = () => { if (listening === s) { listening = null; b.classList.remove('on'); sound.duck(false); } }; s.start(); listening = s; } catch { b.classList.remove('on'); } return; }
     if (a === 'start') startGame(); else if (a === 'hub') { quitGame(); hubEl.querySelector(`[data-g="${gameIdLast}"]`)?.focus({preventScroll:true}); } else if (a === 'resume') resumeGame();
