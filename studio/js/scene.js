@@ -690,7 +690,7 @@ const frame = (dt, draw = true) => {
   cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(roll);
   // See my work: he glides to where the page asks (WK.cx, in the drawing's -1..1): the middle, or between the inventory and the item's card while it is open
   // Contact me: in the space he is framed left of the middle on wide pictures, beside the frequencies, and high on tall ones, above them
-  if (CQ) { const s = CS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(.15, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
+  if (CQ) { const s = CS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(ASIDE, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
   if (!A && WK.k > 0 && Math.abs(WK.sx) > 1e-4) { const sb = WK.k*WK.k*(3-2*WK.k); cam.translateX(-sb*WK.sx*d*Math.tan(cam.fov*Math.PI/360)*cam.aspect); }
   // on wide screens, swimming in the empty space, he is framed left of the middle and a little low, at the height of the words beside him, which have the right
   // (ASIDE and LOWER: how far, as parts of the picture's width and height)

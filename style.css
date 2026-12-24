@@ -309,7 +309,7 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 #ct{position:absolute;inset:0;z-index:4;pointer-events:none;visibility:hidden;transition:visibility 0s .6s}.ct-in #ct{visibility:visible;transition:none}
 #ct .head{position:absolute;left:var(--x);top:clamp(92px,15vh,150px);max-width:330px}
 #ct h2{margin:0;font-weight:600;font-size:clamp(42px,4vw,76px);letter-spacing:-.065em;line-height:.85;outline:0}#ct h2 i{font-style:normal;color:var(--pink);margin-left:.03em}
-#ct .radio{position:absolute;right:calc(var(--x) + 8px);top:50%;transform:translateY(-46%);width:min(520px,38vw);padding:22px;border-radius:24px;background:rgba(26,22,32,.66);border:1px solid var(--line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 80px rgba(0,0,0,.35);pointer-events:auto}
+#ct .radio{position:absolute;left:50%;top:max(12px,calc(50% - 200px));width:min(500px,38vw);padding:22px;border-radius:24px;background:rgba(26,22,32,.66);border:1px solid var(--line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 80px rgba(0,0,0,.35);pointer-events:auto}
 #ct h3{margin:0 0 4px;font-size:14px;font-weight:600;color:rgba(244,244,245,.5);letter-spacing:.01em}
 #ct .chs{list-style:none;margin:0;padding:0}#ct .chs li{position:relative;margin-top:8px}
 #ct .ch{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 14px 10px 10px;border-radius:15px;background:rgba(255,255,255,.04);border:1px solid transparent;text-decoration:none;color:var(--ink);outline:0;transition:background .2s,border-color .2s,box-shadow .2s}
@@ -344,13 +344,13 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 /* the paper plane */
 #ct svg.plane{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;opacity:0;fill:var(--ink);stroke:none;filter:drop-shadow(0 0 14px rgba(255,61,127,.75))}#ct svg.plane path+path{fill:none;stroke:#C9C2D0;stroke-width:1}
 /* coming in, one after another */
-#ct .head,#ct .radio{opacity:0;filter:blur(6px);transition:opacity .4s,filter .4s,transform .4s}#ct .head{transform:translateY(18px)}#ct .radio{transform:translateY(-42%) scale(.97)}
+#ct .head,#ct .radio{opacity:0;filter:blur(6px);transition:opacity .4s,filter .4s,transform .4s}#ct .head{transform:translateY(18px)}#ct .radio{transform:translateY(14px) scale(.97)}
 .ct-in #ct .head{opacity:1;filter:none;transform:none;transition:opacity .7s .05s,filter .7s .05s,transform .9s cubic-bezier(.16,.84,.24,1) .05s}
-.ct-in #ct .radio{opacity:1;filter:none;transform:translateY(-46%);transition:opacity .7s .25s,filter .7s .25s,transform .9s cubic-bezier(.16,.84,.24,1) .25s}
+.ct-in #ct .radio{opacity:1;filter:none;transform:none;transition:opacity .7s .25s,filter .7s .25s,transform .9s cubic-bezier(.16,.84,.24,1) .25s}
 .ct-in #ct .chs li{animation:tune .6s cubic-bezier(.16,.84,.24,1) both}.ct-in #ct .chs li:nth-child(1){animation-delay:.35s}.ct-in #ct .chs li:nth-child(2){animation-delay:.42s}.ct-in #ct .chs li:nth-child(3){animation-delay:.49s}.ct-in #ct .chs li:nth-child(4){animation-delay:.56s}.ct-in #ct .chs li:nth-child(5){animation-delay:.63s}
 @keyframes tune{from{opacity:0;transform:translateX(16px)}}
 @media(max-height:760px) and (min-aspect-ratio:9/10){#ct .radio{padding:16px 18px}#ct .chs li{margin-top:6px}#ct .ch{padding-top:7px;padding-bottom:7px}#ct .ic{width:38px;height:38px}#ct .ch{grid-template-columns:38px minmax(0,1fr) auto}#ct .field textarea{height:84px}#ct .send{margin-top:12px}}
-@media(max-width:1100px) and (min-aspect-ratio:9/10){#ct .radio{width:min(480px,46vw)}#ct .head{max-width:260px}}
+@media(max-width:1100px) and (min-aspect-ratio:9/10){#ct .radio{width:min(480px,44vw)}#ct .head{max-width:260px}}
 /* tall screens: the title above him, the frequencies in a sheet from the bottom */
 @media(max-aspect-ratio:9/10){
   #ct .head{top:clamp(76px,10.5svh,100px);max-width:none}#ct h2{font-size:clamp(34px,9.5vw,50px)}
