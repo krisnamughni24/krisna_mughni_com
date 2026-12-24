@@ -12,9 +12,12 @@ from sound import (Bus, note, hit, play, tune, bar, glass, air, sweep, timp, rea
                    ROLL, SWELL_SHORT, GONG, BEAT, BAR, BARS, THEME, CHORD, SR, ROOT)
 
 # ---------- the cue sheet: (start, length) in seconds of media/play.mp3; site.js plays them by name ----------
-PLAY = {'in': (0, 2.2), 'out': (2.5, 1.9), 'go': (4.6, 1.3), 'count': (6.1, .45), 'pulse': (6.7, .5), 'boost': (7.4, 1.7), 'crash': (9.3, 1.7),
-        'catch': (11.2, .6), 'legend': (12, 1.3), 'crack': (13.5, .9), 'shot': (14.6, .2), 'pop': (15, .55), 'hurt': (15.8, .9), 'power': (16.9, 1.1),
-        'boss': (18.2, 2.6), 'win': (21, 3.2), 'lose': (24.4, 2.3), 'tick': (27, .3), 'miss': (27.5, .4)}
+PLAY = {'in': (0, 5.2), 'out': (5.5, 1.9), 'go': (7.6, 1.3), 'count': (9.1, .45), 'pulse': (9.7, .5), 'boost': (10.4, 1.7), 'crash': (12.3, 1.7),
+        'legend': (14.2, 1.3), 'crack': (15.7, .9), 'shot': (16.8, .2), 'pop': (17.2, .55), 'hurt': (18, .9), 'power': (19.1, 1.1),
+        'boss': (20.4, 2.6), 'win': (23.2, 3.2), 'lose': (26.6, 2.3), 'tick': (29.2, .3), 'miss': (29.7, .4)}
+# the flight to the Arcade, in step with PL in studio/js/scene.js: he turns (0 to .45 s), crouches as 3, 2 and 1 come up behind him (COUNT), GO (3 s) and
+# he is off to the right, the pink space comes in, he flies back in from the left (3.85 to 4.7 s) and hovers
+COUNT, GO = (.9, 1.6, 2.3), 3.
 
 def chirp(sec, f0, f1, decay, gain=1.):
     t = np.arange(round(sec*SR))/SR; f = f0*(f1/f0)**(t/sec); x = np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-t/decay)*gain; return np.stack([x, x])
@@ -23,14 +26,28 @@ def cues():
     out = {}
     def make(name, fn):
         b = Bus(PLAY[name][1]+.4); fn(b); x = b.mix()[:, :round(PLAY[name][1]*SR)]; f = min(round(.12*SR), x.shape[1]); x[:, -f:] *= np.linspace(1, 0, f); out[name] = x
-    def _in(b):   # he gathers himself, blasts off to the right, and arrives in the Arcade
-        play(b, air(.6, 2400, 600, lambda t: smooth(t, 0, .55), 201), 0, .55, gain=.35, attack=.2, release=.02, shape=lambda t: smooth(t, 0, .55)**2, wet=.2)
-        for i, n in enumerate(('A5', 'D6', 'F#6')): note(b, 'glock', n, .05+i*.14, vel=.5, gain=.24, p=-.4+i*.2, wet=.5, loose=0)
-        for kind, g in (('taiko', 1.1), ('sticks', .6), ('crash', .45)): hit(b, kind, .55, .9, gain=g, loose=0, wet=.35)
-        play(b, air(1.1, 300, 3400, lambda t: smooth(t, 0, .35)*(1-.6*smooth(t, .4, 1.1)), 202), .55, 1.0, gain=.55, attack=.01, release=.2, p=lambda t: -.8+1.6*smooth(t, .55, 1.4), wet=.2)
-        play(b, chirp(.5, 120, 45, .2), .55, gain=.8, wet=.1)
-        hit(b, 'taiko', 1.55, .45, gain=.6, loose=0, wet=.5)
-        for i, n in enumerate(('D6', 'F#6', 'A6', 'D7', 'F#7')): note(b, 'glock', n, 1.6+i*.08, vel=.5, gain=.24, p=-.3+i*.15, wet=.6, loose=0)
+    def _in(b):   # the wind-up, 3, 2, 1, GO, off to the right with his afterimages, and in again from the left
+        play(b, air(.7, 500, 1600, lambda t: smooth(t, 0, .5), 201), 0, .6, gain=.25, attack=.15, release=.1, p=-.2, wet=.25)
+        note(b, 'glock', 'A5', .12, vel=.42, gain=.2, wet=.5, loose=0)
+        # the build: low strings trembling and air rising from the first number to GO, a snare roll over the last of it
+        note(b, 'celli.trem', 'D2', .6, (GO-.6)/BEAT, vel=.55, gain=1.5, attack=.4, release=.05, loose=0, shape=lambda t: .25+.75*smooth(t, 0, GO-.6), wet=.35)
+        play(b, air(GO-.5, 250, 2600, lambda t: smooth(t, 0, GO-.5)**1.6, 202), .5, GO-.5, gain=.45, attack=.3, release=.02, wet=.25)
+        play(b, read(ROLL), COUNT[1], GO-COUNT[1], gain=.35, attack=.4, release=.02, shape=lambda t: .2+.8*smooth(t, 0, GO-COUNT[1]), wet=.3)
+        # each number: a drum, a stick, a short brass stab and a bell, one step higher each time
+        for k, (t, n, bell) in enumerate(zip(COUNT, ('D4', 'E4', 'F#4'), ('A5', 'D6', 'F#6'))):
+            hit(b, 'taiko', t, .55+.12*k, gain=.75, loose=0, wet=.4); hit(b, 'sticks', t, .5, gain=.4, loose=0); play(b, timp(.4+.1*k), t, gain=.45)
+            note(b, 'horns.stac', n, t, vel=.85, gain=.4, loose=0, wet=.35); note(b, 'glock', bell, t, vel=.55, gain=.3, wet=.45, loose=0)
+        # GO: the whole band at once, a drop in the floor and a rush of air from left to right
+        for kind, g in (('taiko', 1.15), ('crash', .55), ('sticks', .5)): hit(b, kind, GO, .95, gain=g, loose=0, wet=.4)
+        for inst, n, g in (('horns.stac', 'D4', .6), ('horns.stac', 'F#4', .5), ('horns.stac', 'A4', .45), ('trumpets.stac', 'D5', .5), ('trumpets.stac', 'A5', .4), ('trombones.stac', 'D3', .55)): note(b, inst, n, GO, vel=1, gain=g, loose=0)
+        play(b, chirp(.6, 130, 40, .22), GO, gain=.85, wet=.1)
+        play(b, air(.8, 300, 3800, lambda t: smooth(t, 0, .2)*(1-.7*smooth(t, .25, .8)), 203), GO, .75, gain=.6, attack=.01, release=.15, p=lambda t: -.7+1.6*smooth(t, 0, .6), wet=.2)
+        # the pink space: a soft glint as it comes in
+        play(b, glass(.4, 0, 6, 204, 1.2)*.4, 3.45, gain=.2, wet=.5); note(b, 'glock', 'D7', 3.5, vel=.35, gain=.16, wet=.6, loose=0)
+        # in again from the left, slowing, and the bells as he settles
+        play(b, air(.9, 3200, 500, lambda t: smooth(t, 0, .15)*(1-smooth(t, .4, .9)), 205), 3.85, .85, gain=.5, attack=.02, release=.2, p=lambda t: -.85+.85*smooth(t, 0, .85), wet=.2)
+        hit(b, 'taiko', 4.7, .45, gain=.55, loose=0, wet=.5)
+        for i, n in enumerate(('D6', 'F#6', 'A6', 'D7', 'F#7')): note(b, 'glock', n, 4.72+i*.08, vel=.5, gain=.24, p=-.3+i*.15, wet=.6, loose=0)
     def _out(b):  # off again, and home
         play(b, air(1.0, 300, 3000, lambda t: smooth(t, 0, .3)*(1-.6*smooth(t, .4, 1.)), 203), 0, .9, gain=.5, attack=.02, release=.2, p=lambda t: .8-1.6*smooth(t, 0, .9), wet=.2)
         hit(b, 'sticks', 0, .7, gain=.5, loose=0)
@@ -49,7 +66,6 @@ def cues():
     def _crash(b):
         play(b, glass(1.0, 0, 140, 213), 0, gain=.9, wet=.35, width=1); hit(b, 'taiko', 0, .8, gain=.9, loose=0); play(b, timp(.7), 0, gain=.6)
         play(b, sweep(1.2, 90, 30, .45)*.8, 0, gain=.9, wet=.15)
-    def _catch(b): note(b, 'xylo', 'A6', 0, vel=.7, gain=.6, wet=.35, loose=0); note(b, 'glock', 'E7', .03, vel=.4, gain=.18, wet=.5, loose=0)
     def _legend(b):
         for i, n in enumerate(('D6', 'F#6', 'A6', 'D7', 'F#7', 'A7')): note(b, 'glock', n, i*.06, vel=.6, gain=.28, p=-.4+i*.16, wet=.55, loose=0)
         hit(b, 'crash', 0, .5, gain=.4, loose=0); note(b, 'horns.stac', 'D5', 0, vel=.9, gain=.35, loose=0)
@@ -76,7 +92,7 @@ def cues():
         play(b, timp(.5), 1.05, gain=.6); note(b, 'celli.trem', 'D2', 1.05, 1.1/BEAT, vel=.5, gain=1.6, attack=.1, release=.3, loose=0)
     def _tick(b): play(b, glass(.04, 0, 2, 218, 1.3), 0, gain=.25, wet=.2); note(b, 'glock', 'A6', 0, vel=.35, gain=.15, wet=.4, loose=0)
     def _miss(b): hit(b, 'tenor', 0, .35, gain=.4, loose=0); play(b, chirp(.25, 220, 110, .08, .4), 0, gain=.4)
-    for name, fn in (('in', _in), ('out', _out), ('go', _go), ('count', _count), ('pulse', _pulse), ('boost', _boost), ('crash', _crash), ('catch', _catch), ('legend', _legend),
+    for name, fn in (('in', _in), ('out', _out), ('go', _go), ('count', _count), ('pulse', _pulse), ('boost', _boost), ('crash', _crash), ('legend', _legend),
                      ('crack', _crack), ('shot', _shot), ('pop', _pop), ('hurt', _hurt), ('power', _power), ('boss', _boss), ('win', _win), ('lose', _lose), ('tick', _tick), ('miss', _miss)):
         make(name, fn)
     sheet = np.zeros((2, round((max(a+l for a, l in PLAY.values())+.3)*SR)))

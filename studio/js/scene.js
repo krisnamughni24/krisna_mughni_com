@@ -415,6 +415,9 @@ const wholeCut = new T.Plane(new T.Vector3(0, 1, 0), 1e9), meshCut = new T.Plane
 const scanLook = quiet(() => ({solid:new T.MeshBasicMaterial({color:'#232328', polygonOffset:true, polygonOffsetFactor:2, polygonOffsetUnits:2, clippingPlanes:[meshCut]}), wire:new T.MeshBasicMaterial({wireframe:true, color:'#E8E8F0', clippingPlanes:[meshCut]}), curl:new T.MeshBasicMaterial({color:PINK, depthTest:false, depthWrite:false, clippingPlanes:[meshCut]})}));
 scanLook.curl.onBeforeCompile = (...a) => look.curl.onBeforeCompile(...a); scanLook.curl.customProgramCacheKey = () => 'scan-curl';
 const glowCurl = quiet(() => new T.MeshBasicMaterial({color:PINK, transparent:true, opacity:0, depthWrite:false, depthFunc:T.LessEqualDepth}));
+// Play: his afterimages, flat pink and violet copies of him added to the picture, fainter the further back they are
+const ghostLook = quiet(() => new T.MeshBasicMaterial({color:PINK, transparent:true, opacity:0, depthWrite:false, depthFunc:T.LessEqualDepth, blending:T.AdditiveBlending})), ghostDepth = quiet(() => new T.MeshBasicMaterial({colorWrite:false, depthFunc:T.LessDepth}));
+const GHOSTS = [[.045, '#FF3D7F', .42], [.09, '#B05CFF', .32], [.14, '#FF3D7F', .22], [.2, '#B05CFF', .13]];
 glowCurl.onBeforeCompile = (...a) => look.curl.onBeforeCompile(...a); glowCurl.customProgramCacheKey = () => 'glow-curl';
 class Making extends Pass {
   constructor() {
@@ -439,6 +442,11 @@ class Making extends Pass {
     if (u >= MADE) { draw(out, '#000000', 1); R.render(sc, cam);
       // the mesh part of him, over the picture: a dark fill, white wires and the pink curl, as in the entrance
       if (scanDir > 0 ? scanH > -1e8 : scanH < 1e8) { const kept = [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible]; stage.visible = back.visible = deep.visible = ctFx.visible = bagG.visible = false; for (const m of lens) m.visible = false; for (const m of [scanLook.solid, scanLook.wire, scanLook.curl]) { sc.overrideMaterial = m; R.render(sc, cam); } sc.overrideMaterial = null; [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible] = kept; for (const m of lens) m.visible = true; }
+      if (PL.ghost > .01 && PL.trail.length > 2) { const kept = [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible], p0 = boy.g.position.clone(), q0 = boy.g.quaternion.clone();
+        stage.visible = back.visible = deep.visible = ctFx.visible = bagG.visible = false; for (const m of lens) m.visible = false; sc.overrideMaterial = ghostLook;
+        for (const [ago, col, a] of GHOSTS) { const t = now-ago, h = PL.trail.find(e => e.t >= t) || PL.trail[0], gap = h.p.distanceTo(p0); if (now-h.t < ago*.6 || gap < .35) continue;
+          boy.g.position.copy(h.p); boy.g.quaternion.copy(h.q); sc.overrideMaterial = ghostDepth; R.render(sc, cam); ghostLook.color.set(col); ghostLook.opacity = a*PL.ghost*clamp(gap/1.4); sc.overrideMaterial = ghostLook; R.render(sc, cam); }
+        sc.overrideMaterial = null; boy.g.position.copy(p0); boy.g.quaternion.copy(q0); boy.g.updateMatrixWorld(); [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible] = kept; for (const m of lens) m.visible = true; }
       // Contact me: his curl, purple and pulsing
       if (CT.glow > .003) { const kept = [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible]; stage.visible = back.visible = deep.visible = ctFx.visible = bagG.visible = false; glowCurl.opacity = Math.min(1, CT.glow); sc.overrideMaterial = glowCurl; R.render(sc, cam); sc.overrideMaterial = null; [stage.visible, back.visible, deep.visible, ctFx.visible, bagG.visible] = kept; }
       R.autoClear = was; return; }
@@ -636,27 +644,36 @@ const ctDraw = (q, s, dt) => {
 // ---------- Play: he turns to the right, gathers himself and flies off to the right past the cards, which are swept away to the left; the Arcade (the pink
 // empty space of About me and Contact me) comes in and he flies back in from the left, to hover on its left beside the games (PIN seconds); the way home (PBACK) is
 // the same the other way round: off to the right again, and back in from the left to his place among the cards ----------
-export const PIN = 2.3, PBACK = 1.9;
-const PL = {t0:1e12, back:1e12, ph:0}, POFF = 11, PMID = 1.5;
+export const PIN = 5, PBACK = 1.9;
+// the wind-up: 3, 2 and 1 come up behind him (COUNT), GO, and he is off, leaving a trail of his afterimages as in a fighting game
+const COUNT = [.9, 1.6, 2.3], GO = 3;
+const PL = {t0:1e12, back:1e12, ph:0, trail:[], ghost:0}, POFF = 11, PMID = 1.5;
 const plNow = () => { if (PL.t0 > 1e11) return null; const c = now-PL.t0, b = now-PL.back; return b >= 0 ? {part:'back', c:b} : c < PIN ? {part:'in', c} : {part:'away', c:c-PIN}; };
 const easeIn = k => k*k*k, easeOut = k => 1-(1-k)**3;
 // his place (x, across the picture), his lean (tilt, about the middle of his body), how far he has turned to the right (face), the crouch, his raised arm
-// (lift), the glow of his curl, the Arcade (arc), how far the cards are swept away (push), how fast he goes (v, for the streaks) and how far the camera
-// frames him beside the games (frame)
+// (lift), the glow of his curl, the Arcade (arc), how far the cards are swept away (push), how fast he goes (v, for the streaks), how far the camera
+// frames him beside the games (frame), how close it creeps in for the wind-up (near), its shake, his afterimages (ghost), and the number behind him
+// (count: which, 0 to 2 or 3 for GO, and how long it has been up)
 const plAt = q => {
-  const c = q.c, I = q.part === 'in', B = q.part === 'back', s = {x:0, tilt:0, face:1, crouch:0, lift:0, glow:0, arc:1, push:1, v:0, frame:1};
+  const c = q.c, I = q.part === 'in', B = q.part === 'back', s = {x:0, tilt:0, face:1, crouch:0, lift:0, glow:0, arc:1, push:1, v:0, frame:1, near:0, shake:0, ghost:0, count:null};
   if (I) {
-    const out = clamp((c-.55)/.75), inn = clamp((c-1.45)/.8);
-    s.face = smooth(c, 0, .4); s.crouch = smooth(c, .25, .5)*(1-smooth(c, .5, .62)); s.glow = smooth(c, .1, .4)*(1-smooth(c, 1.9, 2.3));
-    s.x = c < 1.35 ? POFF*easeIn(out) : -POFF*(1-easeOut(inn)); s.tilt = c < 1.35 ? -1.05*smooth(c, .5, .72) : -1.05*(1-smooth(c, 1.8, 2.25));
-    s.lift = c < 1.35 ? smooth(c, .52, .65) : 1-smooth(c, 1.9, 2.2); s.arc = smooth(c, 1.1, 1.4); s.push = smooth(c, .55, 1.25); s.frame = smooth(c, 1.35, 2.2);
-    s.v = c < 1.35 ? (out > 0 && out < 1 ? 3*out*out : 0) : (inn < 1 ? 3*(1-inn)**2 : 0);
+    const out = clamp((c-GO)/.55), inn = clamp((c-3.85)/.85), at = [...COUNT, GO], beat = Math.max(0, ...COUNT.map(t => c >= t ? Math.exp(-(c-t)*7) : 0));
+    s.face = smooth(c, 0, .45);
+    // he sinks a little lower at each number, and springs at GO
+    s.crouch = (.4*smooth(c, .45, .75)+.2*COUNT.reduce((a, t) => a+smooth(c, t, t+.14), 0))*(1-smooth(c, GO-.04, GO+.08));
+    s.glow = Math.min(1.4, (.3+.6*smooth(c, .5, GO))*(1-smooth(c, 4.4, 5))+beat*.6);
+    s.x = c < 3.7 ? POFF*easeIn(out) : -POFF*(1-easeOut(inn)); s.tilt = c < 3.7 ? -1.05*smooth(c, GO-.04, GO+.14) : -1.05*(1-smooth(c, 4.35, 4.85));
+    s.lift = c < 3.7 ? smooth(c, GO-.04, GO+.08) : 1-smooth(c, 4.45, 4.8); s.arc = smooth(c, 3.35, 3.75); s.push = smooth(c, GO, GO+.6); s.frame = smooth(c, 3.75, 4.85);
+    s.v = c < 3.7 ? (out > 0 && out < 1 ? 3*out*out : 0) : (inn < 1 ? 3*(1-inn)**2 : 0);
+    s.near = pick(.12, 0)*smooth(c, .45, GO)*(1-smooth(c, GO, GO+.25)); s.shake = beat*.3+(c >= GO ? 1.1*Math.exp(-(c-GO)*6) : 0);
+    s.ghost = c < 3.7 ? (out > 0 && out < 1 ? 1 : 0) : 1-smooth(inn, .5, .9);
+    for (let i = 0; i < 4; i++) if (c >= at[i] && c < (at[i+1] ?? GO+.7)) s.count = {n:i, k:c-at[i]};
   } else if (B) {
     const out = clamp(c/.6), inn = clamp((c-.85)/.85);
     s.face = 1-smooth(c, 1.4, 1.9); s.glow = 1-smooth(c, 1.3, 1.9);
     s.x = c < .7 ? POFF*easeIn(out) : -POFF*(1-easeOut(inn)); s.tilt = c < .7 ? -1.05*smooth(c, 0, .2) : -1.05*(1-smooth(c, 1.3, 1.75));
     s.lift = c < .7 ? smooth(c, 0, .15) : 1-smooth(c, 1.4, 1.75); s.arc = 1-smooth(c, .5, .8); s.push = 1-smooth(c, .9, 1.7); s.frame = 1-smooth(c, .5, .85);
-    s.v = c < .7 ? 3*out*out*(out < 1) : (inn < 1 ? 3*(1-inn)**2 : 0);
+    s.v = c < .7 ? 3*out*out*(out < 1) : (inn < 1 ? 3*(1-inn)**2 : 0); s.ghost = c < .7 ? (out > 0 && out < 1 ? 1 : 0) : 1-smooth(inn, .5, .9);
   } else s.glow = .35;
   return s;
 };
@@ -669,9 +686,13 @@ const plPose = (q, s, Q) => {
 // the cards swept away to the left (after step, which puts them in their places)
 const plPush = s => { if (!s || s.push <= 0) return; deck.forEach((c, i) => { const k = s.push*(1+.3*Math.sin(i*2.1)); c.position.x -= 18*k; c.position.y += Math.sin(i*1.3)*1.2*k; c.rotation.z += k*(.5+.3*Math.cos(i))*(i%2 ? 1 : -1); c.rotation.y += k*.6; }); };
 // the Arcade is the pink empty space of About me and Contact me (deep, with its drifting specks); built here: the streaks of air he rushes through
-let plStreaks = null;
+let plStreaks = null, plCount = null;
 const plBuild = () => quiet(() => {
   if (plStreaks) return;
+  // 3, 2, 1 and GO, each drawn once: pink, with a white heart and a glow, on its own card that faces the camera behind him
+  const digit = t => canvas(512, 512, (x, w, h) => { x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${t.length > 1 ? 250 : 400}px "Host Grotesk", system-ui, sans-serif`;
+    x.shadowColor = '#FF3D7F'; x.shadowBlur = 60; x.fillStyle = '#FF3D7F'; x.fillText(t, w/2, h*.54); x.shadowBlur = 0; x.lineWidth = 10; x.strokeStyle = '#FFE3EC'; x.strokeText(t, w/2, h*.54); x.fillStyle = 'rgba(255,61,127,.85)'; x.fillText(t, w/2, h*.54); });
+  plCount = ['3', '2', '1', 'GO!'].map(t => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map:digit(t), transparent:true, opacity:0, depthWrite:false, blending:T.AdditiveBlending})); m.visible = false; m.renderOrder = 2; ctFx.add(m); return m; });
   let s = 23; const rnd = () => (s = s*16807%2147483647)/2147483647, N = 260, p = new Float32Array(N*6), col = new Float32Array(N*6);
   for (let i = 0; i < N; i++) { const y = -1+rnd()*7, z = -3+rnd()*5, X = -12+rnd()*24, L = 1+rnd()*4, k = .35+rnd()*.65, pk = rnd() < .3; p.set([X, y, z, X+L, y, z], i*6); col.set(pk ? [0, 0, 0, k, k*.3, k*.55] : [0, 0, 0, k, k, k], i*6); }
   plStreaks = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false}));
@@ -679,7 +700,12 @@ const plBuild = () => quiet(() => {
 });
 // after the camera: the space coming in (its colours, its specks at his height, drifting, and its pink rim light), the streaks, the glow of his curl
 const plDraw = q => {
-  if (!plStreaks) return; plStreaks.visible = false; if (!q) return; const s = q.s;
+  if (!plStreaks) return; plStreaks.visible = false; for (const m of plCount) m.visible = false; PL.ghost = 0; if (!q) return; const s = q.s;
+  // the number behind him: it comes up big and settles, then fades as the next one comes
+  if (s.count) { const {n, k} = s.count, m = plCount[n], go = n === 3, size = (go ? 3.4 : 2.7)*(1+(go ? .6 : .35)*Math.exp(-k*11)), a = smooth(k, 0, .06)*(1-smooth(k, go ? .45 : .55, go ? .7 : .68));
+    m.visible = a > 0; m.material.opacity = a; m.quaternion.copy(cam.quaternion); m.position.set(pick(-1.25, -.72), CEN+pick(.3, .95), -1.8); m.scale.setScalar(size*pick(1, .52)); }
+  // his afterimages: where he was a moment ago, drawn again in pink and violet over the picture (in Making)
+  PL.ghost = s.ghost;
   if (s.arc > 0) { deep.visible = true; deep.material.opacity = s.arc; rim.color.lerp(new T.Color('#FF9CC0'), s.arc*.55); rim.intensity *= mix(1, 1.2, s.arc); key.intensity *= mix(1, .8, s.arc);
     if (drift) { drift.visible = true; drift.material.opacity = s.arc*.7; drift.position.y = -YW; const p = drift.geometry.attributes.position, f = (now/AWAY)%1;
       drift.userData.space.forEach((d, i) => { const x = d.x-d.span*d.m*f; p.setX(i, x < -d.span/2 ? x+d.span*Math.ceil((-d.span/2-x)/d.span) : x); }); p.needsUpdate = true; } }
@@ -733,11 +759,12 @@ const frame = (dt, draw = true) => {
     if (draw && !whole && Q.tau < 1.4) burst(A.part === 'in' ? Q.tau : 9); else { sparks.visible = false; for (const m of shells) m.visible = false; }
   }
   if (u < BURST) { boy.g.updateWorldMatrix(true, true); const h = n => boy.vrm.humanoid.getRawBoneNode(n).getWorldPosition(new T.Vector3()); hands.addVectors(h('leftHand'), h('rightHand')).multiplyScalar(.5); hands.z += .06; }
+  if (PQ) { PL.trail.push({t:now, p:boy.g.position.clone(), q:boy.g.quaternion.clone()}); while (PL.trail.length && now-PL.trail[0].t > .4) PL.trail.shift(); } else PL.trail.length = 0;
   if (!draw) return;
   let d, a, e, x, y, roll; if (!A) { const at = head(); d = S.dist(u); a = S.az(u); e = S.el(u); x = S.x(u)+at.x*S.follow(u); y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); roll = S.roll(u); y -= WK.peek*2*d*Math.tan(cam.fov*Math.PI/360)*pick(.22, .21);
     // See my work: the camera stands back, so that he is seen whole between the inventory and the item, as in a game's equipment screen
     const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22);
-    if (PQ) { d *= 1+PS.frame*pick(.62, .95); x += PS.x*.25; }
+    if (PQ) { d *= (1-PS.near)*(1+PS.frame*pick(.62, .95)); x += PS.x*.25; const k = PS.shake; if (k > 0) { roll += k*.05*Math.sin(now*61); x += k*.07*Math.sin(now*53+1); y += k*.06*Math.sin(now*47+2); } }
     if (CQ) { y += CS.cam; d *= CS.far*(1+CS.frame*pick(.3, .95)); e += CS.el; x += CS.x*pick(.5, .85); cam.fov += CS.fov; roll += CS.roll*.12; const k = CS.shake; if (k > 0) { roll += k*.07*Math.sin(now*61); x += k*.1*Math.sin(now*53+1); y += k*.09*Math.sin(now*47+2); } } }
   else { const kk = A.part === 'away' ? IN : A.k, sway = Math.sin(TAU*Q.b/AWAY)*.04; d = v.dist(kk); a = v.az(kk)+sway*Q.m; e = v.el(kk); x = v.tx(kk); cam.fov = v.fov(kk); roll = v.roll(kk);
     // falling in, the camera lets him drop away from the cards, then catches up with him; in the empty space it frames him beside the text
