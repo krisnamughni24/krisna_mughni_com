@@ -633,23 +633,91 @@ const ctDraw = (q, s, dt) => {
   if (drift && s.void > 0) { drift.visible = true; drift.material.opacity = s.void*.7; drift.position.y = VO-YW; const p = drift.geometry.attributes.position, f = (now/AWAY)%1;
     drift.userData.space.forEach((d, i) => { const x = d.x-d.span*d.m*f; p.setX(i, x < -d.span/2 ? x+d.span*Math.ceil((-d.span/2-x)/d.span) : x); }); p.needsUpdate = true; }
 };
+// ---------- Play: he turns to the right, gathers himself and flies off to the right past the cards, which are swept away to the left; the Arcade (a pink
+// horizon, a city and a floor grid) comes in and he flies back in from the left, to hover on its left beside the games (PIN seconds); the way home (PBACK) is
+// the same the other way round: off to the right again, and back in from the left to his place among the cards ----------
+export const PIN = 2.3, PBACK = 1.9;
+const PL = {t0:1e12, back:1e12, ph:0}, POFF = 11, PMID = 1.5;
+const plNow = () => { if (PL.t0 > 1e11) return null; const c = now-PL.t0, b = now-PL.back; return b >= 0 ? {part:'back', c:b} : c < PIN ? {part:'in', c} : {part:'away', c:c-PIN}; };
+const easeIn = k => k*k*k, easeOut = k => 1-(1-k)**3;
+// his place (x, across the picture), his lean (tilt, about the middle of his body), how far he has turned to the right (face), the crouch, his raised arm
+// (lift), the glow of his curl, the Arcade (arc), how far the cards are swept away (push), how fast he goes (v, for the streaks) and how far the camera
+// frames him beside the games (frame)
+const plAt = q => {
+  const c = q.c, I = q.part === 'in', B = q.part === 'back', s = {x:0, tilt:0, face:1, crouch:0, lift:0, glow:0, arc:1, push:1, v:0, frame:1};
+  if (I) {
+    const out = clamp((c-.55)/.75), inn = clamp((c-1.45)/.8);
+    s.face = smooth(c, 0, .4); s.crouch = smooth(c, .25, .5)*(1-smooth(c, .5, .62)); s.glow = smooth(c, .1, .4)*(1-smooth(c, 1.9, 2.3));
+    s.x = c < 1.35 ? POFF*easeIn(out) : -POFF*(1-easeOut(inn)); s.tilt = c < 1.35 ? -1.05*smooth(c, .5, .72) : -1.05*(1-smooth(c, 1.8, 2.25));
+    s.lift = c < 1.35 ? smooth(c, .52, .65) : 1-smooth(c, 1.9, 2.2); s.arc = smooth(c, 1.1, 1.4); s.push = smooth(c, .55, 1.25); s.frame = smooth(c, 1.35, 2.2);
+    s.v = c < 1.35 ? (out > 0 && out < 1 ? 3*out*out : 0) : (inn < 1 ? 3*(1-inn)**2 : 0);
+  } else if (B) {
+    const out = clamp(c/.6), inn = clamp((c-.85)/.85);
+    s.face = 1-smooth(c, 1.4, 1.9); s.glow = 1-smooth(c, 1.3, 1.9);
+    s.x = c < .7 ? POFF*easeIn(out) : -POFF*(1-easeOut(inn)); s.tilt = c < .7 ? -1.05*smooth(c, 0, .2) : -1.05*(1-smooth(c, 1.3, 1.75));
+    s.lift = c < .7 ? smooth(c, 0, .15) : 1-smooth(c, 1.4, 1.75); s.arc = 1-smooth(c, .5, .8); s.push = 1-smooth(c, .9, 1.7); s.frame = 1-smooth(c, .5, .85);
+    s.v = c < .7 ? 3*out*out*(out < 1) : (inn < 1 ? 3*(1-inn)**2 : 0);
+  } else s.glow = .35;
+  return s;
+};
+// his body: turned to the right and tilted forward as he flies, about the middle of his body, his left arm stretched out ahead; hovering in the Arcade
+const plPose = (q, s, Q) => {
+  const yaw = s.face*(.42-S.face(99)), cy = PMID*(1-Math.cos(s.tilt)), cx = PMID*Math.sin(s.tilt)*Math.cos(.42);
+  boy.g.position.x += s.x+cx; boy.g.position.y += cy-s.crouch*.12+(q.part === 'away' ? Math.sin(now*1.8)*.06 : 0); boy.g.rotation.y += yaw; boy.g.rotation.z += s.tilt; boy.g.rotation.x += .12*s.crouch;
+  Object.assign(Q, {reach:s.lift, tuck:.55*s.crouch, wind:-.7*Math.min(1, s.v), cx:.5*s.face});
+};
+// the cards swept away to the left (after step, which puts them in their places)
+const plPush = s => { if (!s || s.push <= 0) return; deck.forEach((c, i) => { const k = s.push*(1+.3*Math.sin(i*2.1)); c.position.x -= 18*k; c.position.y += Math.sin(i*1.3)*1.2*k; c.rotation.z += k*(.5+.3*Math.cos(i))*(i%2 ? 1 : -1); c.rotation.y += k*.6; }); };
+// the Arcade's backdrop, drawn once on a square (wide screens see its middle band, tall ones its middle column): a dark sky, a city on the horizon, the
+// horizon's pink glow and a floor grid running away to it; and the streaks of air he rushes through
+let arc = null, plStreaks = null;
+const plBuild = () => quiet(() => {
+  if (arc) return;
+  const tex = canvas(1536, 1536, (x, w, h) => {
+    const hz = h*.62, g = x.createRadialGradient(w/2, h*.3, 0, w/2, h*.3, w*.8); g.addColorStop(0, '#1d1424'); g.addColorStop(.55, '#110d15'); g.addColorStop(1, '#09080b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    let s = 5; const r = () => (s = s*16807%2147483647)/2147483647;
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${.1+r()*.45})`; const z = r() < .8 ? 1.5 : 2.5; x.fillRect(r()*w, r()*hz*.95, z, z); }
+    const glow = x.createLinearGradient(0, hz-160, 0, hz+160); glow.addColorStop(0, 'rgba(255,61,127,0)'); glow.addColorStop(.5, 'rgba(255,61,127,.32)'); glow.addColorStop(1, 'rgba(255,61,127,0)'); x.fillStyle = glow; x.fillRect(0, hz-160, w, 320);
+    for (let px = 0; px < w;) { const bw = 30+r()*90, bh = (.15+r()*.85)*150; x.fillStyle = '#120f16'; x.beginPath(); x.moveTo(px, hz); x.lineTo(px, hz-bh*(r() < .4 ? .7+r()*.3 : 1)); x.lineTo(px+bw*(.3+r()*.4), hz-bh); x.lineTo(px+bw, hz-bh*(r() < .4 ? .6+r()*.3 : 1)); x.lineTo(px+bw, hz); x.fill();
+      for (let k = 0; k < 3; k++) if (r() < .5) { x.fillStyle = r() < .5 ? '#FF3D7F' : '#FFD0E0'; x.globalAlpha = .7; x.fillRect(px+r()*bw*.8, hz-bh*r()*.9, 3, 3); x.globalAlpha = 1; } px += bw+r()*16-6; }
+    x.fillStyle = '#0c0a10'; x.fillRect(0, hz, w, h-hz);
+    x.strokeStyle = 'rgba(255,61,127,.38)'; x.lineWidth = 2;
+    for (let i = -24; i <= 24; i++) { x.globalAlpha = .9; x.beginPath(); x.moveTo(w/2+i*14, hz); x.lineTo(w/2+i*230, h); x.stroke(); }
+    for (let k = 1; k < 18; k++) { const y = hz+(h-hz)*(k/18)**2.2; x.globalAlpha = .25+.75*(k/18); x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+    x.globalAlpha = 1; const line = x.createLinearGradient(0, 0, w, 0); line.addColorStop(0, 'rgba(255,120,170,0)'); line.addColorStop(.5, 'rgba(255,150,190,.95)'); line.addColorStop(1, 'rgba(255,120,170,0)'); x.fillStyle = line; x.fillRect(0, hz-1.5, w, 3);
+  });
+  arc = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map:tex, depthWrite:false, transparent:true, opacity:0})); arc.renderOrder = -7; arc.visible = false; ctFx.add(arc);
+  let s = 23; const rnd = () => (s = s*16807%2147483647)/2147483647, N = 260, p = new Float32Array(N*6), col = new Float32Array(N*6);
+  for (let i = 0; i < N; i++) { const y = -1+rnd()*7, z = -3+rnd()*5, X = -12+rnd()*24, L = 1+rnd()*4, k = .35+rnd()*.65, pk = rnd() < .3; p.set([X, y, z, X+L, y, z], i*6); col.set(pk ? [0, 0, 0, k, k*.3, k*.55] : [0, 0, 0, k, k, k], i*6); }
+  plStreaks = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false}));
+  plStreaks.geometry.setAttribute('position', new T.BufferAttribute(p, 3)); plStreaks.geometry.setAttribute('color', new T.BufferAttribute(col, 3)); plStreaks.frustumCulled = false; plStreaks.visible = false; ctFx.add(plStreaks);
+});
+// after the camera: the backdrop facing the camera, the streaks, the glow of his curl
+const plDraw = (q, s, far, sq) => {
+  if (!arc) return; arc.visible = plStreaks.visible = false; if (!q) return;
+  arc.visible = s.arc > 0; arc.material.opacity = s.arc; arc.quaternion.copy(cam.quaternion); arc.position.set(0, 0, -(far-.2)).applyQuaternion(cam.quaternion).add(cam.position); arc.scale.set(sq*(far-.2)/far, sq*(far-.2)/far, 1);
+  plStreaks.visible = s.v > .02; plStreaks.material.opacity = Math.min(1, s.v)*.8; plStreaks.position.set(cam.position.x-((now*14)%8), cam.position.y-2.5, 0);
+  PL.ph += 1/60*TAU*2.2; const beat = (.5+.5*Math.cos(now*TAU*1.4))**2; CT.glow = Math.max(CT.glow, s.glow*(.45+.55*beat));
+  if (s.glow > 0) { head(); ember.position.copy(spot).y += .38; ember.color.copy(PINK); ember.intensity = Math.max(ember.intensity, s.glow*beat*1.6); }
+};
 const frame = (dt, draw = true) => {
   const was = now+INTRO; now += dt; const u = now+INTRO; for (const [at, name] of EVENTS) if (was < at && u >= at) boy.gesture(name);
   if (u < 5) { boy.nextBlink = Math.max(boy.nextBlink, .5); boy.glance.next = Math.max(boy.glance.next, 1); } // no stray blink or glance during the entrance
   if (START < 1e11 && now-START >= BACKAT+BACK) { loop0 = START+BACKAT+BACK; START = 1e12; }
   if (CT.back < 1e11 && now-CT.back >= CBACK) { CT.t0 = CT.back = 1e12; CT.look = null; if (reach?.point) reach = null; }
+  if (PL.back < 1e11 && now-PL.back >= PBACK) PL.t0 = PL.back = 1e12;
   const A = away(now), tl = A ? A.tl : now-loop0, v = A ? AB[A.part === 'back' ? 'back' : 'in'] : null, k = A ? (A.part === 'away' ? IN : A.k) : 0, Q = {};
   if (A?.part === 'in' && A.k >= .3 && A.k-dt < .3) boy.feel('surprised', 2.4);
   // no stray glance or blink while the starts of a fall or of the way back are still being pulled together
   if (A) { boy.glance.next = Math.max(boy.glance.next, 2); boy.glance.until = Math.min(boy.glance.until, boy.t+.2); if ((A.part === 'in' && A.k < 1.4) || (A.part === 'back' && A.k < 1.9)) boy.nextBlink = Math.max(boy.nextBlink, .3); }
   WK.k = clamp(WK.k+dt*(WK.to ? 1/1.2 : -1/1.1)); WK.peek += (WK.peekTo-WK.peek)*(1-Math.exp(-dt*2.6)); WK.sx += (WK.cx-WK.sx)*(1-Math.exp(-dt*3.2)); WK.fk += (WK.faceTo-WK.fk)*(1-Math.exp(-dt*3)); WK.at = WK.dirs.map((q, j) => q && toward(q[0], q[1], pick(3.2, 4.2), WK.at[j] || new T.Vector3()));
-  step(tl); bagTick(dt, tl); boy.g.scale.setScalar(HIGH/boy.h); let tt = null; const CQ = A ? null : ctNow(), CS = CQ && ctAt(CQ);
+  step(tl); bagTick(dt, tl); boy.g.scale.setScalar(HIGH/boy.h); let tt = null; const CQ = A ? null : ctNow(), CS = CQ && ctAt(CQ), PQ = A || CQ ? null : plNow(), PS = PQ && plAt(PQ);
   if (CQ?.part === 'in' && CQ.c >= .2 && CQ.c-dt < .2) boy.feel('surprised', 2.2); if (CQ?.part === 'in' && CQ.c >= 11.8 && CQ.c-dt < 11.8) boy.feel('happy', 3);
   // Contact me: the cards shiver as the pulse quickens, then the shock wave throws them down and away
   if (CQ?.part === 'in' && CQ.c < LAUNCH+.1) { const sh = smooth(CQ.c, 2.2, 3.2); deck.forEach((c, i) => { c.rotation.z += Math.sin(now*71+i*2.3)*.035*sh; c.position.y += Math.sin(now*57+i)*.014*sh; }); }
-  ctPush(CS);
+  ctPush(CS); plPush(PS);
   // (while an item's card is open in See my work he turns to his left, towards the card on the right of the picture: WK.fk)
-  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04+WK.fk*(.42-S.face(99)), wave(tl, 1, 2)*.022); if (CQ) ctPose(CQ, CS, Q); if (reach) tt = touchNow(dt, tl); }
+  if (!A) { boy.g.rotation.order = 'XYZ'; boy.g.position.set(0, S.rise(u)+wave(tl, 1, .6)*.07, 0); boy.g.rotation.set(S.lean(u), S.face(u)+wave(tl)*.04+WK.fk*(.42-S.face(99)), wave(tl, 1, 2)*.022); if (CQ) ctPose(CQ, CS, Q); if (PQ) plPose(PQ, PS, Q); if (reach) tt = touchNow(dt, tl); }
   else {
     // he turns about the middle of his body, not his feet
     const yawHome = S.face(99)+wave(tl)*.04, rollHome = wave(tl, 1, 2)*.022, bobHome = wave(tl, 1, .6)*.07, b = A.part === 'in' ? A.k-IN : A.part === 'away' ? A.k : A.k+AWAY+PB*(1-smooth(A.k, 0, 1.5)), bd = b, bob = Math.sin(TAU*b/AWAY)*.08, wob = Math.sin(TAU*b/AWAY+1)*.04, surge = Math.sin(TAU*b/STROKE)*.03;
@@ -682,6 +750,7 @@ const frame = (dt, draw = true) => {
   let d, a, e, x, y, roll; if (!A) { const at = head(); d = S.dist(u); a = S.az(u); e = S.el(u); x = S.x(u)+at.x*S.follow(u); y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); roll = S.roll(u); y -= WK.peek*2*d*Math.tan(cam.fov*Math.PI/360)*pick(.22, .21);
     // See my work: the camera stands back, so that he is seen whole between the inventory and the item, as in a game's equipment screen
     const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22);
+    if (PQ) { d *= 1+PS.frame*pick(.62, .95); x += PS.x*.25; }
     if (CQ) { y += CS.cam; d *= CS.far*(1+CS.frame*pick(.3, .95)); e += CS.el; x += CS.x*pick(.5, .85); cam.fov += CS.fov; roll += CS.roll*.12; const k = CS.shake; if (k > 0) { roll += k*.07*Math.sin(now*61); x += k*.1*Math.sin(now*53+1); y += k*.09*Math.sin(now*47+2); } } }
   else { const kk = A.part === 'away' ? IN : A.k, sway = Math.sin(TAU*Q.b/AWAY)*.04; d = v.dist(kk); a = v.az(kk)+sway*Q.m; e = v.el(kk); x = v.tx(kk); cam.fov = v.fov(kk); roll = v.roll(kk);
     // falling in, the camera lets him drop away from the cards, then catches up with him; in the empty space it frames him beside the text
@@ -690,6 +759,7 @@ const frame = (dt, draw = true) => {
   cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(roll);
   // See my work: he glides to where the page asks (WK.cx, in the drawing's -1..1): the middle, or between the inventory and the item's card while it is open
   // Contact me: in the space he is framed left of the middle on wide pictures, beside the frequencies, and high on tall ones, above them
+  if (PQ) { const s = PS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(.33, -.13)*h*cam.aspect); cam.translateY(s*pick(.035, -.24)*h); } }
   if (CQ) { const s = CS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(ASIDE, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
   if (!A && WK.k > 0 && Math.abs(WK.sx) > 1e-4) { const sb = WK.k*WK.k*(3-2*WK.k); cam.translateX(-sb*WK.sx*d*Math.tan(cam.fov*Math.PI/360)*cam.aspect); }
   // on wide screens, swimming in the empty space, he is framed left of the middle and a little low, at the height of the words beside him, which have the right
@@ -697,7 +767,7 @@ const frame = (dt, draw = true) => {
   if (A && !port) { const s = A.part === 'in' ? smooth(A.k, 7.6, 9.6) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, 1.4), h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*ASIDE*h*cam.aspect); cam.translateY(s*LOWER*h); } }
   glide(A, A ? Q.y : 0, dt, a);
   { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); for (const [m, f] of [[back, far], [deep, far-.1]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, 0, -f).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(q*f/far, q*f/far, 1); } }
-  ctDraw(CQ, CS, dt);
+  ctDraw(CQ, CS, dt); { const far = 14; plDraw(PQ, PS, far, 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1)); }
   comp.render();
 };
 window.studio = {
@@ -727,7 +797,7 @@ window.studio = {
   tick(dt) { frame(Math.min(dt, 1/20), true); },
   get time() { return now; },
   // he falls now, from wherever the portrait loop is; true when that starts
-  fall() { if (START < 1e11 || CT.t0 < 1e11) return false; START = now; PH = short(now-loop0); BACKAT = 1e9; PB = 0; fresh(); return true; },
+  fall() { if (START < 1e11 || CT.t0 < 1e11 || PL.t0 < 1e11) return false; START = now; PH = short(now-loop0); BACKAT = 1e9; PB = 0; fresh(); return true; },
   // the way back, from wherever the swimming loop is; only once he swims
   rise() { const a = now-START; if (START > 1e11 || a < IN || BACKAT < 1e8) return false; BACKAT = a; PB = short(a-IN); return true; },
   // the windows of the about part: a list of {band, label, title, sub, year, icon, hot} (icon: an SVG document), {band, label, langs:[{flag, name}]} or {band, label, chips:[...]};
@@ -796,9 +866,18 @@ window.studio = {
   // space if he is on his way up; false when that cannot start now
   CIN, CBACK,
   contact(on) {
-    if (on) { if (CT.t0 < 1e11 || away(now) || !boy) return false; ctBuild(); Object.assign(CT, {t0:now, back:1e12, look:null, ph:0}); reach = null; return true; }
+    if (on) { if (CT.t0 < 1e11 || PL.t0 < 1e11 || away(now) || !boy) return false; ctBuild(); Object.assign(CT, {t0:now, back:1e12, look:null, ph:0}); reach = null; return true; }
     const q = ctNow(); if (!q || q.part === 'back' || CT.back < 1e11) return false; if (reach?.point) reach.on = false; CT.look = null;
     if (q.part === 'in' && q.c < 3.3) { CT.t0 = 1e12; return true; } CT.back = q.part === 'in' ? CT.t0+CIN : now; return true; },
+  // Play (see PL): arcade(true) sends him off to the Arcade, arcade(false) brings him home (at once if he is still on the ground); false when that cannot start now
+  PIN, PBACK,
+  arcade(on) {
+    if (on) { if (PL.t0 < 1e11 || CT.t0 < 1e11 || away(now) || !boy) return false; ctBuild(); plBuild(); Object.assign(PL, {t0:now, back:1e12}); reach = null; return true; }
+    const q = plNow(); if (!q || q.part === 'back' || PL.back < 1e11) return false; if (q.part === 'in' && q.c < .55) { PL.t0 = 1e12; return true; } PL.back = q.part === 'in' ? PL.t0+PIN : now; return true; },
+  // Play shut at once (another part of the site was asked for)
+  arcadeOff() { Object.assign(PL, {t0:1e12, back:1e12}); },
+  // where Play is: null, or {part, c}
+  pl() { const q = plNow(); return q && {part:q.part, c:q.c}; },
   // where it is: null, or {part: 'in', 'away' or 'back', c: seconds into that part}
   ct() { const q = ctNow(); return q && {part:q.part, c:q.c}; },
   // in the space: he reaches towards a point of the drawing (-1..1) and holds his arm there; null lets it down
@@ -811,7 +890,7 @@ window.studio = {
   // where the about part is: null, or {part: 'in', 'away' or 'back', k: seconds into that part}
   about() { const A = away(now); return A && {part:A.part, k:A.k}; },
   // back to the first frame of the entrance, after the breathing and the hair have settled
-  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); Object.assign(CT, {t0:1e12, back:1e12, look:null, ph:0, glow:0}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
+  open() { Object.assign(WK, {to:0, k:0, peek:0, peekTo:0, cx:0, sx:0, fk:0, faceTo:0}); Object.assign(CT, {t0:1e12, back:1e12, look:null, ph:0, glow:0}); Object.assign(PL, {t0:1e12, back:1e12}); reach = null; bagOpen(null); for (const c of BAG.cards) c.t = 0; stage.clear(); seed = 7; setup(); fresh(); now = -INTRO-2; for (let i = 0; i < 48; i++) frame(1/24, false); now = -INTRO; boy.g.updateWorldMatrix(true, true); rest = head().y; },
   // one frame further; with blur > 1 the result is several pictures spread over half a frame, to be averaged
   next(draw = true, blur = 1) { const out = [], dt = 1/24; if (blur > 1 && draw) { frame(dt/2, false); for (let i = 0; i < blur; i++) { frame(dt/2/blur, true); out.push(R.domElement.toDataURL('image/jpeg', .94)); } return out; } frame(dt/2, false); frame(dt/2, draw); return draw ? [R.domElement.toDataURL('image/jpeg', .94)] : out; },
 };

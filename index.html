@@ -31,6 +31,7 @@
   <a class="pill dot" href="./" aria-label="Krisna Mughni, home"><svg viewBox="-50 -40 100 80" aria-hidden="true"><use href="#curl"/></svg></a>
   <button class="pill dot" id="about" type="button" aria-expanded="false" aria-controls="me" aria-label="Back to the main page"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M4 11.5 12 5l8 6.5V20h-5.5v-5.5h-5V20H4v-8.5Z"/></svg></button>
   <button class="pill" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="8.1" y="5" width="2.6" height="14" rx="1.3"/><rect x="13.2" y="7.5" width="2.6" height="9" rx="1.3"/><rect x="18.3" y="10" width="2.6" height="4" rx="1.3"/></svg><span>Play with sound</span></button>
+  <button class="pill" id="play-open" type="button" aria-expanded="false" aria-controls="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M7 9.5h10a4 4 0 0 1 4 4v1.2a2.8 2.8 0 0 1-5 1.7L14.6 15H9.4L8 16.4a2.8 2.8 0 0 1-5-1.7v-1.2a4 4 0 0 1 4-4Z"/><path class="s" d="M8 11.5v3M6.5 13h3"/><circle cx="15.6" cy="12.4" r=".9"/><circle cx="17.4" cy="14" r=".9"/></svg><span>Play</span></button>
   <button class="pill solid" id="contact" type="button" aria-expanded="false" aria-controls="ct">Contact<i> me</i></button>
 </header>
 
@@ -169,6 +170,26 @@
     </div>
     <p class="toast" role="status"></p>
     <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 11.2 21 3.5l-5.6 17-4.3-6.9-8.6-2.4Z"/><path d="m11.1 13.6 3.4-3.6"/></svg>
+  </section>
+  <!-- play: he flies off to the right into the Arcade (studio/js/scene.js) and hovers on its left beside these games; each game is a module in play/
+       drawn on the canvas below, with its card of how to play, a count of three and its result (site.js) -->
+  <section id="pl" aria-labelledby="pl-title" inert>
+    <div class="head"><h2 id="pl-title" tabindex="-1">Arcade<i>.</i></h2><p>Five small games, made by me. Scores stay on this device.</p></div>
+    <ul class="games">
+      <li><button class="game" type="button" data-g="dash"><img src="play/thumbs/dash.webp?v=1" alt=""><span class="t"><b>Sky Dash</b><span>Fly right, dodge the broken windows.</span><em class="best"></em></span></button></li>
+      <li><button class="game" type="button" data-g="wave"><img src="play/thumbs/wave.webp?v=1" alt=""><span class="t"><b>Wave Rider</b><span>Ride the sound wave, bring the music in.</span><em class="best"></em></span></button></li>
+      <li><button class="game" type="button" data-g="gamelan"><img src="play/thumbs/gamelan.webp?v=1" alt=""><span class="t"><b>Gamelan Rush</b><span>Strike the gamelan notes on the beat.</span><em class="best"></em></span></button></li>
+      <li><button class="game" type="button" data-g="cards"><img src="play/thumbs/cards.webp?v=1" alt=""><span class="t"><b>Card Catcher</b><span>Catch my projects as they fly past.</span><em class="best"></em></span></button></li>
+      <li><button class="game" type="button" data-g="bugs"><img src="play/thumbs/bugs.webp?v=1" alt=""><span class="t"><b>Bug Blaster</b><span>Blast the bugs, ship the build.</span><em class="best"></em></span></button></li>
+    </ul>
+    <p class="keys"><kbd>←</kbd><kbd>→</kbd> choose <kbd>Enter</kbd> play <kbd>Esc</kbd> home</p>
+    <div class="view" hidden>
+      <canvas tabindex="-1" aria-label="The game"></canvas>
+      <div class="hud" aria-hidden="true"><div class="l"></div><div class="m"></div><div class="r"></div></div>
+      <p class="hint" aria-hidden="true"></p>
+      <div class="count" aria-live="assertive"></div>
+      <div class="panel glass" hidden></div>
+    </div>
   </section>
   <div id="intro" aria-hidden="true"><svg viewBox="-50 -40 100 80">
     <!-- the same curl, traced from the first frame of the entrance, and the line along its middle that uncovers it -->

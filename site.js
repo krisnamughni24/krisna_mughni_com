@@ -41,19 +41,24 @@
   // ---------- sound ----------
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
-    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, space, bed, late, loading, on = false, fresh = true;
-    if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, away() {}, reset() {}, duck() {}}; }
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1], 'pl-in':[0, 2.2, 2], 'pl-out':[2.5, 1.9, 2], 'pl-go':[4.6, 1.3, 2], 'pl-count':[6.1, .45, 2], 'pl-pulse':[6.7, .5, 2], 'pl-boost':[7.4, 1.7, 2], 'pl-crash':[9.3, 1.7, 2], 'pl-catch':[11.2, .6, 2], 'pl-legend':[12, 1.3, 2], 'pl-crack':[13.5, .9, 2], 'pl-shot':[14.6, .2, 2], 'pl-pop':[15, .55, 2], 'pl-hurt':[15.8, .9, 2], 'pl-power':[16.9, 1.1, 2], 'pl-boss':[18.2, 2.6, 2], 'pl-win':[21, 3.2, 2], 'pl-lose':[24.4, 2.3, 2], 'pl-tick':[27, .3, 2], 'pl-miss':[27.5, .4, 2]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, game, gameAt, space, bed, late, loading, on = false, fresh = true;
+    if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, morePlay() {}, away() {}, reset() {}, duck() {}, audio:() => null, decode:() => Promise.reject()}; }
     const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
     // fresh: the entrance has not been heard yet, so the button offers to play it again
     const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
     const make = () => { if (ctx) return; ctx = new Ctx(); const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -5; cap.knee.value = 4; cap.ratio.value = 12; cap.attack.value = .002; cap.release.value = .16; out = ctx.createGain(); out.gain.value = LEVEL; out.connect(cap).connect(ctx.destination); ctx.onstatechange = show; };
-    const file = async n => { const r = await fetch(`media/${n}.mp3?v=${n === 'about' ? 6 : 4}`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
+    const file = async n => { const r = await fetch(`media/${n}.mp3?v=${{about:6, play:1}[n] ?? 4}`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
     // the cues first; the loop is not needed until he is out, so it may arrive later
     const load = () => loading ??= (async () => { make(); file('ambient').then(f => { space = f; if (!late) return; const [w, sec, at, t0] = late, t = ctx.currentTime; rise(Math.max(0, w-t), sec, at == null ? at : at+t-t0); }, () => {}); cues = await file('sound'); })().catch(() => { btn.hidden = true; });
     const node = (file, vol, dark) => { const s = ctx.createBufferSource(), g = ctx.createGain(), f = dark && ctx.createBiquadFilter(); s.buffer = file; g.gain.value = vol; if (f) { f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .5; s.connect(f).connect(g); } else s.connect(g); g.connect(out); return {s, g, f}; };
     const hush = (name, sec = .25) => { const n = now[name]; if (!n) return; delete now[name]; const t = ctx.currentTime; n.g.gain.setTargetAtTime(0, t, sec/4); n.s.stop(t+sec*1.5); };
     // one cue; past is how far the picture already is
-    const cue = (name, past = 0) => { if (!heard()) return; if (name === 'enter') fresh = false; const [at, len, own] = CUES[name], buf = own ? extra : cues; if (!buf) return; hush(name, .05); if (past >= len) return; const n = now[name] = node(buf, 1); n.s.start(0, at+past, len-past); };
+    const cue = (name, past = 0, o) => { if (!heard()) return; if (name === 'enter') fresh = false; const [at, len, own] = CUES[name], buf = own === 2 ? game : own ? extra : cues;
+      // an Arcade cue asked for while its file is still coming plays late, from where it would be by then, if that is within a second
+      if (!buf) { if (own === 2 && gameAt && !o?.late) { const t = performance.now(); gameAt.then(() => { const d = (performance.now()-t)/1000; if (d < 1) cue(name, past+d, {...o, late:true}); }); } return; } hush(name, .05); if (past >= len) return; const n = now[name] = node(buf, o?.gain ?? 1); if (o?.rate) n.s.playbackRate.value = o.rate; n.s.start(0, at+past, len-past); };
+    // the Arcade's cues, fetched when Play is first wanted; a song or part of one for a game, decoded once
+    const morePlay = () => { if (!ctx || gameAt) return; gameAt = file('play').then(f => game = f, () => { gameAt = null; }); };
+    const songs = new Map(), decode = url => { if (!ctx) return Promise.reject(Error('no sound')); if (!songs.has(url)) songs.set(url, fetch(url).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).catch(e => { songs.delete(url); throw e; })); return songs.get(url); };
     // the about part's cues, fetched when it is first wanted
     const fetchMore = () => { if (!ctx || more) return; more = file('about').then(f => extra = f, () => { more = null; }); };
     // the loop under the page while he is away: it drops back for the blast and sounds far off in the empty space (fall), and comes back on the way home (home)
@@ -76,7 +81,7 @@
     const reset = () => { if (!ctx) return; for (const n of Object.keys(now)) hush(n, .1); late = null; if (bed) { const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, .04); bed.s.stop(t+.3); bed = null; } };
     // the loop under the page drops back while a trailer plays with its own sound, and comes back when it stops
     const duck = low => { if (!bed) return; const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(low ? BED*.1 : BED, t, .2); };
-    show(); return {load, free, start, stop, cue, hush, rise, away, reset, duck, more:() => { make(); fetchMore(); }};
+    show(); return {load, free, start, stop, cue, hush, rise, away, reset, duck, more:() => { make(); fetchMore(); }, morePlay:() => { make(); morePlay(); }, audio:() => heard() ? {ctx, out} : null, decode};
   })();
 
   // ---------- loading: the curl is drawn in one stroke as the entrance arrives, never faster than a hand would ----------
@@ -93,7 +98,7 @@
   const file = (n, ext) => `media/${shape}${n}.${ext}?v=5`; // the still pictures
   // the words; a wireframe that does not match its letters (say, the font did not load) is left out
   const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); if (state === 'intro') sound.cue('words'); };
-  const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); else if (wanted) setTimeout(() => work(), 0); else if (ctAsked) setTimeout(() => contact(), 0); };
+  const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); else if (wanted) setTimeout(() => work(), 0); else if (ctAsked) setTimeout(() => contact(), 0); else if (plAsked) setTimeout(() => arcade(), 0); };
   // the drawing: its size in CSS pixels, in the shape the scene is framed for, and pixels per CSS pixel, at most about two million pixels in all
   const fit = () => { const a = shape === 'wide' ? 16/9 : 9/16, w = Math.max(innerWidth, stage.offsetHeight*a), h = w/a; return [Math.round(w), Math.round(h), Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.1e6/(w*h)))*quality]; };
   // a slow device draws fewer pixels: after each second that averages under 40 pictures a second, a fifth fewer per side, down to half
@@ -110,15 +115,15 @@
     state = 'intro'; canvas.classList.add('on'); root.classList.add('start'); sound.cue('enter'); sound.rise(2.8, 5, 0); go();
   };
   // each picture: the entrance's moments, then the portrait loop, and the moments of the about part
-  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else { follow(); ctFollow(); } };
+  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else { follow(); ctFollow(); plFollow(); } };
   let settle = () => { state = 'loop'; pan = REST; aim(99); words(); };
   // the whole entrance once more, from the empty screen
-  const replay = () => { shut(true); ctReset(); state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
+  const replay = () => { shut(true); ctReset(); plReset(); state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
   // the heart in the header: everything again from the loading screen, in the page (a modified click still opens the link)
   $('header .dot').addEventListener('click', e => { if (calm || !scene || state === 'load' || state === 'still' || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); scrollTo(0, 0); replay(); });
   const skip = e => { if (state !== 'intro' || scene.time+scene.INTRO >= SETTLED || e.target.closest?.('a, button')) return; scene.skip(SETTLED-scene.INTRO-scene.time); sound.hush('enter', .6); sound.rise(0, 3); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
-  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); const k = kind(), turned = k !== shape; shape = k; if (scene) scene.size(...fit()); if (state === 'work') requestAnimationFrame(() => scene.work(true, dirs())); if (!turned) return; if (state === 'me-still') rest.src = file('-about', 'webp'); else if (state === 'still') rest.src = file('', 'webp'); }, 200); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising', 'work', 'ct-up', 'ct', 'ct-down'].includes(state)) go(); });
+  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); const k = kind(), turned = k !== shape; shape = k; if (scene) scene.size(...fit()); if (state === 'work') requestAnimationFrame(() => scene.work(true, dirs())); if (!turned) return; if (state === 'me-still') rest.src = file('-about', 'webp'); else if (state === 'ct-still') rest.src = file('-contact', 'webp'); else if (state.startsWith('pl-still')) rest.src = file('-arcade', 'webp'); else if (state === 'still') rest.src = file('', 'webp'); }, 200); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising', 'work', 'ct-up', 'ct', 'ct-down', 'pl-up', 'pl', 'pl-down'].includes(state)) go(); });
 
   // ---------- about me: the cards burst, he falls on his back, steadies himself, turns into a mesh through a portal, it closes and opens again above him, and he rises whole through it to swim among the windows of his life ----------
   // Seconds into the about part (studio/js/scene.js): the words come in at TEXT, once he is whole again past the portal; on the way back the cards are whole again at HOME.
@@ -126,6 +131,7 @@
   const TEXT = 8.6, HOME = 5, me = $('#me'), btn = $('#about'), opener = $('#me-open'); let asked = location.hash === '#about', later = false;
   const open = on => { btn.setAttribute('aria-expanded', on); opener.setAttribute('aria-expanded', on); me.inert = !on; history.replaceState(null, '', on ? '#about' : location.pathname+location.search); };
   const about = () => {
+    if (state.startsWith('pl')) plLeave();
     if (!['loop', 'still'].includes(state)) { asked = state === 'load' || state === 'intro'; return; } asked = false; open(true);
     if (state === 'still') { state = 'me-still'; rest.src = file('-about', 'webp'); root.classList.add('me', 'me-in'); $('#me-title').focus({preventScroll:true}); return; }
     if (!scene.fall()) return; state = 'falling'; later = false; root.classList.add('me', 'aside'); sound.more(); sound.cue('fall'); sound.away('fall');
@@ -143,9 +149,9 @@
     else if (state === 'rising') { if (A?.part === 'back' && A.k >= HOME) root.classList.remove('me'); if (!A) { state = 'loop'; root.classList.remove('me'); } }
   };
   // About me beside See my work opens it; the home icon in the header or Escape closes it; a link to #about opens it once the entrance is over
-  for (const b of [btn, opener]) { b.addEventListener('click', () => ['falling', 'away', 'me-still'].includes(state) ? back() : about()); b.addEventListener('pointerenter', () => sound.more()); }
+  for (const b of [btn, opener]) { b.addEventListener('click', () => { if (b === btn && state.startsWith('pl')) return; ['falling', 'away', 'me-still'].includes(state) ? back() : about(); }); b.addEventListener('pointerenter', () => sound.more()); }
   addEventListener('keydown', e => { if (e.key !== 'Escape' || !['falling', 'away', 'me-still'].includes(state)) return; if (band) return gather(null); back(); opener.focus({preventScroll:true}); });
-  const after = settle; settle = () => { after(); if (asked) about(); else setTimeout(() => sound.more(), 1800); };
+  const after = settle; settle = () => { after(); if (asked) about(); else { setTimeout(() => sound.more(), 1800); setTimeout(() => { if (sound.audio()) sound.morePlay(); }, 6000); } };
 
   // on a phone the cards sit side by side and show one at a time: a tab scrolls to its card, and a swipe moves the tabs along
   const deck = $('#me .cards'), tabs = [...document.querySelectorAll('.tabs button')], step = () => deck.children[1].offsetLeft-deck.children[0].offsetLeft;
@@ -325,7 +331,7 @@
     if (was.f === here) slots.querySelector(`[data-i="${was.i}"]`)?.focus({preventScroll:true}); };
   addEventListener('resize', () => { stand(); strip(); });
   // the inventory comes and goes: the name and the skills leave, the cards fly into the bags, and the inventory comes in as they arrive
-  const work = () => { if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
+  const work = () => { if (state.startsWith('pl')) plLeave(); if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
     state = state === 'still' ? 'work-still' : 'work'; wk.inert = false; seer.setAttribute('aria-expanded', true); history.replaceState(null, '', '#work'); root.classList.add('work'); sound.more(); fillBag();
     if (state === 'work') { requestAnimationFrame(() => { scene.work(true, dirs()); stand(); if (shape !== 'wide') scene.peek?.(true); }); sound.cue('fly'); } requestAnimationFrame(() => root.classList.add('work-in'));
     setTimeout(() => slots.querySelector('.slot')?.focus({preventScroll:true}), 650); };
@@ -359,6 +365,7 @@
   const spot = el => { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return {l:r.left-s.left, t:r.top-s.top, w:r.width, h:r.height}; };
   const page = msg => { freq.hidden = msg; form.hidden = !msg; form.classList.remove('fold'); form.querySelector('.err').textContent = ''; };
   const contact = () => {
+    if (state.startsWith('pl')) plLeave();
     if (state === 'work' || state === 'work-still') shut(true);
     if (state === 'falling' || state === 'away') { ctAsked = true; return back(); }
     if (state === 'me-still') back();
@@ -415,6 +422,116 @@
   btn.addEventListener('click', () => { if (state.startsWith('ct')) { ctHome(); ctBtn.focus({preventScroll:true}); } });
   addEventListener('keydown', e => { if (e.key !== 'Escape' || !['ct', 'ct-up', 'ct-still'].includes(state)) return; if (!form.hidden) { page(false); if (state === 'ct') scene.lookAt(null); writer.focus({preventScroll:true}); return; } ctHome(); ctBtn.focus({preventScroll:true}); });
   addEventListener('resize', () => point(null));
+
+  // ---------- play: he turns to the right and flies off to the Arcade (studio/js/scene.js, PL), where five small games wait; each game is a module in play/
+  // (see play/core.js) drawn on its own canvas, while the scene rests behind it ----------
+  const pl = $('#pl'), plBtn = $('#play-open'), hubEl = pl.querySelector('.games'), view = pl.querySelector('.view'), pc = view.querySelector('canvas'), panel = view.querySelector('.panel'), count = view.querySelector('.count');
+  const hudEl = {left:view.querySelector('.hud .l'), mid:view.querySelector('.hud .m'), right:view.querySelector('.hud .r'), hint:view.querySelector('.hint')};
+  const KEY = k => `<kbd>${k}</kbd>`;
+  const GAMES = {
+    dash:{name:'Sky Dash', line:'Fly right as far as you can. My project windows come at you, cracked: touch one and the run ends.',
+      how:[[KEY('Space'), 'or hold the mouse button to rise; let go to drift down. On a phone, hold the screen.'], ['<i class="hp"></i>', 'Pink pulses: ten in a row give a boost (twice the distance, and you smash through windows).']], best:v => `${v.toLocaleString('en-US')} m`},
+    wave:{name:'Wave Rider', line:'A song of mine plays as a wave. Keep the ring on it, and the band joins in part by part; slip off, and it falls away again.',
+      how:[[KEY('W')+KEY('S'), 'or move the mouse up and down; on a phone, drag. The ring follows.'], ['♪', 'Drums, strings, bass, brass and gamelan come in as you ride. All five: full orchestra.']], best:v => `${v}%`, sound:true},
+    gamelan:{name:'Gamelan Rush', line:'Gamelan notes roll in from the right. Strike each one as it reaches the pink line.',
+      how:[[KEY('D')+KEY('F')+KEY('J')+KEY('K'), 'one key for each lane, top to bottom; on a phone, tap the lane.'], [KEY('Hold'), 'long notes: hold until the tail ends. A long combo starts Gamelan Fever (twice the points).']], best:v => v.toLocaleString('en-US'), sound:true,
+      songs:[['senja', 'Gending Senja', 'Normal'], ['battle', 'Battle of Nusantara', 'Hard']]},
+    cards:{name:'Card Catcher', line:'My projects fly past as cards. Catch as many as you can in 60 seconds; each one goes into your collection.',
+      how:[[KEY('↑')+KEY('↓'), 'or the mouse; on a phone, drag. Fly up and down to catch.'], ['<i class="tier gold"></i>', 'Gold (Legendary) 500, blue (Rare) 200, grey (Epic) 100. Cracked cards break your combo; three and the run ends.']], best:v => `${v} caught`},
+    bugs:{name:'Bug Blaster', line:'The build is failing. Blast through six waves of bugs and beat the boss to ship it.',
+      how:[[KEY('↑')+KEY('↓')+KEY('←')+KEY('→'), 'or W A S D, or the mouse; on a phone, drag. He fires by himself.'], ['✓', 'Power-ups: CI green (spread shot), Docker (shield), Cache (faster fire).']], best:v => v.toLocaleString('en-US')},
+  };
+  const works = (window.WORK || []).flatMap(f => f.items.filter(it => !it.cover).map(it => ({slug:it.slug, name:it.name, pic:`work/${it.slug}-s.webp`, tier:f.id === 'game' ? (it.soon ? 'soon' : 'gold') : f.id === 'biz' ? 'rare' : 'epic'})));
+  const stored = () => { try { return JSON.parse(localStorage.getItem('km-arcade')) || {}; } catch { return {}; } };
+  const bests = () => { const s = stored(); for (const b of hubEl.querySelectorAll('.game')) { const id = b.dataset.g, v = s[`best:${id}`]; b.querySelector('.best').textContent = v == null ? 'Not played yet' : `Best ${GAMES[id].best(v)}`; } };
+  let plAsked = location.hash === '#play', game = null, gameId = null, gameMod = null, paused = false, ended = false, counting = 0, song = null;
+  const plOpen = on => { plBtn.setAttribute('aria-expanded', on); pl.inert = !on; history.replaceState(null, '', on ? '#play' : location.pathname+location.search); };
+  const playing2 = () => state === 'pl-game' || state === 'pl-still-game';
+  const arcade = () => {
+    if (state === 'work' || state === 'work-still') shut(true);
+    if (state.startsWith('ct')) { ctHome(); }
+    if (state === 'falling' || state === 'away') { plAsked = true; return back(); }
+    if (state === 'me-still') back();
+    if (!['loop', 'still'].includes(state)) { plAsked ||= ['load', 'intro', 'rising', 'ct-down'].includes(state); return; }
+    plAsked = false; bests(); sound.morePlay();
+    if (state === 'still') { state = 'pl-still'; plOpen(true); rest.src = file('-arcade', 'webp'); root.classList.add('pl', 'pl-away', 'pl-in', 'pl-still'); $('#pl-title').focus({preventScroll:true}); return; }
+    if (!scene.arcade(true)) return; plOpen(true); state = 'pl-up'; root.classList.add('pl', 'pl-away'); sound.cue('pl-in');
+  };
+  const plHome = () => {
+    if (playing2()) quitGame();
+    if (state === 'pl-still') { state = 'still'; plOpen(false); rest.src = file('', 'webp'); root.classList.remove('pl', 'pl-away', 'pl-in', 'pl-still'); return; }
+    if (state !== 'pl' && state !== 'pl-up') return; if (!scene.arcade(false)) return; plOpen(false); root.classList.remove('pl-in');
+    if (!scene.pl()) { state = 'loop'; root.classList.remove('pl', 'pl-away'); return; } state = 'pl-down'; sound.cue('pl-out');
+  };
+  // leaving for another part of the site at once, without the flight home
+  const plLeave = () => { if (!state.startsWith('pl')) return; if (playing2()) quitGame(); const still = state.startsWith('pl-still'); if (still) rest.src = file('', 'webp'); scene?.arcadeOff?.(); plOpen(false); root.classList.remove('pl', 'pl-away', 'pl-in', 'pl-still', 'pl-game'); state = still ? 'still' : 'loop'; if (!still) go(); };
+  const plReset = () => { if (playing2()) quitGame(); if (!pl.inert) plOpen(false); root.classList.remove('pl', 'pl-away', 'pl-in', 'pl-still', 'pl-game'); plAsked = false; };
+  const plFollow = () => {
+    if (plAsked && state === 'loop') return arcade();
+    if (state === 'pl-up') { const q = scene.pl(); if (!q) return; if ((q.part === 'away' || q.part === 'in' && q.c > scene.PIN-.6) && !root.classList.contains('pl-in')) { root.classList.add('pl-in'); $('#pl-title').focus({preventScroll:true}); } if (q.part === 'away') state = 'pl'; }
+    else if (state === 'pl-down') { const q = scene.pl(); if (!q || q.part === 'back' && q.c > 1.2) root.classList.remove('pl-away'); if (!q) { state = 'loop'; root.classList.remove('pl'); } }
+  };
+
+  // ---------- a game: its card of how to play, a count of three, the run, and its result ----------
+  const hud = (slot, html) => { const el = hudEl[slot]; if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };
+  const env = id => ({canvas:pc, hud, works, calm, opt:{song},
+    sfx:(n, o) => sound.cue(`pl-${n}`, 0, o), audio:() => sound.audio(), decode:url => sound.decode(url), duck:on => sound.duck(on),
+    pause:() => pauseGame(), end:r => endGame(r)});
+  const openGame = async id => {
+    if (state !== 'pl' && state !== 'pl-still') return; gameId = id; state = state === 'pl' ? 'pl-game' : 'pl-still-game'; root.classList.add('pl-game'); view.hidden = false; sound.cue('pick');
+    run = false; for (const k of Object.keys(hudEl)) hud(k, ''); song = GAMES[id].songs?.[0][0] ?? null; howTo(); 
+    try { gameMod = await import(`./play/${id}.js?v=1`); } catch { panel.innerHTML = '<p class="err">This game did not load. Check the connection and try again.</p><div class="acts"><button type="button" class="btn" data-a="hub">Back to Arcade</button></div>'; return; }
+    if (gameId !== id) return; game?.stop(); game = gameMod.make(env(id)); game.preview?.();
+  };
+  const howTo = () => { const g = GAMES[gameId]; panel.hidden = false; panel.className = 'panel glass';
+    const songs = g.songs ? `<div class="songs" role="radiogroup" aria-label="Song">${g.songs.map(([sid, t, lv]) => `<button type="button" role="radio" aria-checked="${sid === song}" data-song="${sid}"><b>${t}</b><span>${lv}</span></button>`).join('')}</div>` : '';
+    const note = g.sound && !sound.audio() ? '<p class="note">Sound is off: turn it on to hear the music.</p>' : '';
+    panel.innerHTML = `<p class="kick">How to play</p><h3 tabindex="-1">${g.name}</h3><p class="blurb">${g.line}</p>${songs}<ul class="how">${g.how.map(([k, t]) => `<li><span class="keys">${k}</span><span>${t}</span></li>`).join('')}</ul>${note}
+      <div class="acts"><button type="button" class="btn pink" data-a="start">Start ${shape === 'wide' ? KEY('Space') : ''}</button><button type="button" class="btn" data-a="hub">Back to Arcade</button></div>`;
+    panel.querySelector('h3').focus({preventScroll:true}); };
+  const startGame = () => { if (!game || counting) return; panel.hidden = true; ended = paused = false; let n = 3; sound.cue('pl-count');
+    const tickN = () => { count.textContent = n; count.classList.remove('on'); void count.offsetWidth; count.classList.add('on'); };
+    tickN(); counting = setInterval(() => { n--; if (n > 0) { tickN(); sound.cue('pl-count'); return; } clearInterval(counting); counting = 0; count.classList.remove('on'); count.textContent = ''; sound.cue('pl-go'); game.start(); pc.focus({preventScroll:true}); }, 620); };
+  const pauseGame = () => { if (!game || ended || paused || counting) return; paused = true; game.pause(); panel.hidden = false; panel.className = 'panel glass small';
+    panel.innerHTML = `<p class="kick">Paused</p><h3 tabindex="-1">${GAMES[gameId].name}</h3><div class="acts col"><button type="button" class="btn pink" data-a="resume">Resume</button><button type="button" class="btn" data-a="restart">Start again</button><button type="button" class="btn" data-a="hub">Back to Arcade</button></div>`;
+    panel.querySelector('[data-a=resume]').focus({preventScroll:true}); };
+  const resumeGame = () => { if (!paused) return; paused = false; panel.hidden = true; game.resume(); pc.focus({preventScroll:true}); };
+  const endGame = r => { ended = true; sound.cue(r.won === false ? 'pl-lose' : 'pl-win'); bests(); panel.hidden = false; panel.className = 'panel glass wide';
+    const cards = r.cards?.length ? `<p class="lbl">${r.cardsLabel}</p><div class="cards">${r.cards.map(s => { const w = works.find(x => x.slug === s); return w ? `<button type="button" data-open="${s}" title="${esc(w.name)}"><img src="${w.pic}" alt="${esc(w.name)}"></button>` : ''; }).join('')}</div>` : '';
+    const listen = r.listen ? `<button type="button" class="listen" data-listen="${r.listen.file}"><i>▶</i><span><b>${r.listen.title}</b><em>${r.listen.note}</em></span></button>` : '';
+    const log = r.log ? `<pre class="log">${r.log}</pre>` : '', link = r.link ? `<p class="more">${r.link[0]} <a href="${r.link[2]}" target="_blank" rel="noopener">${r.link[1]}</a></p>` : '';
+    panel.innerHTML = `<p class="kick">${r.title}${r.better ? '<span class="new">New best</span>' : ''}</p><p class="score">${r.big}</p><p class="lbl2">${r.label}</p>${r.grade ? `<span class="grade">${r.grade}</span>` : ''}
+      <dl class="stats">${r.stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${cards}${listen}${log}${link}
+      <div class="acts"><button type="button" class="btn pink" data-a="again">Play again ${shape === 'wide' ? KEY('R') : ''}</button><button type="button" class="btn" data-a="hub">Back to Arcade</button><button type="button" class="btn share" data-a="share">Share score</button></div>`;
+    panel._share = `${r.share || `${GAMES[gameId].name}: ${r.big}`} on krisnamughni.com`; panel.querySelector('[data-a=again]').focus({preventScroll:true}); };
+  const quitGame = () => { clearInterval(counting); counting = 0; count.textContent = ''; game?.stop(); game = null; gameId = null; ended = paused = false; listenStop(); sound.duck(false); view.hidden = true; panel.hidden = true; root.classList.remove('pl-game');
+    if (state === 'pl-game') { state = 'pl'; go(); } else if (state === 'pl-still-game') state = 'pl-still'; bests(); };
+  let listening = null; const listenStop = () => { listening?.stop(); listening = null; };
+  panel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+    if (b.dataset.song) { song = b.dataset.song; for (const x of panel.querySelectorAll('[data-song]')) x.setAttribute('aria-checked', x === b); game?.stop(); game = gameMod.make(env(gameId)); game.preview?.(); sound.cue('pick'); return; }
+    if (b.dataset.open) { const s = b.dataset.open; plLeave(); return showItem(s); }
+    if (b.dataset.listen) { if (listening) { listenStop(); b.classList.remove('on'); return; } const a2 = sound.audio(); if (!a2) return; b.classList.add('on'); try { const buf = await sound.decode(b.dataset.listen); const s = a2.ctx.createBufferSource(); s.buffer = buf; s.connect(a2.out); sound.duck(true); s.onended = () => { if (listening === s) { listening = null; b.classList.remove('on'); sound.duck(false); } }; s.start(); listening = s; } catch { b.classList.remove('on'); } return; }
+    if (a === 'start') startGame(); else if (a === 'hub') { quitGame(); hubEl.querySelector(`[data-g="${gameIdLast}"]`)?.focus({preventScroll:true}); } else if (a === 'resume') resumeGame();
+    else if (a === 'restart' || a === 'again') { listenStop(); game?.stop(); game = gameMod.make(env(gameId)); game.preview?.(); startGame(); }
+    else if (a === 'share') { const t = panel._share; try { if (navigator.share) await navigator.share({text:t, url:location.origin+location.pathname+'#play'}); else { await navigator.clipboard.writeText(`${t} ${location.origin}${location.pathname}#play`); b.textContent = 'Copied'; } } catch {} } });
+  let gameIdLast = null; hubEl.addEventListener('click', e => { const b = e.target.closest('.game'); if (b) { gameIdLast = b.dataset.g; openGame(b.dataset.g); } });
+  hubEl.addEventListener('pointerover', e => { const b = e.target.closest('.game'); if (b && e.pointerType !== 'touch' && b !== hubEl._on) { hubEl._on = b; sound.cue('pl-tick'); } });
+  // the keys: arrows move between the games; Space starts, R plays again, P or Escape pauses; Escape on the Arcade goes home
+  hubEl.addEventListener('keydown', e => { const all = [...hubEl.querySelectorAll('.game')], i = all.indexOf(document.activeElement), d = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}[e.key]; if (i < 0 || !d) return; e.preventDefault(); all[(i+d+all.length)%all.length].focus(); });
+  addEventListener('keydown', e => { if (!state.startsWith('pl') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (playing2()) {
+      if (!panel.hidden && e.target.closest?.('.panel') && e.key !== 'Escape' && e.code !== 'Space' && e.code !== 'KeyR') return;
+      if (e.key === 'Escape' || e.code === 'KeyP') { e.preventDefault(); if (paused) resumeGame(); else if (!panel.hidden && !ended) { quitGame(); } else if (ended) quitGame(); else pauseGame(); return; }
+      if (e.code === 'Space' && !panel.hidden && !ended && !paused && panel.querySelector('[data-a=start]')) { e.preventDefault(); startGame(); return; }
+      if (e.code === 'KeyR' && ended) { e.preventDefault(); panel.querySelector('[data-a=again]')?.click(); }
+      return; }
+    if (e.key === 'Escape') { plHome(); plBtn.focus({preventScroll:true}); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing2()) pauseGame(); });
+  addEventListener('resize', () => { if (playing2() && game && (paused || !panel.hidden)) game.preview?.(); });
+  plBtn.addEventListener('click', () => { if (playing2()) { quitGame(); return; } state.startsWith('pl') ? plHome() : arcade(); }); plBtn.addEventListener('pointerenter', () => sound.morePlay());
+  btn.addEventListener('click', () => { if (state.startsWith('pl')) { plHome(); plBtn.focus({preventScroll:true}); } });
+  // a card in a game's result opens in See my work
+  const showItem = slug => { const f = shelf.find(x => x.items.some(it => it.slug === slug)); if (!f) return; work(); requestAnimationFrame(() => { openBag(f.id); const i = bag().items.findIndex(it => it.slug === slug); if (i >= 0) equip(i, slotEls()[i]); }); };
 
   if (calm) quit(); else { fx?.size(); enter(); }
 })();
