@@ -100,7 +100,7 @@
 
   // ---------- the show: loading, entrance, loop ----------
   let shape = kind(), state = 'load', arrived = 0, scene = null, quality = 1, run = false, last = 0, slow = [];
-  const file = (n, ext) => `media/${shape}${n}.${ext}?v=9`; // the still pictures
+  const file = (n, ext) => `media/${shape}${n}.${ext}?v=10`; // the still pictures
   // the words; a wireframe that does not match its letters (say, the font did not load) is left out
   const words = () => { if (root.classList.contains('open')) return; for (const m of document.querySelectorAll('.mesh')) { const h = m.parentElement; if (getComputedStyle(m).display !== 'none' && Math.abs(h.offsetWidth/parseFloat(getComputedStyle(h).fontSize)-m.viewBox.baseVal.width/1000) > .04) m.remove(); } root.classList.add('open'); if (state === 'intro') sound.cue('words'); };
   const quit = () => { run = false; state = 'still'; float(false); live = rest; rest.src = file('', 'webp'); rest.classList.add('on'); canvas.classList.remove('on'); root.classList.add('start'); words(); if (asked) setTimeout(() => about(), 0); else if (wanted) setTimeout(() => work(), 0); else if (ctAsked) setTimeout(() => contact(), 0); else if (plAsked) setTimeout(() => arcade(), 0); };
@@ -405,7 +405,7 @@
     if (!['loop', 'still'].includes(state)) { ctAsked ||= ['load', 'intro', 'rising'].includes(state); return; }
     ctAsked = false; page(false); root.classList.remove('ctx');
     if (state === 'still') { state = 'ct-still'; ctOpen(true); rest.src = file('-contact', 'webp'); root.classList.add('ct', 'ct-away', 'ct-in'); $('#ct-title').focus({preventScroll:true}); return; }
-    if (!scene.contact(true)) return; ctOpen(true); state = 'ct-up'; dropped = waved = false; root.classList.add('ct', 'ct-away'); sound.more(); sound.cue('rise'); sound.away('fall');
+    ctBoxSet(); if (!scene.contact(true)) return; ctOpen(true); state = 'ct-up'; dropped = waved = false; root.classList.add('ct', 'ct-away'); sound.more(); sound.cue('rise'); sound.away('fall');
   };
   const ctHome = () => {
     if (state === 'ct-still') { state = 'still'; ctOpen(false); root.classList.remove('ct', 'ct-away', 'ct-in'); rest.src = file('', 'webp'); return; }
@@ -478,7 +478,10 @@
   // on a tall screen the scene frames him in the room between the Arcade's title and its games (as parts of the stage's height); elsewhere as it likes
   const plBoxSet = () => { if (!scene?.arcadeBox) return; if (!matchMedia('(max-aspect-ratio: 9/10)').matches) return scene.arcadeBox(null);
     const st = $('#stage').getBoundingClientRect(), h = $('#pl .head').getBoundingClientRect(), g = $('#pl .games').getBoundingClientRect(); scene.arcadeBox((h.bottom-st.top)/st.height, (g.top-st.top)/st.height); };
-  addEventListener('resize', () => { if (state.startsWith('pl')) plBoxSet(); });
+  addEventListener('resize', () => { if (state.startsWith('pl')) plBoxSet(); if (state.startsWith('ct')) ctBoxSet(); });
+  // Contact me's room for him on tall screens: between its title and the frequencies, so that he is framed whole there as in Play
+  const ctBoxSet = () => { if (!scene?.contactBox) return; if (!matchMedia('(max-aspect-ratio: 9/10)').matches) return scene.contactBox(null);
+    const st = $('#stage').getBoundingClientRect(), h = $('#ct .head').getBoundingClientRect(), r = $('#ct .radio').getBoundingClientRect(); scene.contactBox((h.bottom-st.top)/st.height, (r.top-st.top)/st.height); };
   const arcade = () => {
     if (state === 'work' || state === 'work-still') shut(true); wkEnd();
     if (state.startsWith('ct')) { ctHome(); }

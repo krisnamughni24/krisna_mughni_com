@@ -681,7 +681,9 @@ const plOldB = c => c < 1.5 ? 0 : c < 2.3 ? c-1.5 : c < 3.45 ? .8 : Math.min(1.9
 // on a tall picture the page says where in its height he is to be framed in the Arcade (plBox: top and bottom, as parts of the height from the top), the room
 // between the title and the games; he is fitted into it, whole and in its middle. SPAN and OFF: how tall he is and how far his middle sits below the point the
 // camera looks at, as parts of the picture's height, at the framing he has without a box
-let plBox = null; const SPAN = .47, OFF = .06, plFit = () => { const f = clamp(SPAN/((plBox[1]-plBox[0])*.86), .55, 3); return {f, k:(plBox[0]+plBox[1])/2-.5-OFF/f}; };
+let plBox = null; const SPAN = .47, OFF = .06, boxFit = B => { const f = clamp(SPAN/((B[1]-B[0])*.86), .55, 3); return {f, k:(B[0]+B[1])/2-.5-OFF/f}; }, plFit = () => boxFit(plBox);
+// Contact me frames him as Play does, whole: on tall screens in the room the page leaves him between the title and the frequencies (ctBox, as plBox)
+let ctBox = null;
 const PL = {t0:1e12, back:1e12, skip:0, undo:1e12, from:0, ph:0, trail:[], ghost:0, lc:-1, lp:''}, POFF = 11, PMID = 1.5, UNDO = .7, PL0 = {t0:1e12, back:1e12, skip:0, undo:1e12};
 const plNow = () => { if (PL.t0 > 1e11) return null; if (PL.undo < 1e11) return {part:'undo', c:now-PL.undo, from:PL.from};
   const c = now-PL.t0; return now >= PL.back ? {part:'back', c:now-PL.back+PL.skip} : c < PIN ? {part:'in', c} : {part:'away', c:c-PIN}; };
@@ -1068,7 +1070,7 @@ const frame = (dt, draw = true) => {
     // See my work: the camera stands back, so that he is seen whole between the inventory and the item, as in a game's equipment screen
     const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22); if (WK.s?.room) d *= 1+pick(0, .62)*WK.s.room; if (WK.s?.shake > 0) { const k = WK.s.shake*.55; roll += k*.04*Math.sin(now*61); x += k*.06*Math.sin(now*53+1); y += k*.07*Math.sin(now*47+2); }
     if (PQ) { d *= (1-PS.near)*(1+PS.frame*pick(.62, .95))*(port && plBox ? mix(1, plFit().f, PS.frame) : 1); x += PS.x*.25; const k = PS.shake; if (k > 0) { roll += k*.05*Math.sin(now*61); x += k*.07*Math.sin(now*53+1); y += k*.06*Math.sin(now*47+2); } }
-    if (CQ) { y += CS.cam; d *= CS.far*(1+CS.frame*pick(.3, .95)); e += CS.el; x += CS.x*pick(.5, .85); cam.fov += CS.fov; roll += CS.roll*.12; const k = CS.shake; if (k > 0) { roll += k*.07*Math.sin(now*61); x += k*.1*Math.sin(now*53+1); y += k*.09*Math.sin(now*47+2); } } }
+    if (CQ) { y += CS.cam; d *= CS.far*(1+CS.frame*pick(.72, .95))*(port && ctBox ? mix(1, boxFit(ctBox).f, CS.frame) : 1); e += CS.el; x += CS.x*pick(.5, .85); cam.fov += CS.fov; roll += CS.roll*.12; const k = CS.shake; if (k > 0) { roll += k*.07*Math.sin(now*61); x += k*.1*Math.sin(now*53+1); y += k*.09*Math.sin(now*47+2); } } }
   else { const kk = A.part === 'away' ? IN : A.k, sway = Math.sin(TAU*Q.b/AWAY)*.04; d = v.dist(kk); a = v.az(kk)+sway*Q.m; e = v.el(kk); x = v.tx(kk); cam.fov = v.fov(kk); roll = v.roll(kk);
     // falling in, the camera lets him drop away from the cards, then catches up with him; in the empty space it frames him beside the text
     y = A.part === 'back' ? mix(Q.y+mix(SW.ty, AB.Y0-CEN, v.frame(A.k)), AB.Y0, smooth(A.k, 5.2, 5.9))-v.ahead(A.k) : mix(AB.Y0+drop(kk)*smooth(kk, .35, 1.3), Q.y+mix(AB.Y0-CEN, SW.ty, smooth(kk, 7.6, 9.6)), smooth(kk, 4.4, 6))-v.ahead(kk);
@@ -1077,7 +1079,7 @@ const frame = (dt, draw = true) => {
   // See my work: he glides to where the page asks (WK.cx, in the drawing's -1..1): the middle, or between the inventory and the item's card while it is open
   // Contact me: in the space he is framed left of the middle on wide pictures, beside the frequencies, and high on tall ones, above them
   if (PQ) { const s = PS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { if (port && plBox) cam.translateY(s*plFit().k*h); else { cam.translateX(s*pick(.33, -.13)*h*cam.aspect); cam.translateY(s*pick(-.075, -.14)*h); } } }
-  if (CQ) { const s = CS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(ASIDE, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
+  if (CQ) { const s = CS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { if (port && ctBox) cam.translateY(s*boxFit(ctBox).k*h); else { cam.translateX(s*pick(.2, 0)*h*cam.aspect); cam.translateY(s*pick(-.04, -.2)*h); } } } // (on wide pictures a little right of where Play has him, clear of the title)
   if (!A && WK.k > 0 && Math.abs(WK.sx) > 1e-4) { const sb = WK.k*WK.k*(3-2*WK.k); cam.translateX(-sb*WK.sx*d*Math.tan(cam.fov*Math.PI/360)*cam.aspect); }
   // on wide screens, swimming in the empty space, he is framed left of the middle and a little low, at the height of the words beside him, which have the right
   // (ASIDE and LOWER: how far, as parts of the picture's width and height)
@@ -1219,6 +1221,8 @@ window.studio = {
   // Play shut at once (another part of the site was asked for)
   arcadeOff() { Object.assign(PL, PL0); },
   arcadeBox(t, b) { plBox = t == null || !(b > t) ? null : [t, b]; },
+  // Contact me's room on tall screens, the same way: the bottom of its title and the top of the frequencies, as parts of the picture's height
+  contactBox(t, b) { ctBox = t == null || !(b > t) ? null : [t, b]; },
   // where Play is: null, or {part, c}
   pl() { const q = plNow(); return q && {part:q.part, c:q.c}; },
   // when the way home, once asked for, starts (seconds from now; 0 if it has) and where in it (skip), for its sound
