@@ -37,14 +37,19 @@ sc.add(key, key.target, rim, rim.target, hemi, ember);
 const pictures = {}, load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { pictures[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = new URL(`../cards/${n}.webp`, import.meta.url).href; });
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.paint = {w, h, draw}; return t; };
 const cover = (x, img, a, b, w, h) => { const k = Math.max(w/img.width, h/img.height), sw = w/k, sh = h/k; x.drawImage(img, (img.width-sw)/2, (img.height-sh)/2, sw, sh, a, b, w, h); };
-const round = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
+// a sci-fi box, as the page's panels: no rounded corners, the top right and bottom left cut instead (the cut a little smaller than the radius r it replaces)
+const round = (x, a, b, w, h, r) => { const c = Math.min(r*.62, w/2, h/2); x.beginPath(); x.moveTo(a, b); x.lineTo(a+w-c, b); x.lineTo(a+w, b+c); x.lineTo(a+w, b+h); x.lineTo(a+c, b+h); x.lineTo(a, b+h-c); x.closePath(); };
+// and the marks of a panel: pink brackets on its two whole corners and a short pink stroke on its top edge, left of the cut (k: their size, c: the cut)
+const marks = (x, a, b, w, h, c, k = 1) => { x.save(); x.strokeStyle = '#FF3D7F'; x.lineWidth = 4*k; x.lineCap = 'butt'; const L = 30*k, o = 2*k;
+  x.beginPath(); x.moveTo(a+o, b+o+L); x.lineTo(a+o, b+o); x.lineTo(a+o+L, b+o); x.moveTo(a+w-o, b+h-o-L); x.lineTo(a+w-o, b+h-o); x.lineTo(a+w-o-L, b+h-o); x.moveTo(a+w-c-90*k, b+o); x.lineTo(a+w-c-40*k, b+o); x.stroke(); x.restore(); };
 const sheet = (map, w, h, o = {}) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map, transparent:true, side:T.DoubleSide, depthWrite:false, ...o})); return m; };
 
-// a window of tinted glass that holds one project, like the windows of See my work: three lights, its name and its folder in the title bar
+// a window of tinted glass that holds one project, like the windows of See my work: three lights, its name and its folder in the title bar, cut corners and pink
+// marks like the page's panels
 const card = (img, name, folder) => sheet(canvas(800, 600, (x, w, h) => {
   round(x, 6, 6, w-12, h-12, 46); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(120,120,130,.62)'); g.addColorStop(1, 'rgba(52,52,58,.6)');
-  x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke();
-  [['#FF3D7F', 1], ['#FFFFFF', .32], ['#FFFFFF', .32]].forEach(([c, a], i) => { x.globalAlpha = a; x.fillStyle = c; x.beginPath(); x.arc(50+i*36, 57, 11.5, 0, TAU); x.fill(); }); x.globalAlpha = 1;
+  x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke(); marks(x, 6, 6, w-12, h-12, 46*.62);
+  [['#FF3D7F', 1], ['#FFFFFF', .32], ['#FFFFFF', .32]].forEach(([c, a], i) => { x.globalAlpha = a; x.fillStyle = c; round(x, 39+i*36, 46, 22, 22, 10); x.fill(); }); x.globalAlpha = 1;
   // the name gets smaller until it fits beside the folder's label
   x.font = '500 28px Host Grotesk'; x.letterSpacing = '-.4px'; const room = w-42-x.measureText(folder).width-26-156; let px = 40;
   x.fillStyle = '#FFFFFF'; x.letterSpacing = '-1.4px'; do x.font = `500 ${px}px Host Grotesk`; while (x.measureText(name).width > room && (px -= 2) > 22); x.fillText(name, 156, 71);
@@ -275,7 +280,7 @@ const touchNow = (dt, tl) => {
 };
 const ray = new T.Raycaster(), plane = new T.Plane(), P2 = new T.Vector2(), V5 = new T.Vector3(), SIDE = new T.Vector3(), UP = new T.Vector3(), AHEAD = new T.Vector3(), Q6 = new T.Quaternion(), E6 = new T.Euler(0, 0, 0, 'YXZ');
 // the glass of a window, as on the cards; text shrinks to fit, then is cut short
-const pane = (x, w, h) => { round(x, 6, 6, w-12, h-12, 46); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(120,120,130,.68)'); g.addColorStop(1, 'rgba(52,52,58,.66)'); x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke(); };
+const pane = (x, w, h) => { round(x, 6, 6, w-12, h-12, 46); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(120,120,130,.68)'); g.addColorStop(1, 'rgba(52,52,58,.66)'); x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke(); marks(x, 6, 6, w-12, h-12, 46*.62); };
 const say = (x, text, at, y, max, px, least, weight = 500) => { let k = px; do x.font = `${weight} ${k}px Host Grotesk`; while (x.measureText(text).width > max && --k > least); let t = text; while (x.measureText(t).width > max && t.length > 1) t = t.slice(0, -2)+'…'; x.fillText(t, at, y); };
 const tag = (x, text) => { x.letterSpacing = '0px'; x.fillStyle = '#FF7FA8'; x.font = '500 32px Host Grotesk'; x.fillText(text, 40, 62); };
 const drawWindow = (it, pics) => {
@@ -291,13 +296,13 @@ const drawWindow = (it, pics) => {
     x.fillStyle = '#F4F4F5'; x.letterSpacing = '-1.4px'; say(x, it.title, 196, 146, w-236, 54, 40); x.fillStyle = 'rgba(244,244,245,.66)'; x.letterSpacing = '-.5px'; say(x, it.sub, 196, 204, w-236, 44, 32, 400); }), 260/1024];
 };
 // a small square of glass with only the window's icon: what a window looks like at rest on a phone, where there is no room for its words
-const drawMini = (it, pics) => canvas(256, 256, (x, w) => { round(x, 8, 8, w-16, w-16, 64); const g = x.createLinearGradient(0, 0, w, w); g.addColorStop(0, 'rgba(120,120,130,.7)'); g.addColorStop(1, 'rgba(52,52,58,.68)'); x.fillStyle = g; x.fill(); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke();
+const drawMini = (it, pics) => canvas(256, 256, (x, w) => { round(x, 8, 8, w-16, w-16, 64); const g = x.createLinearGradient(0, 0, w, w); g.addColorStop(0, 'rgba(120,120,130,.7)'); g.addColorStop(1, 'rgba(52,52,58,.68)'); x.fillStyle = g; x.fill(); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke(); marks(x, 8, 8, w-16, w-16, 64*.62, .7);
   round(x, 60, 60, 136, 136, 38); x.fillStyle = it.hot ? 'rgba(255,61,127,.26)' : 'rgba(255,255,255,.1)'; x.fill(); const i = pics[it.icon]; if (i) x.drawImage(i, 84, 84, 88, 88); });
 // the window that holds a band, at rest: the edges of the windows in it behind it, its icon, its name, how many there are and (full, on wide screens) the first of them
 const drawCover = (it, pics, full) => { const W = full ? 1024 : 640, H = full ? 266 : 204, y0 = full ? 42 : 34, s = full ? 1 : .78;
   return [canvas(W, H, (x, w, h) => {
     for (const [i, a] of [[2, .28], [1, .44]]) { round(x, 6+i*26*s+20*s, y0-i*15*s-4, w-12-i*52*s-40*s, 70*s, 34*s); x.fillStyle = `rgba(110,110,122,${a})`; x.fill(); x.lineWidth = 2.5; x.strokeStyle = `rgba(255,255,255,${a*.42})`; x.stroke(); }
-    round(x, 6, y0, w-12, h-y0-6, 46*s); const g = x.createLinearGradient(0, y0, w, h); g.addColorStop(0, 'rgba(128,128,140,.74)'); g.addColorStop(1, 'rgba(54,54,62,.72)'); x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = it.hot ? 'rgba(255,140,180,.5)' : 'rgba(255,255,255,.3)'; x.stroke();
+    round(x, 6, y0, w-12, h-y0-6, 46*s); const g = x.createLinearGradient(0, y0, w, h); g.addColorStop(0, 'rgba(128,128,140,.74)'); g.addColorStop(1, 'rgba(54,54,62,.72)'); x.fillStyle = g; x.fill(); x.lineWidth = 3; x.strokeStyle = it.hot ? 'rgba(255,140,180,.5)' : 'rgba(255,255,255,.3)'; x.stroke(); marks(x, 6, y0, w-12, h-y0-6, 46*s*.62, s);
     const b = full ? 136 : 106, bx = full ? 40 : 30, by = y0+(full ? 40 : 32); round(x, bx, by, b, b, b*.25); x.fillStyle = it.hot ? 'rgba(255,61,127,.26)' : 'rgba(255,255,255,.1)'; x.fill(); const i = pics[it.icon], is = b*.54; if (i) x.drawImage(i, bx+(b-is)/2, by+(b-is)/2, is, is);
     const tx = bx+b+(full ? 32 : 24), room = w-tx-(full ? 40 : 30); x.font = `500 ${full ? 34 : 32}px Host Grotesk`; const n = String(it.count), nw = x.measureText(n).width+(full ? 34 : 30), ph = full ? 52 : 48;
     x.fillStyle = '#F4F4F5'; x.letterSpacing = full ? '-1.6px' : '-1.2px'; say(x, it.label, tx, full ? y0+106 : y0+82, room-(full ? nw+18 : 0), full ? 74 : 64, 44); x.letterSpacing = '0px';
@@ -799,7 +804,7 @@ const wkBuild = () => quiet(() => {
   const plates = canvas(512, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#26222D'); g.addColorStop(1, '#131117'); x.fillStyle = g; x.fillRect(0, 0, w, h);
     x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 4; for (const [a, b, c2, d] of [[0, 84, w, 84], [0, 176, w, 176], [170, 0, 170, 84], [342, 0, 342, 84], [256, 84, 256, 176], [120, 176, 120, h], [392, 176, 392, h]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); }
     x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 2; for (const [a, b, c2, d] of [[0, 87, w, 87], [0, 179, w, 179], [173, 0, 173, 84], [345, 0, 345, 84], [259, 87, 259, 176]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); }
-    x.fillStyle = 'rgba(0,0,0,.55)'; for (let i = 0; i < 6; i++) { x.beginPath(); x.roundRect(30+i*18, 110, 9, 44, 4); x.fill(); x.beginPath(); x.roundRect(w-138+i*18, 110, 9, 44, 4); x.fill(); }
+    x.fillStyle = 'rgba(0,0,0,.55)'; for (let i = 0; i < 6; i++) { round(x, 30+i*18, 110, 9, 44, 4); x.fill(); round(x, w-138+i*18, 110, 9, 44, 4); x.fill(); }
     x.fillStyle = 'rgba(244,244,245,.28)'; x.font = '600 15px ui-monospace, Menlo, monospace'; x.fillText('KRISNA // FCD-01', 186, 40); x.fillText('HANDLE WITH <3', 186, 64);
     x.strokeStyle = 'rgba(255,61,127,.22)'; x.lineWidth = 6; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(140+i*30, h-14); x.lineTo(160+i*30, h-44); x.stroke(); } });
   const shell = new T.MeshStandardMaterial({map:plates, color:'#D8D4E0', roughness:.4, metalness:.55, ...cut}), dark = new T.MeshStandardMaterial({color:'#0D0B11', roughness:.5, metalness:.6, ...cut});
@@ -818,7 +823,7 @@ const wkBuild = () => quiet(() => {
   const y0 = H+.05; part(new T.BoxGeometry(W-.1, .014, .014), neon, 0, y0, D/2+.002); part(new T.BoxGeometry(W-.1, .014, .014), neon, 0, y0, -D/2-.002);
   for (const sx of [-1, 1]) { part(new T.BoxGeometry(.014, .014, D-.1), neon, sx*(W/2+.002), y0, 0); part(new T.BoxGeometry(.012, H-.12, .012), neon, sx*(W/2-.075), H/2+.06, D/2+.004); }
   // its display: a heart and LOCKED, then OPEN; the orange light beside it turns pink as it opens
-  const screen = open => canvas(256, 128, (x, w, h) => { x.fillStyle = 'rgba(12,6,14,.85)'; x.beginPath(); x.roundRect(6, 6, w-12, h-12, 16); x.fill(); x.strokeStyle = '#FF3D7F'; x.lineWidth = 4; x.shadowColor = '#FF3D7F'; x.shadowBlur = 12; x.stroke();
+  const screen = open => canvas(256, 128, (x, w, h) => { x.fillStyle = 'rgba(12,6,14,.85)'; round(x, 6, 6, w-12, h-12, 16); x.fill(); x.strokeStyle = '#FF3D7F'; x.lineWidth = 4; x.shadowColor = '#FF3D7F'; x.shadowBlur = 12; x.stroke();
     const cx = 62, cy = 58, k = 1.1; x.fillStyle = open ? '#FF3D7F' : 'transparent'; x.strokeStyle = '#FF3D7F'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx, cy+26*k); x.bezierCurveTo(cx-40*k, cy, cx-26*k, cy-26*k, cx, cy-10*k); x.bezierCurveTo(cx+26*k, cy-26*k, cx+40*k, cy, cx, cy+26*k); open ? x.fill() : x.stroke();
     x.shadowBlur = 8; x.fillStyle = '#FFE3EC'; x.font = '700 30px ui-monospace, Menlo, monospace'; x.textBaseline = 'middle'; x.fillText(open ? 'OPEN' : 'LOCKED', 108, 64); });
   const shut = screen(false), opened = screen(true), disp = part(new T.PlaneGeometry(.32, .16), new T.MeshBasicMaterial({map:shut, transparent:true, ...cut}), 0, H/2+.08, D/2+.006);
@@ -854,7 +859,7 @@ const wkBuild = () => quiet(() => {
       x.beginPath(); x.moveTo(m, m); x.lineTo(w-m-cutc, m); x.lineTo(w-m, m+cutc); x.lineTo(w-m, h-m); x.lineTo(m+cutc, h-m); x.lineTo(m, h-m-cutc); x.closePath();
       x.fillStyle = 'rgba(14,8,20,.82)'; x.fill(); x.shadowColor = col; x.shadowBlur = 18; x.strokeStyle = col; x.lineWidth = 5; x.stroke(); x.shadowBlur = 0;
       x.save(); x.clip(); x.fillStyle = 'rgba(255,255,255,.05)'; for (let y = m; y < h; y += 5) x.fillRect(0, y, w, 2); const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, col+'55'); gr.addColorStop(1, 'transparent'); x.fillStyle = gr; x.fillRect(0, 0, w, h*.5); x.restore();
-      x.fillStyle = col; x.beginPath(); x.roundRect(30, 30, 26, 8, 3); x.fill(); x.beginPath(); x.roundRect(30, 35, 46, 30, 5); x.fill();
+      x.fillStyle = col; round(x, 30, 30, 26, 8, 3); x.fill(); round(x, 30, 35, 46, 30, 5); x.fill();
       x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 15px ui-monospace, Menlo, monospace'; x.fillText(`DIR_0${j+1}`, 90, 56);
       x.fillStyle = '#FFFFFF'; x.font = `700 ${n.length > 9 ? 40 : 48}px "Host Grotesk", system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = col; x.shadowBlur = 14; x.fillText(n, w/2, h*.62); });
     const f = new T.Sprite(new T.SpriteMaterial({map:tex, transparent:true, depthWrite:false, depthTest:false})), glow = new T.Sprite(new T.SpriteMaterial({map:halo, color:new T.Color(col).multiplyScalar(1.6), blending:T.AdditiveBlending, transparent:true, depthWrite:false, depthTest:false}));
@@ -910,13 +915,13 @@ const plBuild = () => quiet(() => {
   const digit = t => canvas(512, 512, (x, w, h) => { x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${t.length > 1 ? 250 : 400}px "Host Grotesk", system-ui, sans-serif`;
     x.shadowColor = '#FF3D7F'; x.shadowBlur = 60; x.fillStyle = '#FF3D7F'; x.fillText(t, w/2, h*.54); x.shadowBlur = 0; x.lineWidth = 10; x.strokeStyle = '#FFE3EC'; x.strokeText(t, w/2, h*.54); x.fillStyle = 'rgba(255,61,127,.85)'; x.fillText(t, w/2, h*.54); });
   // the signs of the way in and home, each drawn once on its own card: arcade lettering, pink neon on a dark plate
-  const plate = (x, w, h, edge = '#FF3D7F') => { x.fillStyle = 'rgba(16,10,20,.86)'; x.beginPath(); x.roundRect(8, 8, w-16, h-16, 26); x.fill(); x.shadowColor = edge; x.shadowBlur = 24; x.lineWidth = 7; x.strokeStyle = edge; x.stroke(); x.shadowBlur = 0; };
+  const plate = (x, w, h, edge = '#FF3D7F') => { x.fillStyle = 'rgba(16,10,20,.86)'; round(x, 8, 8, w-16, h-16, 26); x.fill(); x.shadowColor = edge; x.shadowBlur = 24; x.lineWidth = 7; x.strokeStyle = edge; x.stroke(); x.shadowBlur = 0; };
   const word = (x, t, px, X, Y, fill = '#FFFFFF', glow = '#FF3D7F', font = '"Host Grotesk", system-ui, sans-serif', weight = 800) => { x.font = `${weight} ${px}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = glow; x.shadowBlur = px*.35; x.fillStyle = fill; x.fillText(t, X, Y); x.shadowBlur = 0; };
   const MONO = 'ui-monospace, Menlo, Consolas, monospace', card = (map, add = false) => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map, transparent:true, opacity:0, depthWrite:false, blending:add ? T.AdditiveBlending : T.NormalBlending})); m.visible = false; m.renderOrder = 3; ctFx.add(m); m.userData.aspect = map ? map.paint.w/map.paint.h : 1; return m; };
-  const sign = (big, small, col) => canvas(640, 380, (x, w, h) => { plate(x, w, h, col); word(x, big, 92, w/2, 128, col, col); x.fillStyle = '#05030a'; x.strokeStyle = col; x.lineWidth = 5; x.beginPath(); x.roundRect(w/2-110, 226, 220, 34, 17); x.fill(); x.stroke(); word(x, small, 34, w/2, 318, '#FFE3EC', 'transparent', MONO, 700); });
+  const sign = (big, small, col) => canvas(640, 380, (x, w, h) => { plate(x, w, h, col); word(x, big, 92, w/2, 128, col, col); x.fillStyle = '#05030a'; x.strokeStyle = col; x.lineWidth = 5; round(x, w/2-110, 226, 220, 34, 17); x.fill(); x.stroke(); word(x, small, 34, w/2, 318, '#FFE3EC', 'transparent', MONO, 700); });
   const box = canvas(512, 700, (x, w, h) => { x.shadowColor = '#FF3D7F'; x.shadowBlur = 26; x.strokeStyle = '#FF3D7F'; x.lineWidth = 16; x.lineCap = 'round'; const L = 110, m = 20;
     for (const [px, py, sx, sy] of [[m, m, 1, 1], [w-m, m, -1, 1], [m, h-m, 1, -1], [w-m, h-m, -1, -1]]) { x.beginPath(); x.moveTo(px, py+sy*L); x.lineTo(px, py); x.lineTo(px+sx*L, py); x.stroke(); }
-    x.shadowBlur = 0; x.fillStyle = '#FF3D7F'; x.beginPath(); x.roundRect(m+6, m+6, 96, 54, 12); x.fill(); word(x, 'P1', 40, m+54, m+34, '#160B10', 'transparent'); });
+    x.shadowBlur = 0; x.fillStyle = '#FF3D7F'; round(x, m+6, m+6, 96, 54, 12); x.fill(); word(x, 'P1', 40, m+54, m+34, '#160B10', 'transparent'); });
   plUI = {
     coin:(() => { const g = new T.Group(), r = .14, face = canvas(256, 256, (x, w, h) => { const gr = x.createRadialGradient(w*.4, h*.35, 10, w/2, h/2, w/2); gr.addColorStop(0, '#FFE9A8'); gr.addColorStop(.7, '#F2C15B'); gr.addColorStop(1, '#B77B1E'); x.fillStyle = gr; x.beginPath(); x.arc(w/2, h/2, w/2-4, 0, TAU); x.fill();
         x.lineWidth = 10; x.strokeStyle = '#FFF3CF'; x.beginPath(); x.arc(w/2, h/2, w/2-26, 0, TAU); x.stroke(); x.fillStyle = '#FF3D7F'; x.beginPath(); const cx = w/2, cy = h/2+8, k = 2.4; x.moveTo(cx, cy+26*k); x.bezierCurveTo(cx-40*k, cy, cx-26*k, cy-30*k, cx, cy-14*k); x.bezierCurveTo(cx+26*k, cy-30*k, cx+40*k, cy, cx, cy+26*k); x.fill(); });
@@ -928,11 +933,11 @@ const plBuild = () => quiet(() => {
     box:card(box, true),
     name:card(canvas(760, 200, (x, w, h) => { const gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#FF3D7F'); gr.addColorStop(1, '#B05CFF'); x.fillStyle = gr; x.beginPath(); x.moveTo(60, 18); x.lineTo(w-18, 18); x.lineTo(w-60, h-18); x.lineTo(18, h-18); x.closePath(); x.fill();
       word(x, 'KRISNA', 104, w/2, h*.44, '#FFFFFF', 'rgba(0,0,0,.4)', undefined, 900); word(x, 'FULL CYCLE DEVELOPER', 28, w/2, h*.8, '#FFE3EC', 'transparent', MONO, 700); })),
-    banner:card(canvas(1200, 330, (x, w, h) => { plate(x, w, h); word(x, 'STAGE 1', 52, w/2, 76, '#FFE3EC', 'transparent', MONO, 700); word(x, 'ARCADE', 150, w/2, 178); x.strokeStyle = '#FFE3EC'; x.lineWidth = 5; x.beginPath(); x.roundRect(170, 262, w-340, 34, 8); x.stroke(); })),
+    banner:card(canvas(1200, 330, (x, w, h) => { plate(x, w, h); word(x, 'STAGE 1', 52, w/2, 76, '#FFE3EC', 'transparent', MONO, 700); word(x, 'ARCADE', 150, w/2, 178); x.strokeStyle = '#FFE3EC'; x.lineWidth = 5; round(x, 170, 262, w-340, 34, 8); x.stroke(); })),
     bar:card(canvas(16, 16, (x, w, h) => { x.fillStyle = '#FF3D7F'; x.fillRect(0, 0, w, h); })),
     ready:card(canvas(900, 280, (x, w, h) => { x.font = 'italic 900 210px "Host Grotesk", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 22; x.lineJoin = 'round'; x.strokeStyle = '#FF3D7F'; x.shadowColor = '#FF3D7F'; x.shadowBlur = 40; x.strokeText('READY?', w/2, h/2); x.shadowBlur = 0; x.fillStyle = '#FFF3CF'; x.fillText('READY?', w/2, h/2); })),
-    save:card(canvas(760, 220, (x, w, h) => { plate(x, w, h); x.fillStyle = '#FF3D7F'; x.beginPath(); x.roundRect(46, 46, 128, 128, 14); x.fill(); x.fillStyle = '#160B10'; x.fillRect(78, 46, 64, 44); x.fillStyle = '#FFE3EC'; x.fillRect(66, 118, 88, 56);
-      word(x, 'SAVING…', 76, 470, 92, '#FFFFFF', '#FF3D7F', MONO, 800); x.strokeStyle = '#FFE3EC'; x.lineWidth = 4; x.beginPath(); x.roundRect(232, 150, 476, 26, 6); x.stroke(); })),
+    save:card(canvas(760, 220, (x, w, h) => { plate(x, w, h); x.fillStyle = '#FF3D7F'; round(x, 46, 46, 128, 128, 14); x.fill(); x.fillStyle = '#160B10'; x.fillRect(78, 46, 64, 44); x.fillStyle = '#FFE3EC'; x.fillRect(66, 118, 88, 56);
+      word(x, 'SAVING…', 76, 470, 92, '#FFFFFF', '#FF3D7F', MONO, 800); x.strokeStyle = '#FFE3EC'; x.lineWidth = 4; round(x, 232, 150, 476, 26, 6); x.stroke(); })),
     thanks:card(canvas(1300, 220, (x, w, h) => { plate(x, w, h); word(x, 'THANKS FOR PLAYING', 112, w/2, h/2+4); })),
   };
   plCount = ['3', '2', '1', 'GO!'].map(t => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map:digit(t), transparent:true, opacity:0, depthWrite:false, blending:T.AdditiveBlending})); m.visible = false; m.renderOrder = 2; ctFx.add(m); return m; });

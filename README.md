@@ -130,7 +130,7 @@ How far the camera stands back is in the camera of `frame` in `studio/js/scene.j
 
 ## Shapes
 
-Nothing is a plain rounded box: panels (the About me cards, the inventory, the item's card, the frequencies, the Arcade's games, a game's card, the toast) have two corners cut, their cut edges drawn in, pink brackets on the other two corners and a short pink mark on the top edge; on phones the sheets along the bottom have both top corners cut. Buttons, tabs, slots, fields, chips and pictures have a small cut at the top right and bottom left, and their focus rings are drawn inside. All of it is the last block of `style.css`; sizes and layout are untouched by it.
+Nothing is a plain rounded box: panels (the About me cards, the inventory, the item's card, the frequencies, the Arcade's games, a game's card, the toast) have two corners cut, their cut edges drawn in, pink brackets on the other two corners and a short pink mark on the top edge; on phones the sheets along the bottom have both top corners cut. Buttons, tabs, slots, fields, chips and pictures have a small cut at the top right and bottom left, and their focus rings are drawn inside. All of it is the last block of `style.css`; sizes and layout are untouched by it. The panels floating in the scene follow the same shapes: the project cards, About me's windows and Play's signs are drawn with `round` (a box with its top right and bottom left cut) and `marks` (the pink brackets and stroke) in `studio/js/scene.js`, and the still pictures `media/wide.webp` and `media/tall.webp` are drawn from the same scene.
 
 ## Skip
 
