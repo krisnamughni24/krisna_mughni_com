@@ -649,6 +649,10 @@ export const PIN = 5, PBACK = 1.9;
 const COUNT = [.9, 1.6, 2.3], GO = 3;
 // home asked for on the way: during the wind-up he settles back where he is (undo, UNDO seconds); once he has sprung, the way home takes over as soon as
 // he is off the screen, from the point where the way home has him off it too (skip); once he is coming back in, he arrives first
+// on a tall picture the page says where in its height he is to be framed in the Arcade (plBox: top and bottom, as parts of the height from the top), the room
+// between the title and the games; he is fitted into it, whole and in its middle. SPAN and OFF: how tall he is and how far his middle sits below the point the
+// camera looks at, as parts of the picture's height, at the framing he has without a box
+let plBox = null; const SPAN = .47, OFF = .06, plFit = () => { const f = clamp(SPAN/((plBox[1]-plBox[0])*.86), .55, 3); return {f, k:(plBox[0]+plBox[1])/2-.5-OFF/f}; };
 const PL = {t0:1e12, back:1e12, skip:0, undo:1e12, from:0, ph:0, trail:[], ghost:0}, POFF = 11, PMID = 1.5, UNDO = .7, PL0 = {t0:1e12, back:1e12, skip:0, undo:1e12};
 const plNow = () => { if (PL.t0 > 1e11) return null; if (PL.undo < 1e11) return {part:'undo', c:now-PL.undo, from:PL.from};
   const c = now-PL.t0; return now >= PL.back ? {part:'back', c:now-PL.back+PL.skip} : c < PIN ? {part:'in', c} : {part:'away', c:c-PIN}; };
@@ -774,7 +778,7 @@ const frame = (dt, draw = true) => {
   let d, a, e, x, y, roll; if (!A) { const at = head(); d = S.dist(u); a = S.az(u); e = S.el(u); x = S.x(u)+at.x*S.follow(u); y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); roll = S.roll(u); y -= WK.peek*2*d*Math.tan(cam.fov*Math.PI/360)*pick(.22, .21);
     // See my work: the camera stands back, so that he is seen whole between the inventory and the item, as in a game's equipment screen
     const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22);
-    if (PQ) { d *= (1-PS.near)*(1+PS.frame*pick(.62, .95)); x += PS.x*.25; const k = PS.shake; if (k > 0) { roll += k*.05*Math.sin(now*61); x += k*.07*Math.sin(now*53+1); y += k*.06*Math.sin(now*47+2); } }
+    if (PQ) { d *= (1-PS.near)*(1+PS.frame*pick(.62, .95))*(port && plBox ? mix(1, plFit().f, PS.frame) : 1); x += PS.x*.25; const k = PS.shake; if (k > 0) { roll += k*.05*Math.sin(now*61); x += k*.07*Math.sin(now*53+1); y += k*.06*Math.sin(now*47+2); } }
     if (CQ) { y += CS.cam; d *= CS.far*(1+CS.frame*pick(.3, .95)); e += CS.el; x += CS.x*pick(.5, .85); cam.fov += CS.fov; roll += CS.roll*.12; const k = CS.shake; if (k > 0) { roll += k*.07*Math.sin(now*61); x += k*.1*Math.sin(now*53+1); y += k*.09*Math.sin(now*47+2); } } }
   else { const kk = A.part === 'away' ? IN : A.k, sway = Math.sin(TAU*Q.b/AWAY)*.04; d = v.dist(kk); a = v.az(kk)+sway*Q.m; e = v.el(kk); x = v.tx(kk); cam.fov = v.fov(kk); roll = v.roll(kk);
     // falling in, the camera lets him drop away from the cards, then catches up with him; in the empty space it frames him beside the text
@@ -783,14 +787,15 @@ const frame = (dt, draw = true) => {
   cam.updateProjectionMatrix(); cam.position.set(x+Math.sin(a)*Math.cos(e)*d, y+Math.sin(e)*d, Math.cos(a)*Math.cos(e)*d); cam.lookAt(x, y, 0); cam.rotateZ(roll);
   // See my work: he glides to where the page asks (WK.cx, in the drawing's -1..1): the middle, or between the inventory and the item's card while it is open
   // Contact me: in the space he is framed left of the middle on wide pictures, beside the frequencies, and high on tall ones, above them
-  if (PQ) { const s = PS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(.33, -.13)*h*cam.aspect); cam.translateY(s*pick(-.075, -.14)*h); } }
+  if (PQ) { const s = PS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { if (port && plBox) cam.translateY(s*plFit().k*h); else { cam.translateX(s*pick(.33, -.13)*h*cam.aspect); cam.translateY(s*pick(-.075, -.14)*h); } } }
   if (CQ) { const s = CS.frame, h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*pick(ASIDE, 0)*h*cam.aspect); cam.translateY(s*pick(.03, -.2)*h); } }
   if (!A && WK.k > 0 && Math.abs(WK.sx) > 1e-4) { const sb = WK.k*WK.k*(3-2*WK.k); cam.translateX(-sb*WK.sx*d*Math.tan(cam.fov*Math.PI/360)*cam.aspect); }
   // on wide screens, swimming in the empty space, he is framed left of the middle and a little low, at the height of the words beside him, which have the right
   // (ASIDE and LOWER: how far, as parts of the picture's width and height)
   if (A && !port) { const s = A.part === 'in' ? smooth(A.k, 7.6, 9.6) : A.part === 'away' ? 1 : 1-smooth(A.k, .05, 1.4), h = 2*d*Math.tan(cam.fov*Math.PI/360); if (s > 0) { cam.translateX(s*ASIDE*h*cam.aspect); cam.translateY(s*LOWER*h); } }
   glide(A, A ? Q.y : 0, dt, a);
-  { const far = 14, q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); for (const [m, f] of [[back, far], [deep, far-.1]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, 0, -f).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(q*f/far, q*f/far, 1); } }
+  // (the backdrops stay behind him however far the camera stands back, as it does to fit him into the room the Arcade leaves on a phone)
+  { const far = Math.max(14, cam.position.distanceTo(boy?.g.position ?? C3.set(0, 0, 0))+5), q = 2*far*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect, 1); for (const [m, f] of [[back, far], [deep, far-.1]]) { m.quaternion.copy(cam.quaternion); m.position.set(0, 0, -f).applyQuaternion(cam.quaternion).add(cam.position); m.scale.set(q*f/far, q*f/far, 1); } }
   ctDraw(CQ, CS, dt); plDraw(PQ && {...PQ, s:PS});
   comp.render();
 };
@@ -903,6 +908,7 @@ window.studio = {
     Object.assign(PL, {back:q.part === 'in' ? PL.t0+PIN : now, skip:0}); return true; },
   // Play shut at once (another part of the site was asked for)
   arcadeOff() { Object.assign(PL, PL0); },
+  arcadeBox(t, b) { plBox = t == null || !(b > t) ? null : [t, b]; },
   // where Play is: null, or {part, c}
   pl() { const q = plNow(); return q && {part:q.part, c:q.c}; },
   // when the way home, once asked for, starts (seconds from now; 0 if it has) and where in it (skip), for its sound
