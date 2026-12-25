@@ -7,6 +7,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {Pass, FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const LOOP = 6, INTRO = 146/24; // seconds. Time 0 is the first frame of the loop; the entrance runs from -INTRO to 0
 // once it is over he waves to the visitor, for WAVE seconds before the page counts him as resting
@@ -751,24 +752,27 @@ const wkK = c => clamp(c/1.2), wkCardIn = (c, i) => smooth(c, 4.4+i*.08, 5.1+i*.
 // where it is: null while shut; part ('in', 'away', 'back' or 'quick') and c, seconds into that part
 const wkNow = () => { if (WK.t0 > 1e11) return null; if (WK.qs < 1e11) return {part:'quick', c:now-WK.qs}; const b = now-WK.b0, c = now-WK.t0;
   return b >= 0 ? {part:'back', c:b} : c < WIN ? {part:'in', c} : {part:'away', c:c-WIN}; };
-// everything that follows from it: the camera (k), the chest (where it drops from: y, its squash, spin, presence, the lid, the glow and the beam), how far each
+// everything that follows from it: the camera (k), the chest (where it drops from: y, slowing on its thrusters: thrust; its squash, spin and tilt, presence, how
+// far it is dissolved into a wireframe: cut, the lid, the glow and the beam), how far each
 // card has gone into it (card(i)), each folder's flight (fold[j]: 0..1, or -1 off) and whether its tab is lit (got[j]), his float over to it and back (go) and
-// how far he turns to it (turn), the inventory's frame (inv), the skills (skill) and the items (ready), the shake as it lands, and the sparkles (pop)
+// how far he turns to it (turn), the inventory's frame (inv), the skills (skill) and the items (ready), and the shake as it lands
 const wkAt = q => {
   const c = q.c, I = q.part === 'in', W = q.part === 'away', B = q.part === 'back', Qk = q.part === 'quick', s = {fold:[-1, -1, -1, -1], got:[0, 0, 0, 0]};
   const cIn = I ? c : W ? WIN : WK.cb, Z = WK.q0; // cIn: where the way in was (or had got to when home began); Z: how things were when it was called off
-  if (Qk) return Object.assign(s, {k:Z.k*(1-clamp(c/1.1)), y:Z.y, spin:0, bounce:0, squash:0, shake:0, dust:0, dustT:9, chest:Z.chest*(1-smooth(c, 0, .45)), pop:0, popT:-1, lid:Z.lid, click:0,
+  if (Qk) return Object.assign(s, {k:Z.k*(1-clamp(c/1.1)), y:Z.y, spin:0, tilt:0, thrust:0, bounce:0, squash:0, shake:0, dust:0, dustT:9, chest:Z.chest, cut:Math.max(Z.cut, smooth(c, 0, .5)), lid:Z.lid, click:0,
     glow:Z.glow*(1-clamp(c/.4)), beam:Z.beam*(1-clamp(c/.3)), card:i => Z.card[i]*(1-smooth(c, i*.03, .8+i*.03)), inv:0, skill:0, ready:0, go:Z.go*(1-clamp(c/.8)), turn:Z.turn*(1-clamp(c/.6)), down:0, hold:0, room:Z.room*(1-clamp(c/1.1))});
   s.k = I ? wkK(c) : W ? 1 : 1-smooth(c, 5, 6);
-  const land = 1.95; s.y = I && c < land ? 4.6*(1-((clamp((c-1.2)/(land-1.2)))**2)) : 0; s.spin = I && c < land ? (1-clamp((c-1.2)/(land-1.2)))*1.4 : 0;
-  const since = I ? c-land : 99; s.bounce = since > 0 ? .1*Math.abs(Math.sin(since*10))*Math.exp(-since*7) : 0; s.squash = since > 0 ? .14*Math.exp(-since*11)*Math.cos(since*30) : 0;
+  const land = 1.95, fk = clamp((c-1.2)/(land-1.2)); s.y = I && c < land ? 4.6*(1-fk)**2.2 : 0; s.spin = I && c < land ? (1-fk)**2*.9 : 0; s.tilt = I && c < land ? Math.sin(c*7)*.05*(1-fk) : 0;
+  s.thrust = I ? smooth(c, 1.15, 1.35)*(1-smooth(c, 1.9, 2.1))*(.6+.4*smooth(c, 1.5, 1.9)) : 0;
+  const since = I ? c-land : 99; s.bounce = since > 0 ? .04*Math.abs(Math.sin(since*12))*Math.exp(-since*8) : 0; s.squash = since > 0 ? .07*Math.exp(-since*12)*Math.cos(since*32) : 0;
   s.shake = since > 0 ? Math.exp(-since*9)*smooth(since, 0, .03) : 0; s.dust = since > -.02 && since < 1.4 ? smooth(since, -.02, .05) : 0; s.dustT = Math.max(0, since);
-  // (on tall pictures there is no room for it once the camera comes back in: it shrinks away as he settles, and comes back at the start of the way home)
-  s.chest = (I ? wkChest(c) : W ? 1 : 1-smooth(c, 3.9, 4.3))*(port ? (I ? 1-smooth(c, 10.4, 11) : W ? 0 : smooth(c, 0, .35)) : 1); s.pop = B ? smooth(c, 3.5, 3.62)*(1-smooth(c, 3.62, 4.3)) : 0; s.popT = B ? c-3.5 : -1;
+  // it dissolves into a wireframe from the top down at the end of the way home; on tall pictures, where there is no room for it once the camera comes back in,
+  // also as he settles, and it is made again from the bottom up at the start of the way home
+  s.chest = I ? wkChest(c) : 1; s.cut = I ? (port ? smooth(c, 10.4, 11) : 0) : W ? (port ? 1 : 0) : Math.max(port ? 1-smooth(c, 0, .45) : 0, smooth(c, 3.45, 4.2));
   const lidIn = t => { const k = clamp((t-3.5)/.75); return k <= 0 ? 0 : 1+2.2*(k-1)**3+1.2*(k-1)**2; }; // opens with a little overshoot
   s.lid = I ? lidIn(c) : W ? 1 : B ? lidIn(cIn)*(c < 2.6 ? 1 : 1-easeIn(clamp((c-2.6)/.6))) : 0; s.click = B ? Math.exp(-Math.max(0, c-3.2)*8)*smooth(c, 3.19, 3.22) : 0;
   s.glow = (I ? smooth(c, 3.55, 4.05)*(1+.9*Math.exp(-Math.max(0, c-4.1)*1.6)) : W ? 1 : smooth(cIn, 3.55, 4.05)*(1-smooth(c, 2.55, 3.15)))*.55;
-  s.beam = I ? smooth(c, 3.6, 4.1)*(.35+.65*(1-smooth(c, 5.6, 9.4))) : W ? .35 : .35*smooth(cIn, 3.6, 4.1)*(1-smooth(c, 2.5, 3));
+  s.beam = I ? smooth(c, 3.6, 4.1)*(.3+.7*(1-smooth(c, 5.6, 9.4))) : W ? .3 : .3*smooth(cIn, 3.6, 4.1)*(1-smooth(c, 2.5, 3));
   s.card = i => I ? wkCardIn(c, i) : W ? 1 : wkCardIn(cIn, i)*(1-smooth(c, 3.6+i*.05, 4.5+i*.05));
   for (let j = 0; j < 4; j++) { if (I) { const p = (c-WF.S[j])/WF.D[j]; s.fold[j] = p > 0 && p < 1 ? p : -1; s.got[j] = +(p >= 1); }
     else if (W) s.got[j] = 1; else if (B) { const p = 1-(c-WF.B[j])/WF.BD; s.fold[j] = p > 0 && p < 1 ? p : -1; s.got[j] = +(p >= 1); } }
@@ -781,72 +785,110 @@ const wkAt = q => {
   s.room = I ? smooth(c, 1, 1.9)*(1-smooth(c, 9.6, 11.4)) : B ? smooth(c, .1, 1)*(1-smooth(c, 4.6, 5.6)) : 0;
   return s;
 };
-// the chest, the light and dust round it, the four folders and the sparkles (made the first time it opens)
+// the crate, the light and steam round it, the four folders and the sparks (made when the scene loads, hidden): a sci-fi supply crate in his own look, matte
+// black armour with straps and silver buckles like his suit, pink neon seams like his curl, the orange light of the tag at his belt, a heart on its display
 let wkC = null;
 const WCOL = ['#5AA8FF', '#F5B84B', '#B67CFF', '#B67CFF'], WNAME = ['Gurita Bisnis', 'GameDev', 'R&D', 'E-Learning'];
+// where it is cut, in the world's height: below the cut it is solid, above it a pink wireframe (as he is made in the entrance)
+const WSOLID = new T.Plane(new T.Vector3(0, -1, 0), 99), WWIRE = new T.Plane(new T.Vector3(0, 1, 0), -99);
 const wkBuild = () => quiet(() => {
   if (wkC) return;
-  const wood = canvas(512, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5A3152'); g.addColorStop(1, '#2E1830'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    x.strokeStyle = 'rgba(10,4,12,.55)'; x.lineWidth = 5; for (let i = 1; i < 6; i++) { x.beginPath(); x.moveTo(0, i*h/6); x.lineTo(w, i*h/6); x.stroke(); }
-    x.strokeStyle = 'rgba(255,190,220,.06)'; x.lineWidth = 2; for (let i = 0; i < 40; i++) { const y = (i*37)%h; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(w*.3, y+6, w*.6, y-6, w, y+3); x.stroke(); } });
-  const W = .95, D = .6, H = .46, R = D/2, woodM = new T.MeshStandardMaterial({map:wood, roughness:.62, metalness:.05}), gold = new T.MeshStandardMaterial({color:'#F5B84B', roughness:.28, metalness:.95, emissive:'#5A3A08', emissiveIntensity:.35});
-  const g = new T.Group(), body = new T.Group(); g.add(body);
-  const box = new T.Mesh(new T.BoxGeometry(W, H, D), woodM); box.position.y = H/2; body.add(box);
-  for (const x of [-.31, .31]) { const b = new T.Mesh(new T.BoxGeometry(.075, H+.01, D+.02), gold); b.position.set(x, H/2, 0); body.add(b); }
-  for (const y of [.025, H-.02]) { const b = new T.Mesh(new T.BoxGeometry(W+.03, .05, D+.03), gold); b.position.y = y; body.add(b); }
-  // the inside: dark, with the golden light at the top
-  const inner = new T.Mesh(new T.PlaneGeometry(W-.06, D-.06), new T.MeshBasicMaterial({color:'#120610'})); inner.rotation.x = -Math.PI/2; inner.position.y = H-.005; body.add(inner);
+  const W = .95, H = .42, D = .6, LH = .13, cut = {clippingPlanes:[WSOLID]};
+  // the armour: dark plates with seams, vents, a stencilled name and faint chevrons
+  const plates = canvas(512, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#26222D'); g.addColorStop(1, '#131117'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 4; for (const [a, b, c2, d] of [[0, 84, w, 84], [0, 176, w, 176], [170, 0, 170, 84], [342, 0, 342, 84], [256, 84, 256, 176], [120, 176, 120, h], [392, 176, 392, h]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); }
+    x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 2; for (const [a, b, c2, d] of [[0, 87, w, 87], [0, 179, w, 179], [173, 0, 173, 84], [345, 0, 345, 84], [259, 87, 259, 176]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); }
+    x.fillStyle = 'rgba(0,0,0,.55)'; for (let i = 0; i < 6; i++) { x.beginPath(); x.roundRect(30+i*18, 110, 9, 44, 4); x.fill(); x.beginPath(); x.roundRect(w-138+i*18, 110, 9, 44, 4); x.fill(); }
+    x.fillStyle = 'rgba(244,244,245,.28)'; x.font = '600 15px ui-monospace, Menlo, monospace'; x.fillText('KRISNA // FCD-01', 186, 40); x.fillText('HANDLE WITH <3', 186, 64);
+    x.strokeStyle = 'rgba(255,61,127,.22)'; x.lineWidth = 6; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(140+i*30, h-14); x.lineTo(160+i*30, h-44); x.stroke(); } });
+  const shell = new T.MeshStandardMaterial({map:plates, color:'#D8D4E0', roughness:.4, metalness:.55, ...cut}), dark = new T.MeshStandardMaterial({color:'#0D0B11', roughness:.5, metalness:.6, ...cut});
+  const strap = new T.MeshStandardMaterial({color:'#2A2730', roughness:.75, metalness:.15, ...cut}), steel = new T.MeshStandardMaterial({color:'#B9B6C2', roughness:.25, metalness:1, ...cut});
+  const neon = new T.MeshBasicMaterial({color:PINK.clone().multiplyScalar(2.2), ...cut}), led = new T.MeshBasicMaterial({color:'#FF8A3D', ...cut});
+  const g = new T.Group(), body = new T.Group(); g.add(body); const wires = [], wireM = new T.LineBasicMaterial({color:PINK.clone(), clippingPlanes:[WWIRE]}); wireM.userData.k = 0;
+  // (wire: its outline as a box of the same size, a line along each edge and across each face)
+  const outline = p => { const b = p.boundingBox, [x0, y0, z0] = b.min.toArray(), [x1, y1, z1] = b.max.toArray(), xm = (x0+x1)/2, ym = (y0+y1)/2, v = [];
+    const L = (a, c) => v.push(...a, ...c); for (const y of [y0, y1]) { L([x0, y, z0], [x1, y, z0]); L([x0, y, z1], [x1, y, z1]); L([x0, y, z0], [x0, y, z1]); L([x1, y, z0], [x1, y, z1]); }
+    for (const x of [x0, x1]) for (const z of [z0, z1]) L([x, y0, z], [x, y1, z]); L([xm, y0, z1], [xm, y1, z1]); L([x0, ym, z1], [x1, ym, z1]); L([xm, y1, z0], [xm, y1, z1]); L([x0, ym, z0], [x0, ym, z1]); L([x1, ym, z0], [x1, ym, z1]);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); return g; };
+  const part = (geo, m, x, y, z, to = body, wire = false) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); to.add(o); if (wire) { geo.computeBoundingBox(); const l = new T.LineSegments(outline(geo), wireM); o.add(l); wires.push(l); } return o; };
+  part(new RoundedBoxGeometry(W, H, D, 2, .035), shell, 0, H/2+.06, 0, body, true);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { part(new RoundedBoxGeometry(.08, H+.03, .08, 2, .02), dark, sx*(W/2-.02), H/2+.06, sz*(D/2-.02), body, true); part(new T.CylinderGeometry(.045, .055, .06, 16), dark, sx*(W/2-.1), .03, sz*(D/2-.1)); }
+  // its neon: a ring under the lid and a line down each front corner
+  const y0 = H+.05; part(new T.BoxGeometry(W-.1, .014, .014), neon, 0, y0, D/2+.002); part(new T.BoxGeometry(W-.1, .014, .014), neon, 0, y0, -D/2-.002);
+  for (const sx of [-1, 1]) { part(new T.BoxGeometry(.014, .014, D-.1), neon, sx*(W/2+.002), y0, 0); part(new T.BoxGeometry(.012, H-.12, .012), neon, sx*(W/2-.075), H/2+.06, D/2+.004); }
+  // its display: a heart and LOCKED, then OPEN; the orange light beside it turns pink as it opens
+  const screen = open => canvas(256, 128, (x, w, h) => { x.fillStyle = 'rgba(12,6,14,.85)'; x.beginPath(); x.roundRect(6, 6, w-12, h-12, 16); x.fill(); x.strokeStyle = '#FF3D7F'; x.lineWidth = 4; x.shadowColor = '#FF3D7F'; x.shadowBlur = 12; x.stroke();
+    const cx = 62, cy = 58, k = 1.1; x.fillStyle = open ? '#FF3D7F' : 'transparent'; x.strokeStyle = '#FF3D7F'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx, cy+26*k); x.bezierCurveTo(cx-40*k, cy, cx-26*k, cy-26*k, cx, cy-10*k); x.bezierCurveTo(cx+26*k, cy-26*k, cx+40*k, cy, cx, cy+26*k); open ? x.fill() : x.stroke();
+    x.shadowBlur = 8; x.fillStyle = '#FFE3EC'; x.font = '700 30px ui-monospace, Menlo, monospace'; x.textBaseline = 'middle'; x.fillText(open ? 'OPEN' : 'LOCKED', 108, 64); });
+  const shut = screen(false), opened = screen(true), disp = part(new T.PlaneGeometry(.32, .16), new T.MeshBasicMaterial({map:shut, transparent:true, ...cut}), 0, H/2+.08, D/2+.006);
+  const lamp = part(new T.BoxGeometry(.035, .035, .012), led, -.26, H/2+.08, D/2+.008);
+  // the lid: two halves that unlock, rise and slide apart, each with a strap and a silver buckle like those of his suit, and the neon seam between them
+  const halves = [-1, 1].map(sx => { const h = new T.Group(); h.position.set(sx*W/4, H+.06+LH/2, 0); body.add(h);
+    part(new RoundedBoxGeometry(W/2-.006, LH, D, 2, .03), shell, 0, 0, 0, h, true); part(new T.BoxGeometry(.075, .008, D+.012), strap, sx*.07, LH/2+.002, 0, h);
+    part(new T.BoxGeometry(.075, LH*.7, .008), strap, sx*.07, 0, D/2+.004, h); part(new T.BoxGeometry(.09, .05, .02), steel, sx*.07, -.005, D/2+.012, h); part(new T.BoxGeometry(.04, .02, .024), dark, sx*.07, -.005, D/2+.016, h); return h; });
+  const seam = part(new T.BoxGeometry(.012, .012, D-.06), neon, 0, H+.06+LH+.004, 0);
+  // the inside: dark, with the pink light at the top, and the light rising out of it as a hologram, its scan lines running up, rings rising through it
+  const inner = part(new T.PlaneGeometry(W-.1, D-.1), new T.MeshBasicMaterial({color:'#0B0510', ...cut}), 0, H+.055, 0); inner.rotation.x = -Math.PI/2;
   const halo = canvas(256, 256, (x, w) => { const r = x.createRadialGradient(w/2, w/2, 0, w/2, w/2, w/2); for (const [k, o] of [[0, 1], [.25, .7], [.6, .18], [1, 0]]) r.addColorStop(k, `rgba(255,255,255,${o})`); x.fillStyle = r; x.fillRect(0, 0, w, w); });
-  const shine = new T.Mesh(new T.PlaneGeometry(W*1.25, D*1.6), new T.MeshBasicMaterial({map:halo, color:'#FFC76A', blending:T.AdditiveBlending, transparent:true, opacity:0, depthWrite:false})); shine.rotation.x = -Math.PI/2; shine.position.y = H+.01; body.add(shine);
-  const ray = canvas(64, 256, (x, w, h) => { const r = x.createLinearGradient(0, h, 0, 0); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h); });
-  const beam = new T.Mesh(new T.CylinderGeometry(.56, .4, 2.2, 32, 1, true), new T.MeshBasicMaterial({map:ray, color:'#FFCF7A', blending:T.AdditiveBlending, transparent:true, opacity:0, depthWrite:false, side:T.DoubleSide})); beam.position.y = H+1.1; body.add(beam);
-  // the lid: a half round, hinged at the back
-  const lid = new T.Group(); lid.position.set(0, H, -R); body.add(lid);
-  const top = new T.Mesh(new T.CylinderGeometry(R, R, W, 28, 1, false, 0, Math.PI), woodM.clone()); top.material.side = T.DoubleSide; top.rotation.set(0, 0, Math.PI/2); top.rotation.order = 'ZXY'; top.position.set(0, 0, R); lid.add(top);
-  for (const x of [-.31, .31]) { const b = new T.Mesh(new T.CylinderGeometry(R+.012, R+.012, .075, 28, 1, true, 0, Math.PI), gold); b.rotation.set(0, 0, Math.PI/2); b.position.set(x, 0, R); lid.add(b); }
-  const lip = new T.Mesh(new T.BoxGeometry(W+.03, .04, .05), gold); lip.position.set(0, .01, D); lid.add(lip);
-  // the lock: a gold plate with a pink heart
-  const heart = canvas(128, 128, (x, w) => { x.fillStyle = '#FF3D7F'; x.shadowColor = '#FF3D7F'; x.shadowBlur = 14; const cx = w/2, cy = 56, k = 1.5; x.beginPath(); x.moveTo(cx, cy+26*k); x.bezierCurveTo(cx-40*k, cy, cx-26*k, cy-26*k, cx, cy-10*k); x.bezierCurveTo(cx+26*k, cy-26*k, cx+40*k, cy, cx, cy+26*k); x.fill(); });
-  const plateM = new T.Mesh(new T.BoxGeometry(.16, .17, .03), gold); plateM.position.set(0, -.04, D+.02); lid.add(plateM);
-  const lock = new T.Mesh(new T.PlaneGeometry(.12, .12), new T.MeshBasicMaterial({map:heart, transparent:true, depthWrite:false})); lock.position.set(0, -.035, D+.037); lid.add(lock);
-  // (in the scene itself, not the stage, which is made again when the screen turns; its light is the ember, free while See my work is open)
-  g.visible = false; sc.add(g);
-  // the dust as it lands, the sparkles as it opens and as it vanishes (points in ctFx, so drawn only in the full picture)
+  const shine = part(new T.PlaneGeometry(W*1.1, D*1.4), new T.MeshBasicMaterial({map:halo, color:'#FF7FB4', blending:T.AdditiveBlending, transparent:true, opacity:0, depthWrite:false}), 0, H+.065, 0); shine.rotation.x = -Math.PI/2;
+  const holo = canvas(64, 256, (x, w, h) => { for (let y = 0; y < h; y++) { const fade = (1-y/h)**1.4*(.55+.45*((y % 8) < 3 ? 1 : .25)); x.fillStyle = `rgba(255,255,255,${fade})`; x.fillRect(0, h-1-y, w, 1); } }); holo.wrapT = T.RepeatWrapping;
+  const beam = part(new T.CylinderGeometry(.42, .34, 2, 40, 1, true), new T.MeshBasicMaterial({map:holo, color:'#FF5FA8', blending:T.AdditiveBlending, transparent:true, opacity:0, depthWrite:false, side:T.DoubleSide}), 0, H+.06+1, 0);
+  const rings = [0, 1, 2].map(() => { const r = part(new T.RingGeometry(.34, .365, 56), new T.MeshBasicMaterial({color:PINK.clone().multiplyScalar(1.6), blending:T.AdditiveBlending, transparent:true, opacity:0, depthWrite:false, side:T.DoubleSide}), 0, H, 0); r.rotation.x = -Math.PI/2; return r; });
+  // thrusters under its four feet, for the drop
+  const flameT = canvas(64, 128, (x, w, h) => { const r = x.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,170,120,.9)'); r.addColorStop(.6, 'rgba(255,61,127,.45)'); r.addColorStop(1, 'rgba(255,61,127,0)'); x.fillStyle = r; x.beginPath(); x.moveTo(w*.2, 0); x.lineTo(w*.8, 0); x.lineTo(w/2, h); x.fill(); });
+  const flames = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const f = new T.Sprite(new T.SpriteMaterial({map:flameT, blending:T.AdditiveBlending, transparent:true, depthWrite:false})); f.center.set(.5, 1); f.position.set(sx*(W/2-.1), 0, sz*(D/2-.1)); body.add(f); flames.push(f); }
+  g.visible = false; sc.add(g); // (in the scene itself, not the stage, which is made again when the screen turns; its light is the ember, free while See my work is open)
+  // the steam as it lands, the ring of its landing on the floor, and the sparks: square, like bits, rising as it opens and flying off as it dissolves
   const dot = canvas(64, 64, (x, w) => { const r = x.createRadialGradient(w/2, w/2, 0, w/2, w/2, w/2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.4, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, w, w); });
-  let sd = 7; const rnd = () => (sd = sd*16807%2147483647)/2147483647, N = 90, M = 140;
-  const dust = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({map:dot, color:'#C9B8C6', size:.22, transparent:true, opacity:0, depthWrite:false})); dust.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(N*3), 3));
-  const dustV = Array.from({length:N}, () => { const a = rnd()*TAU, v = .6+rnd()*1.6; return [Math.cos(a)*v, .15+rnd()*.5, Math.sin(a)*v*.7]; });
-  const glit = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({map:dot, size:.09, vertexColors:true, blending:T.AdditiveBlending, transparent:true, opacity:0, depthWrite:false}));
-  glit.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(M*3), 3)); const gc = new Float32Array(M*3); for (let i = 0; i < M; i++) { const p = rnd() < .25; gc.set(p ? [1, .35, .6] : [1, .8, .42], i*3); } glit.geometry.setAttribute('color', new T.BufferAttribute(gc, 3));
+  let sd = 7; const rnd = () => (sd = sd*16807%2147483647)/2147483647, N = 90, M = 160;
+  const dust = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({map:dot, color:'#D9D2E6', size:.22, transparent:true, opacity:0, depthWrite:false})); dust.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(N*3), 3));
+  const dustV = Array.from({length:N}, () => { const a = rnd()*TAU, v = .5+rnd()*1.4; return [Math.cos(a)*v, .3+rnd()*.9, Math.sin(a)*v*.7]; });
+  const glit = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({size:.045, vertexColors:true, blending:T.AdditiveBlending, transparent:true, opacity:0, depthWrite:false}));
+  glit.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(M*3), 3)); const gc = new Float32Array(M*3); for (let i = 0; i < M; i++) { const r = rnd(); gc.set(r < .55 ? [1, .3, .55] : r < .8 ? [.75, .5, 1] : [1, .9, .95], i*3); } glit.geometry.setAttribute('color', new T.BufferAttribute(gc, 3));
   const glitV = Array.from({length:M}, () => { const a = rnd()*TAU, r = rnd(); return [Math.cos(a)*r*.9, 1.4+rnd()*2.6, Math.sin(a)*r*.6, rnd()]; });
-  ctFx.add(dust, glit);
-  // the folders: a folder in its colour with its name, and a glow behind it
-  const folders = WNAME.map((n, j) => { const col = WCOL[j], tex = canvas(320, 256, (x, w, h) => {
-      x.fillStyle = col; x.globalAlpha = .75; x.beginPath(); x.roundRect(18, 26, 120, 50, 14); x.fill(); x.globalAlpha = 1;
-      const gr = x.createLinearGradient(0, 50, 0, h-14); gr.addColorStop(0, col); gr.addColorStop(1, '#1A1020'); x.fillStyle = gr; x.beginPath(); x.roundRect(14, 52, w-28, h-66, 22); x.fill();
-      x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke(); x.fillStyle = '#FFFFFF'; x.font = `700 ${n.length > 9 ? 40 : 48}px "Host Grotesk", system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 10; x.fillText(n, w/2, h*.6); });
+  const wave = new T.Mesh(new T.RingGeometry(.92, 1, 72), new T.MeshBasicMaterial({color:PINK.clone().multiplyScalar(1.6), blending:T.AdditiveBlending, transparent:true, opacity:0, depthWrite:false, side:T.DoubleSide})); wave.rotation.x = -Math.PI/2;
+  ctFx.add(dust, glit, wave);
+  // the folders: holographic cards in their rarity's colour, a folder mark, the name, corner brackets and scan lines, with a glow behind
+  const folders = WNAME.map((n, j) => { const col = WCOL[j], tex = canvas(320, 220, (x, w, h) => { const m = 10, cutc = 34;
+      x.beginPath(); x.moveTo(m, m); x.lineTo(w-m-cutc, m); x.lineTo(w-m, m+cutc); x.lineTo(w-m, h-m); x.lineTo(m+cutc, h-m); x.lineTo(m, h-m-cutc); x.closePath();
+      x.fillStyle = 'rgba(14,8,20,.82)'; x.fill(); x.shadowColor = col; x.shadowBlur = 18; x.strokeStyle = col; x.lineWidth = 5; x.stroke(); x.shadowBlur = 0;
+      x.save(); x.clip(); x.fillStyle = 'rgba(255,255,255,.05)'; for (let y = m; y < h; y += 5) x.fillRect(0, y, w, 2); const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, col+'55'); gr.addColorStop(1, 'transparent'); x.fillStyle = gr; x.fillRect(0, 0, w, h*.5); x.restore();
+      x.fillStyle = col; x.beginPath(); x.roundRect(30, 30, 26, 8, 3); x.fill(); x.beginPath(); x.roundRect(30, 35, 46, 30, 5); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 15px ui-monospace, Menlo, monospace'; x.fillText(`DIR_0${j+1}`, 90, 56);
+      x.fillStyle = '#FFFFFF'; x.font = `700 ${n.length > 9 ? 40 : 48}px "Host Grotesk", system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = col; x.shadowBlur = 14; x.fillText(n, w/2, h*.62); });
     const f = new T.Sprite(new T.SpriteMaterial({map:tex, transparent:true, depthWrite:false, depthTest:false})), glow = new T.Sprite(new T.SpriteMaterial({map:halo, color:new T.Color(col).multiplyScalar(1.6), blending:T.AdditiveBlending, transparent:true, depthWrite:false, depthTest:false}));
     f.renderOrder = 6; glow.renderOrder = 5; f.visible = glow.visible = false; ctFx.add(glow, f); return {f, glow}; });
-  wkC = {g, body, lid, shine, beam, dust, dustV, glit, glitV, folders};
+  wkC = {g, body, halves, seam, shine, beam, rings, flames, disp, shut, opened, lamp, led, wires, wireM, dust, dustV, glit, glitV, wave, folders, top:H+.06+LH};
 });
 // where the chest stands: on wide pictures on the floor beside him on the inventory's side (his right), a little in front; on tall ones it floats on his left at
 // the height of his hips, clear of the inventory over the lower half of the screen
-const WCH = new T.Vector3(), WCM = new T.Vector3(), WA = new T.Vector3(), WB = new T.Vector3(), wkSpot = () => WCH.set(pick(-1.05, .72), pick(0, 1.25), pick(.5, .6));
+const WCH = new T.Vector3(), WCM = new T.Vector3(), WA = new T.Vector3(), WB = new T.Vector3(), wkSpot = () => WCH.set(pick(-1.05, .56), pick(0, 1.3), pick(.5, .75));
 const wkPlace = (s, q) => {
-  wkBuild(); const C = wkC, here = wkSpot(); C.g.visible = s.chest > .002; WCM.copy(here).add(V6.set(0, .62, 0));
-  if (C.g.visible) { const sc = Math.max(.001, pick(1, .72)*s.chest*(1+.1*s.pop)*(1-smooth(s.popT, .12, .8))); C.g.position.set(here.x, here.y+s.y+s.bounce, here.z); C.g.rotation.set(0, S.az(99)-.38*Math.sign(here.x)+s.spin, 0);
-    C.g.scale.set(sc*(1+s.squash*.6), sc*(1-s.squash), sc*(1+s.squash*.6)); C.lid.rotation.x = -1.95*s.lid+.06*s.click; C.shine.material.opacity = s.glow*1.6*(.85+.15*Math.sin(now*6));
-    C.beam.material.opacity = s.beam*.4*(.85+.15*Math.sin(now*3.3)); C.beam.visible = s.beam > .005; C.beam.rotation.y = now*.4; if (s.glow > .002) { ember.position.copy(C.g.position).y += .95*sc; ember.color.set('#FFC56B'); ember.intensity = Math.max(ember.intensity, s.glow*7*s.chest); } }
-  // dust in a ring as it lands, settling
-  C.dust.visible = s.dust > 0 && s.dustT < 1.4; if (C.dust.visible) { const p = C.dust.geometry.attributes.position, t = s.dustT, m = (1-Math.exp(-t*3))/3;
-    C.dustV.forEach((v, i) => p.setXYZ(i, here.x+v[0]*m, here.y+.05+v[1]*m*1.4-t*t*.08, here.z+v[2]*m)); p.needsUpdate = true; C.dust.material.opacity = .55*(1-t/1.4)**1.6; C.dust.material.size = .2+t*.25; }
-  // sparkles: golden ones rising out of it as it opens, and a burst as it vanishes
-  const up = q.part === 'in' ? smooth(q.c, 3.7, 4.2)*(1-smooth(q.c, 6.5, 8)) : q.part === 'away' ? .25 : q.part === 'back' ? .25*(1-smooth(q.c, 2.5, 3)) : 0, burst = s.popT > 0 && s.popT < 1.2;
-  C.glit.visible = up > .01 || burst; if (C.glit.visible) { const p = C.glit.geometry.attributes.position;
-    C.glitV.forEach((v, i) => { if (burst) { const t = s.popT, a = i*2.39996, r = (1-Math.exp(-t*4))*(.6+v[3]*1.4); p.setXYZ(i, here.x+Math.cos(a)*r, here.y+.4+Math.sin(i*1.7)*r*.7+t*.3, here.z+Math.sin(a)*r*.6); }
-      else { const k = (now*.35+v[3])%1; p.setXYZ(i, here.x+v[0]*(.4+k*.8), here.y+.5+k*v[1], here.z+v[2]*(.4+k*.8)); } }); p.needsUpdate = true;
-    C.glit.material.opacity = burst ? 1-smooth(s.popT, .4, 1.2) : up; C.glit.material.size = burst ? .12 : .08; }
+  wkBuild(); const C = wkC, here = wkSpot(), size = pick(1, .6); C.g.visible = s.chest > .002 && s.cut < .999; WCM.copy(here).add(V6.set(0, .62*size, 0));
+  if (C.g.visible) { const sc = Math.max(.001, size*s.chest); C.g.position.set(here.x, here.y+s.y+s.bounce, here.z); C.g.rotation.set(0, S.az(99)-.38*Math.sign(here.x)+s.spin, s.tilt);
+    C.g.scale.set(sc*(1+s.squash*.5), sc*(1-s.squash), sc*(1+s.squash*.5));
+    // the lid: unlocked (the halves rise a little and the seam flares), then slid apart, tipping outwards
+    const u1 = clamp(s.lid/.25), u2 = Math.max(0, (s.lid-.25)/.75); C.halves.forEach((h, i) => { const sx = i ? 1 : -1; h.position.x = sx*(.95/4+.5*u2); h.position.y = .42+.06+.065+.04*u1-.02*clamp(u2); h.rotation.z = -sx*.14*clamp(u2); });
+    C.seam.visible = u2 < .05; C.seam.scale.setScalar(1+u1*.6+s.click*.8); C.disp.material.map = s.lid > .2 ? C.opened : C.shut; C.led.color.set(s.lid > .2 ? '#FF3D7F' : '#FF8A3D').multiplyScalar(1.6+.6*Math.sin(now*(s.lid > .2 ? 3 : 7)));
+    C.shine.material.opacity = s.glow*1.6*(.85+.15*Math.sin(now*6)); C.shine.visible = s.glow > .002;
+    C.beam.visible = s.beam > .005; C.beam.material.opacity = s.beam*.3*(.85+.15*Math.sin(now*3.3)); C.beam.material.map.offset.y = -now*.35;
+    C.rings.forEach((r, i) => { const k = (now*.45+i/3)%1; r.visible = C.beam.visible; r.position.y = .48+k*1.8; r.scale.setScalar(1+k*.25); r.material.opacity = s.beam*(1-k)*Math.min(1, k*6)*.9; });
+    // the thrusters as it drops, flickering
+    C.flames.forEach((f, i) => { f.visible = s.thrust > .01; if (f.visible) { const fl = .8+.2*Math.sin(now*47+i*1.7)+.1*Math.sin(now*91+i); f.scale.set(.09*fl, (.25+.35*s.thrust)*fl, 1); f.material.opacity = s.thrust; } });
+    // the cut: solid below, wireframe above, from the top down as it dissolves and from the bottom up as it is made
+    const base = C.g.position.y, top = base+C.top*sc*1.05; WSOLID.constant = s.cut > 0 ? mix(top, base-.01, s.cut) : 99; WWIRE.constant = -WSOLID.constant;
+    const wk = s.cut > 0 ? Math.min(1, s.cut*6)*(1-smooth(s.cut, .85, 1)) : 0; C.wireM.userData.k = wk; C.wireM.color.copy(PINK).multiplyScalar(1.8*wk); for (const l of C.wires) l.visible = wk > .01;
+    if (s.glow > .002) { ember.position.copy(C.g.position).y += .9*sc; ember.color.set('#FF5FA8'); ember.intensity = Math.max(ember.intensity, s.glow*6*s.chest); } }
+  // steam as it lands, settling; and the ring of the landing on the floor
+  C.dust.visible = s.dust > 0 && s.dustT < 1.6; if (C.dust.visible) { const p = C.dust.geometry.attributes.position, t = s.dustT, m = (1-Math.exp(-t*3))/3;
+    C.dustV.forEach((v, i) => p.setXYZ(i, here.x+v[0]*m, here.y+.08+v[1]*m*1.3, here.z+v[2]*m)); p.needsUpdate = true; C.dust.material.opacity = .4*(1-t/1.6)**1.6; C.dust.material.size = .18+t*.3; }
+  C.wave.visible = s.dustT < .7; if (C.wave.visible) { const t = s.dustT; C.wave.position.set(here.x, here.y+.02, here.z); C.wave.scale.setScalar(.35+t*2.6); C.wave.material.opacity = .9*(1-t/.7)**1.5; }
+  // sparks: bits rising out of it while it is open, and flying off the line where it dissolves
+  const up = q.part === 'in' ? smooth(q.c, 3.7, 4.2)*(1-smooth(q.c, 6.5, 8))*(1-s.cut) : q.part === 'away' ? .25*(1-s.cut) : q.part === 'back' ? .25*(1-smooth(q.c, 2.5, 3)) : 0, fizz = s.cut > .02 && s.cut < .98 && C.g.visible;
+  C.glit.visible = up > .01 || fizz; if (C.glit.visible) { const p = C.glit.geometry.attributes.position, y = fizz ? WSOLID.constant : 0;
+    C.glitV.forEach((v, i) => { if (fizz) { const k = (now*.9+v[3])%1, a = i*2.39996, r = .25+v[0]*.5+k*.5; p.setXYZ(i, here.x+Math.cos(a)*r*size, y+k*.6*v[3], here.z+Math.sin(a)*r*.7*size); }
+      else { const k = (now*.35+v[3])%1; p.setXYZ(i, here.x+v[0]*(.4+k*.8)*size, here.y+.5*size+k*v[1], here.z+v[2]*(.4+k*.8)*size); } }); p.needsUpdate = true;
+    C.glit.material.opacity = fizz ? 1 : up; }
   // the folders: up out of the chest, a moment hanging there, then on a curve to their tabs, smaller as they go (the size of a tab when they arrive)
   C.folders.forEach((F, j) => { const p = s.fold[j], to = WK.at[j]; F.f.visible = F.glow.visible = p >= 0 && !!to; if (!F.f.visible) return;
     const apex = WA.copy(WCM).add(V6.set((j-1.5)*.32, 1.15+(j === 1 ? .25 : 0), .1)), big = j === 1 ? .62 : .52, D = to.distanceTo(cam.position), tab = pick(.061, .22)*2*D*Math.tan(cam.fov*Math.PI/360)*cam.aspect;
@@ -854,7 +896,7 @@ const wkPlace = (s, q) => {
     if (p < .35) { const k = easeOut(p/.35); F.f.position.lerpVectors(WCM, apex, k); sz = mix(.05, big, k); }
     else if (p < .5) { F.f.position.copy(apex); F.f.position.y += Math.sin((p-.35)/.15*Math.PI)*.05; sz = big*(1+.08*Math.sin((p-.35)/.15*Math.PI)); }
     else { const k = (p-.5)/.5, e = k*k*(3-2*k), ctl = WB.copy(apex).add(V6.set(0, .7, 0)); F.f.position.set(0, 0, 0).addScaledVector(apex, (1-e)**2).addScaledVector(ctl, 2*(1-e)*e).addScaledVector(to, e*e); sz = mix(big, tab, e); o = 1-smooth(k, .86, 1); }
-    F.f.scale.set(sz*1.25, sz, 1); F.f.material.opacity = o; F.f.material.rotation = p < .5 ? Math.sin(p*20)*.06 : 0;
+    F.f.scale.set(sz*1.45, sz, 1); F.f.material.opacity = o*(p < .35 ? .6+.4*Math.abs(Math.sin(p*60)) : 1); F.f.material.rotation = p < .5 ? Math.sin(p*20)*.06 : 0;
     F.glow.position.copy(F.f.position); F.glow.scale.setScalar(sz*(j === 1 ? 3.4 : 2.6)*(.9+.1*Math.sin(now*9))); F.glow.material.opacity = .85*o; });
 };
 // him: over to the chest and turned to it, looking down into it, his hands at the lid as it opens; back to his place afterwards
@@ -969,7 +1011,7 @@ const frame = (dt, draw = true) => {
   if (CQ?.part === 'in' && CQ.c < LAUNCH+.1) { const sh = smooth(CQ.c, 2.2, 3.2); deck.forEach((c, i) => { c.rotation.z += Math.sin(now*71+i*2.3)*.035*sh; c.position.y += Math.sin(now*57+i)*.014*sh; }); }
   // See my work: the chest and its folders, and his gestures as it lands (a start), as it opens and as the legendary folder lands (a cheer each) and back in his place (a nod)
   if (WK.s) { wkPlace(WK.s, WQ); for (const [part, at, name] of [['in', 1.98, 'shock'], ['in', 3.9, 'cheer'], ['in', 9.1, 'cheer'], ['in', 10.8, 'nod'], ['back', 3.25, 'nod']]) if (WQ.part === part && WK.lp === part && WK.lc < at && WQ.c >= at) boy.gesture(name); WK.lc = WQ.c; WK.lp = WQ.part; }
-  else if (wkC?.g.visible || wkC?.glit.visible || wkC?.dust.visible) { wkC.g.visible = wkC.glit.visible = wkC.dust.visible = false; for (const F of wkC.folders) F.f.visible = F.glow.visible = false; }
+  else if (wkC?.g.visible || wkC?.glit.visible || wkC?.dust.visible || wkC?.wave.visible) { wkC.g.visible = wkC.glit.visible = wkC.dust.visible = wkC.wave.visible = false; for (const F of wkC.folders) F.f.visible = F.glow.visible = false; }
   // the salute to the frequencies as he leaves them (once per way home)
   if (CQ?.bye != null) { if (!CT.sal) { CT.sal = true; boy.gesture('salute'); } } else if (CQ?.part !== 'back') CT.sal = false;
   if (PQ) { for (const [part, at, name] of [['in', 2.45, 'cheer'], ['back', .3, 'nod']]) if (PQ.part === part && PL.lp === part && PL.lc < at && PQ.c >= at) boy.gesture(name); PL.lc = PQ.c; PL.lp = PQ.part; }
@@ -1012,7 +1054,7 @@ const frame = (dt, draw = true) => {
   if (!draw) return;
   let d, a, e, x, y, roll; if (!A) { const at = head(); d = S.dist(u); a = S.az(u); e = S.el(u); x = S.x(u)+at.x*S.follow(u); y = S.y(u)+(at.y-rest)*S.follow(u); cam.fov = S.fov(u); roll = S.roll(u); y -= WK.peek*2*d*Math.tan(cam.fov*Math.PI/360)*pick(.22, .21);
     // See my work: the camera stands back, so that he is seen whole between the inventory and the item, as in a game's equipment screen
-    const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22); if (WK.s?.room) d *= 1+pick(0, .42)*WK.s.room; if (WK.s?.shake > 0) { const k = WK.s.shake*.55; roll += k*.04*Math.sin(now*61); x += k*.06*Math.sin(now*53+1); y += k*.07*Math.sin(now*47+2); }
+    const sb = WK.k*WK.k*(3-2*WK.k); d *= 1+sb*pick(.5, .32); y -= sb*pick(.34, .22); if (WK.s?.room) d *= 1+pick(0, .62)*WK.s.room; if (WK.s?.shake > 0) { const k = WK.s.shake*.55; roll += k*.04*Math.sin(now*61); x += k*.06*Math.sin(now*53+1); y += k*.07*Math.sin(now*47+2); }
     if (PQ) { d *= (1-PS.near)*(1+PS.frame*pick(.62, .95))*(port && plBox ? mix(1, plFit().f, PS.frame) : 1); x += PS.x*.25; const k = PS.shake; if (k > 0) { roll += k*.05*Math.sin(now*61); x += k*.07*Math.sin(now*53+1); y += k*.06*Math.sin(now*47+2); } }
     if (CQ) { y += CS.cam; d *= CS.far*(1+CS.frame*pick(.3, .95)); e += CS.el; x += CS.x*pick(.5, .85); cam.fov += CS.fov; roll += CS.roll*.12; const k = CS.shake; if (k > 0) { roll += k*.07*Math.sin(now*61); x += k*.1*Math.sin(now*53+1); y += k*.09*Math.sin(now*47+2); } } }
   else { const kk = A.part === 'away' ? IN : A.k, sway = Math.sin(TAU*Q.b/AWAY)*.04; d = v.dist(kk); a = v.az(kk)+sway*Q.m; e = v.el(kk); x = v.tx(kk); cam.fov = v.fov(kk); roll = v.roll(kk);
@@ -1060,7 +1102,7 @@ window.studio = {
     boy.vrm.scene.traverse(o => { if (o.name === 'Hair') markCurl(o, 2.8*boy.h/HIGH); }); boy.vrm.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (/HiLens/.test(m.name)) lens.push(m); });
     R.localClippingEnabled = true; boy.vrm.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { m.clippingPlanes = [wholeCut]; skin.push(m); } });
     // See my work's chest made now and its look prepared, so that it does not stall the picture when it first drops in
-    wkBuild(); wkC.g.visible = true; R.compile(sc, cam); wkC.g.visible = false;
+    wkBuild(); wkC.g.visible = true; for (const l of wkC.wires) l.visible = true; R.compile(sc, cam); wkC.g.visible = false;
   },
   // the drawing size in CSS pixels, and pixels per CSS pixel; a new shape of screen (wide or tall) lays the scene out again for it
   size(w, h, ratio) { const was = port; port = w < h; R.setPixelRatio(ratio); R.setSize(w, h, false); comp.setPixelRatio(ratio); comp.setSize(w, h); cam.aspect = w/h; cam.updateProjectionMatrix(); if (boy && S && was !== port) { const keep = seed; seed = 7; stage.clear(); setup(); seed = keep; } },
@@ -1120,10 +1162,12 @@ window.studio = {
   work(on, dirs, quick) { if (dirs) WK.dirs = dirs; const q = wkNow();
     if (on) { if (q && (q.part === 'in' || q.part === 'away')) return; wkBuild(); Object.assign(WK, {t0:now-(q ? WK.k*1.2 : 0), b0:1e12, qs:1e12, lc:-1, lp:''}); return; }
     if (!q || q.part === 'quick' || q.part === 'back' && !quick) return; const s = wkAt(q);
-    if (quick || q.part === 'back' || q.part === 'in' && q.c < WHOOK) { WK.q0 = {k:s.k, y:s.y, chest:s.chest, lid:s.lid, glow:s.glow, beam:s.beam, card:WORKS.map((_, i) => s.card(i)), go:s.go, turn:s.turn, room:s.room}; WK.qs = now; WK.peekTo = 0; }
+    if (quick || q.part === 'back' || q.part === 'in' && q.c < WHOOK) { WK.q0 = {k:s.k, y:s.y, chest:s.chest, lid:s.lid, glow:s.glow, beam:s.beam, card:WORKS.map((_, i) => s.card(i)), go:s.go, turn:s.turn, room:s.room, cut:s.cut}; WK.qs = now; WK.peekTo = 0; }
     else { WK.cb = q.part === 'in' ? q.c : WIN; WK.b0 = now; } },
   // where See my work is: null when shut; part, c, which folders' tabs are lit (got), and whether the inventory's frame, the skills and the items show
   wk() { const q = wkNow(); if (!q) return null; const s = wkAt(q); return {part:q.part, c:q.c, got:s.got, inv:!!s.inv, skill:!!s.skill, ready:!!s.ready}; },
+  // for tests: the chest's state
+  chest() { return wkC && {shown:wkC.g.visible, wires:wkC.wires.filter(l => l.visible).length, of:wkC.wires.length, wire:wkC.wireM.userData.k, cut:WSOLID.constant, base:wkC.g.position.y}; },
   WIN, WBACK,
   touch(nx, ny) { if (away(now)) return false; reach = {t:0, at:[nx, ny]}; return true; },
   // he touches the floating card of an item of the open bag (see BAG) where it is on the screen now; false if it is not there or off the screen
