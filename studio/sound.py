@@ -472,17 +472,16 @@ def home():
 KEND = 5.15
 
 def hang():
-    """Before the about part's fall (1.6 s, then fall() takes over): a pink portal opens under his feet with a low swell and sparkles (0 to .45),
-    he looks down, two plucked notes falling, an uh-oh (.25 to .6), then his legs go, a quick scramble on xylophone and plucked strings over a
-    tremble that climbs (.6 to 1.6)."""
+    """Before the about part's fall (1.6 s; fall() takes over and bursts the last card at its .18): the eleven cards crack one after another (a tick of glass each,
+    .05 to .65, see abCrack in studio/js/scene.js) over a tremble that climbs, then burst one after another (.8 to 1.68, abBurst): glass, a thump and a high note each."""
     b = Bus(1.9)
-    play(b, sweep(.8, 48, 96, .5)*.8, 0, gain=.9, wet=.3, attack=.04); play(b, air(.9, 300, 1400, lambda t: smooth(t, 0, .5), 31), 0, .9, gain=.3, attack=.15, release=.4, wet=.3)
-    for i, n in enumerate(('D6', 'F#6', 'A6', 'D7', 'F#7')): note(b, 'glock', n, .04+i*.06, vel=.5, gain=.26, p=-.4+i*.2, wet=.6, loose=0)
-    for at, n in ((.3, 'A4'), (.48, 'F4')): note(b, 'violins.spic', n, at, vel=.8, gain=.9, wet=.3, loose=0); note(b, 'celli.spic', n.replace('4', '3'), at, vel=.7, gain=.6, wet=.3, loose=0)
-    for i in range(14): note(b, 'xylo', ('D5', 'E5', 'F5', 'E5')[i % 4], .62+i*.068, vel=.55+.02*i, gain=.45, p=(.35 if i % 2 else -.35), wet=.3, loose=0)
-    for i in range(7): note(b, 'violas.spic', ('D4', 'A3')[i % 2], .64+i*.136, vel=.6, gain=.5, wet=.25, loose=0)
-    note(b, 'violins.trem', 'D5', .6, 1.05/BEAT, vel=.45, gain=1.1, attack=.15, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1), wet=.3)
-    note(b, 'celli.trem', 'D2', .6, 1.05/BEAT, vel=.5, gain=1.6, attack=.2, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1), wet=.3)
+    note(b, 'violins.trem', 'D6', 0, 1.7/BEAT, vel=.4, gain=.9, attack=.3, release=.05, loose=0, shape=lambda t: .25+.75*smooth(t, 0, 1.6), wet=.3, p=.1)
+    note(b, 'celli.trem', 'D2', 0, 1.7/BEAT, vel=.45, gain=1.6, attack=.4, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1.6), wet=.3, p=-.1)
+    for r in range(11): play(b, glass(.06, 0, 4, 80+r, 1.25)*.55, .05+r*.06, gain=.14+.012*r, wet=.25, p=(.45 if r % 2 == 0 else -.45))
+    for r in range(10):
+        at = 1.78-(10-r)*.098; side = .5 if r % 2 == 0 else -.5
+        play(b, glass(.35, 0, 40, 90+r), at, gain=.32+.02*r, wet=.35, p=side); hit(b, 'taiko', at, .35+.03*r, gain=.5, loose=0, wet=.35, p=side*.6)
+        note(b, 'glock', ('D6', 'F#6', 'A6', 'D7', 'F#7')[r % 5], at+.01, vel=.45, gain=.2, p=side, wet=.5, loose=0)
     return b.mix()
 
 def bye():
