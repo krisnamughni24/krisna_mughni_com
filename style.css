@@ -194,25 +194,19 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 /* the inventory */
 .inv{position:absolute;left:var(--x);top:clamp(96px,13vh,124px);bottom:var(--y);width:min(420px,31vw);display:flex;flex-direction:column;padding:22px 22px 20px;border-radius:24px;background:rgba(28,24,34,.62);border:1px solid var(--line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 90px rgba(0,0,0,.45);opacity:0;transform:translateX(-24px);transition:opacity .5s,transform .6s cubic-bezier(.16,.84,.24,1)}
 .work-in .inv{opacity:1;transform:none;transition-delay:.35s}
-/* the long way in: the frame first (wk-inv), each folder's tab as its folder lands (got: a flash in its colour and a +1), the skills filling (wk-skill), then the items (work-in) */
+/* the long way in: the inventory comes in as it always has (wk-inv), each tab flashes in its colour with a +1 as its folder lands (got), and it can be used once he rests (work-in) */
 .wk-inv .inv{opacity:1;transform:none;transition-delay:0s}.wk-inv:not(.work-in) .inv{pointer-events:none}
-.inv :is(.slots,.legend){transition:opacity .45s}.wk-inv:not(.work-in) .inv :is(.slots,.legend){opacity:0}
 .bags button{--c:var(--epic);position:relative}.bags button[data-f=biz]{--c:var(--rare)}.bags button[data-f=game]{--c:var(--gold)}
-.wk-inv:not(.work-in) .bags button{opacity:0;transform:scale(.7)}.wk-inv:not(.work-in) .bags button.got{opacity:1;transform:none;animation:got .9s ease-out}
-.bags button.got::after{content:'+1';position:absolute;top:-8px;right:8px;font-size:12px;font-weight:800;color:var(--c);opacity:0;pointer-events:none}.wk-inv:not(.work-in) .bags button.got::after{animation:plus 1.2s ease-out}
+.wk-inv:not(.work-in) .bags button.got{animation:got .9s ease-out}
+.bags button.got::after{content:'+1';position:absolute;top:3px;right:7px;font-size:12px;font-weight:800;color:var(--c);opacity:0;pointer-events:none}.wk-inv:not(.work-in) .bags button.got::after{animation:plus 1.2s ease-out}
 @keyframes got{0%{border-color:var(--c);box-shadow:0 0 0 0 var(--c),inset 0 0 22px var(--c);color:#fff}100%{box-shadow:0 0 0 16px transparent,inset 0 0 0 transparent}}
 @keyframes plus{0%{opacity:0;transform:translateY(6px)}25%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
-.inv .skills{position:absolute;left:22px;right:22px;top:150px;opacity:0;transition:opacity .4s;pointer-events:none}.wk-skill:not(.work-in) .inv .skills{opacity:1}
-.skills h3{margin:4px 0 14px;font-size:13px;font-weight:600;color:var(--soft)}.skills ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.skills li{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:12px;font-size:13.5px;font-weight:600}
-.skills i{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.skills i::after{content:'';position:absolute;inset:0;width:0;border-radius:4px;background:linear-gradient(90deg,var(--pink),#F5B84B);box-shadow:0 0 12px rgba(255,61,127,.6)}
-.wk-skill .skills i::after{width:100%;transition:width .7s cubic-bezier(.3,.7,.2,1)}.wk-skill .skills li:nth-child(2) i::after{transition-delay:.25s}.wk-skill .skills li:nth-child(3) i::after{transition-delay:.5s}.wk-skill .skills li:nth-child(4) i::after{transition-delay:.75s}.wk-skill .skills li:nth-child(5) i::after{transition-delay:1s}.wk-skill .skills li:nth-child(6) i::after{transition-delay:1.25s}
-@media(prefers-reduced-motion:reduce){.wk-inv:not(.work-in) .bags button.got,.wk-inv:not(.work-in) .bags button.got::after{animation:none}.wk-skill .skills i::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.wk-inv:not(.work-in) .bags button.got,.wk-inv:not(.work-in) .bags button.got::after{animation:none}}
 .inv .ih{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .inv h2{margin:0;font-size:clamp(22px,1.9vw,28px);font-weight:600;letter-spacing:-.03em}
 .inv .n{font-size:13px;color:var(--soft)}
 .bags{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:16px}
-.bags button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:9px 4px;border-radius:13px;border:1px solid var(--line);background:none;color:var(--soft);font:inherit;font-size:12.5px;font-weight:600;line-height:1.2;cursor:pointer;transition:background .2s,border-color .2s,color .2s,opacity .35s,transform .35s}
+.bags button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:9px 4px;border-radius:13px;border:1px solid var(--line);background:none;color:var(--soft);font:inherit;font-size:12.5px;font-weight:600;line-height:1.2;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
 .bags button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bags button em{font-style:normal;font-size:11px;font-weight:500;color:rgba(244,244,245,.42)}
 .bags button:hover{background:rgba(255,255,255,.06);color:var(--ink)}
@@ -473,3 +467,31 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 @media(max-height:500px) and (orientation:landscape){#pl .panel{padding:18px 22px;max-height:calc(100svh - 24px);top:50%;transform:translate(-50%,-50%);animation:none}#pl .panel h3{font-size:26px}#pl .panel .blurb{margin-top:5px;font-size:14px;line-height:1.4}#pl .panel .how{margin-top:10px;gap:6px}#pl .panel .how li{font-size:13.5px;line-height:1.35}#pl .panel .note{margin-top:10px;padding:7px 10px;font-size:13px}#pl .panel .acts{margin-top:14px}#pl .panel .btn{height:42px;font-size:15px}#pl .panel .score{font-size:44px}#pl .panel .grade{font-size:56px;top:18px;right:22px}#pl .panel .stats{margin-top:12px;gap:10px}#pl .panel .stats dd{font-size:18px}#pl .panel .lbl{margin-top:12px}#pl .panel .listen{margin-top:12px;padding:8px 12px}#pl .panel .listen i{width:36px;height:36px}#pl .panel .log{margin-top:12px;padding:8px 12px;font-size:12px;line-height:1.5}#pl .panel .more{margin-top:12px}#pl .hud{top:calc(clamp(10px,2.7vh,26px) + 52px)}}
 /* the buttons of a card stacked in a column keep their height; on a touch screen the keys beside them are not shown */
 #pl .panel .acts.col .btn{flex:none}@media(pointer:coarse){#pl .panel .btn kbd{display:none}}
+
+/* ---------- sci-fi shapes: no rounded boxes; cut corners, a thin edge along each cut, pink corner marks on the panels (shape only: sizes and layout are as above) ---------- */
+/* the panels: two opposite corners cut (top right, bottom left), the cut edges drawn in, pink brackets on the other two corners and a short pink mark on the top edge.
+   (--cut: the size of a cut; the edges and marks are backgrounds, so they stay put when a panel scrolls) */
+:is(.card,.inv,#work .item,#ct .radio,.panel,#pl .game,#ct .toast){--cut:18px;--e:rgba(255,255,255,.2);border-radius:0!important;
+  clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)));
+  background-image:linear-gradient(to top right,transparent calc(50% - .75px),var(--e) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .75px)),linear-gradient(to top right,transparent calc(50% - .75px),var(--e) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .75px)),
+    linear-gradient(var(--pink),var(--pink)),linear-gradient(var(--pink),var(--pink)),linear-gradient(var(--pink),var(--pink)),linear-gradient(var(--pink),var(--pink)),linear-gradient(var(--pink),var(--pink));
+  background-size:var(--cut) var(--cut),var(--cut) var(--cut),16px 2px,2px 16px,16px 2px,2px 16px,26px 2px;
+  background-position:100% 0,0 100%,0 0,0 0,100% 100%,100% 100%,calc(100% - var(--cut) - 40px) 0;background-repeat:no-repeat;background-origin:border-box}
+:is(#pl .game,#ct .toast){--cut:12px}
+.card{--cut:14px}
+/* on phones the inventory, the item, the frequencies and the games are sheets along the bottom: both top corners cut, nothing cut at the bottom */
+@media(max-aspect-ratio:9/10){
+  :is(.inv,#work .item,#ct .radio){clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,0 100%,0 var(--cut));
+    background-image:linear-gradient(to bottom right,transparent calc(50% - .75px),var(--e) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .75px)),linear-gradient(to top right,transparent calc(50% - .75px),var(--e) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .75px)),linear-gradient(var(--pink),var(--pink));
+    background-size:var(--cut) var(--cut),var(--cut) var(--cut),26px 2px;background-position:0 0,100% 0,calc(100% - var(--cut) - 40px) 0}
+  #pl .games{border-radius:0!important;clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
+}
+/* buttons, tabs, slots, fields, chips and pictures: a small cut at the top right and bottom left; focus rings are drawn inside, where a cut cannot hide them */
+:is(.pill,.go svg,.stack i,.card li>svg,.card em,.langs li,.card .skills li,.tabs button,.table .gl,.table .ic,.table u,.table .lg,.table .ch,.bags button,.slot,.slot .th,#work kbd,.item .x,.item .media,.item .media .go span,.item .media .nov span,.strip .sl,.shots button,.item .chips li,.item .places a,.item .acts>a,.item .acts button,.item .store,
+  #ct .ch,#ct .ic,#ct .copy,#ct .topics span,#ct .field input,#ct .field textarea,#pl .game img,#pl .panel kbd,.view .hint kbd,.view .chip,.panel .new,.panel .note,.btn,.panel .cards button,.panel .listen,.panel .log,.table .x){--k:8px;border-radius:0!important;
+  clip-path:polygon(0 0,calc(100% - var(--k)) 0,100% var(--k),100% 100%,var(--k) 100%,0 calc(100% - var(--k)))}
+:is(.go svg,.stack i,.card em,.card .skills li,.table .ic,.table u,.table .lg,.table .ch,.slot .th,#work kbd,.item .x,.strip .sl,.shots button,.item .chips li,#ct .ic,#ct .copy,#ct .topics span,#pl .panel kbd,.view .hint kbd,.view .chip,.panel .new,.panel .cards button,.table .x,.card li>svg,.langs li){--k:5px}
+:is(.item .media,#pl .game img,.panel .note,.panel .log,.table .gl,#ct .field textarea){--k:10px}
+.index button::before{border-radius:0!important;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+:is(.pill,.tabs button,.bags button,.slot,.item .x,.strip .sl,.shots button,.item .places a,.item .acts>a,.item .acts button,.item .store,#ct .ch,#ct .copy,#ct .field input,#ct .field textarea,.btn,.panel .cards button,.panel .listen,.table .x,.table .ch,#pl .game):focus-visible{outline-offset:-3px}
+#ct .topics input:focus-visible+span{outline-offset:-3px}

@@ -739,15 +739,16 @@ const plPush = s => { if (!s || s.push <= 0) return; deck.forEach((c, i) => { co
 // the Arcade is the pink empty space of About me and Contact me (deep, with its drifting specks); built here: the streaks of air he rushes through
 let plStreaks = null, plCount = null, plUI = null;
 // ---------- See my work, the long way: 12 s in, 6 s home ----------
-// In (WIN): the camera stands back (to 1.2 s); a treasure chest drops beside him and lands with a puff of dust (1.95); he floats over to it (to 3.4) and opens
-// it (3.5 to 4.25), golden light pouring out; the cards round him stream into it (4.4 to 5.8); then the four folders come out one after another, each rising,
-// hanging a moment and flying to its tab in the inventory, GameDev last as the legendary one (5.6 to 9.1); the page lights each tab as its folder lands, shows
-// his skills filling while he floats back to his place (9 to 11.9), and then the items (WK.ready).
-// Home (WBACK): the folders fly back out of their tabs into the chest (.35 to 2.55), the lid shuts with a click (2.6 to 3.2), the chest vanishes in sparkles and
-// the cards burst out of it back to their places (3.5 to 4.9), and the camera comes back (5 to 6).
+// Only the way there and back is new; the inventory and everything in it are as they always were.
+// In (WIN): the camera stands back (to 1.2 s); a supply crate comes down beside him on its thrusters and lands (1.95); he floats over to it (to 3.4) and opens
+// it (3.5 to 4.25), a pink hologram rising out of it; the cards round him stream into it (4.4 to 5.8); the inventory comes in as it always has (6.3) and the
+// four folders come out one after another, each rising, hanging a moment and flying to its tab, which flashes as it lands, GameDev last (5.6 to 9.1); he floats
+// back to his place while the crate dissolves into a wireframe (9 to 10.8), and the items' cards come out round him (WK.ready, 11.2) as they always have.
+// Home (WBACK): the inventory goes at once, as it always has; the crate is made again, the folders fly back into it (.35 to 2.55), the lid shuts with a click
+// (2.6 to 3.2), it dissolves and the cards burst out of it back to their places (3.45 to 4.9), and the camera comes back (5 to 6).
 // When it is called off early, or left for another part, it all goes back quickly (WK.qs: since when), as before.
 export const WIN = 12, WBACK = 6;
-const WF = {S:[5.6, 7.95, 6.35, 7.1], D:[1, 1.15, 1, 1], B:[1.7, .35, 1.25, .8], BD:.85}, WREADY = 11.9, WINV = 5.4, WSKILL = 9.1, WHOOK = 9.15;
+const WF = {S:[5.6, 7.95, 6.35, 7.1], D:[1, 1.15, 1, 1], B:[1.7, .35, 1.25, .8], BD:.85}, WREADY = 11.2, WINV = 6.3, WHOOK = 9.15;
 const wkK = c => clamp(c/1.2), wkCardIn = (c, i) => smooth(c, 4.4+i*.08, 5.1+i*.08), wkChest = c => c >= 1.2 ? 1 : 0;
 // where it is: null while shut; part ('in', 'away', 'back' or 'quick') and c, seconds into that part
 const wkNow = () => { if (WK.t0 > 1e11) return null; if (WK.qs < 1e11) return {part:'quick', c:now-WK.qs}; const b = now-WK.b0, c = now-WK.t0;
@@ -760,23 +761,23 @@ const wkAt = q => {
   const c = q.c, I = q.part === 'in', W = q.part === 'away', B = q.part === 'back', Qk = q.part === 'quick', s = {fold:[-1, -1, -1, -1], got:[0, 0, 0, 0]};
   const cIn = I ? c : W ? WIN : WK.cb, Z = WK.q0; // cIn: where the way in was (or had got to when home began); Z: how things were when it was called off
   if (Qk) return Object.assign(s, {k:Z.k*(1-clamp(c/1.1)), y:Z.y, spin:0, tilt:0, thrust:0, bounce:0, squash:0, shake:0, dust:0, dustT:9, chest:Z.chest, cut:Math.max(Z.cut, smooth(c, 0, .5)), lid:Z.lid, click:0,
-    glow:Z.glow*(1-clamp(c/.4)), beam:Z.beam*(1-clamp(c/.3)), card:i => Z.card[i]*(1-smooth(c, i*.03, .8+i*.03)), inv:0, skill:0, ready:0, go:Z.go*(1-clamp(c/.8)), turn:Z.turn*(1-clamp(c/.6)), down:0, hold:0, room:Z.room*(1-clamp(c/1.1))});
+    glow:Z.glow*(1-clamp(c/.4)), beam:Z.beam*(1-clamp(c/.3)), card:i => Z.card[i]*(1-smooth(c, i*.03, .8+i*.03)), inv:0, ready:0, go:Z.go*(1-clamp(c/.8)), turn:Z.turn*(1-clamp(c/.6)), down:0, hold:0, room:Z.room*(1-clamp(c/1.1))});
   s.k = I ? wkK(c) : W ? 1 : 1-smooth(c, 5, 6);
   const land = 1.95, fk = clamp((c-1.2)/(land-1.2)); s.y = I && c < land ? 4.6*(1-fk)**2.2 : 0; s.spin = I && c < land ? (1-fk)**2*.9 : 0; s.tilt = I && c < land ? Math.sin(c*7)*.05*(1-fk) : 0;
   s.thrust = I ? smooth(c, 1.15, 1.35)*(1-smooth(c, 1.9, 2.1))*(.6+.4*smooth(c, 1.5, 1.9)) : 0;
   const since = I ? c-land : 99; s.bounce = since > 0 ? .04*Math.abs(Math.sin(since*12))*Math.exp(-since*8) : 0; s.squash = since > 0 ? .07*Math.exp(-since*12)*Math.cos(since*32) : 0;
   s.shake = since > 0 ? Math.exp(-since*9)*smooth(since, 0, .03) : 0; s.dust = since > -.02 && since < 1.4 ? smooth(since, -.02, .05) : 0; s.dustT = Math.max(0, since);
-  // it dissolves into a wireframe from the top down at the end of the way home; on tall pictures, where there is no room for it once the camera comes back in,
-  // also as he settles, and it is made again from the bottom up at the start of the way home
-  s.chest = I ? wkChest(c) : 1; s.cut = I ? (port ? smooth(c, 10.4, 11) : 0) : W ? (port ? 1 : 0) : Math.max(port ? 1-smooth(c, 0, .45) : 0, smooth(c, 3.45, 4.2));
+  // it dissolves into a wireframe from the top down as he settles (so that where he rests is as it always was) and at the end of the way home; it is made
+  // again from the bottom up at the start of the way home
+  s.chest = I ? wkChest(c) : 1; s.cut = I ? smooth(c, 10, 10.8) : W ? 1 : Math.max(1-smooth(c, 0, .45), smooth(c, 3.45, 4.2));
   const lidIn = t => { const k = clamp((t-3.5)/.75); return k <= 0 ? 0 : 1+2.2*(k-1)**3+1.2*(k-1)**2; }; // opens with a little overshoot
   s.lid = I ? lidIn(c) : W ? 1 : B ? lidIn(cIn)*(c < 2.6 ? 1 : 1-easeIn(clamp((c-2.6)/.6))) : 0; s.click = B ? Math.exp(-Math.max(0, c-3.2)*8)*smooth(c, 3.19, 3.22) : 0;
-  s.glow = (I ? smooth(c, 3.55, 4.05)*(1+.9*Math.exp(-Math.max(0, c-4.1)*1.6)) : W ? 1 : smooth(cIn, 3.55, 4.05)*(1-smooth(c, 2.55, 3.15)))*.55;
-  s.beam = I ? smooth(c, 3.6, 4.1)*(.3+.7*(1-smooth(c, 5.6, 9.4))) : W ? .3 : .3*smooth(cIn, 3.6, 4.1)*(1-smooth(c, 2.5, 3));
+  s.glow = (I ? smooth(c, 3.55, 4.05)*(1+.9*Math.exp(-Math.max(0, c-4.1)*1.6))*(1-smooth(c, 9.6, 10.2)) : W ? 0 : 1-smooth(c, 2.55, 3.15))*.55;
+  s.beam = I ? smooth(c, 3.6, 4.1)*(.3+.7*(1-smooth(c, 5.6, 9.4)))*(1-smooth(c, 9.4, 10.1)) : W ? 0 : .3*smooth(c, .2, .6)*(1-smooth(c, 2.5, 3));
   s.card = i => I ? wkCardIn(c, i) : W ? 1 : wkCardIn(cIn, i)*(1-smooth(c, 3.6+i*.05, 4.5+i*.05));
   for (let j = 0; j < 4; j++) { if (I) { const p = (c-WF.S[j])/WF.D[j]; s.fold[j] = p > 0 && p < 1 ? p : -1; s.got[j] = +(p >= 1); }
     else if (W) s.got[j] = 1; else if (B) { const p = 1-(c-WF.B[j])/WF.BD; s.fold[j] = p > 0 && p < 1 ? p : -1; s.got[j] = +(p >= 1); } }
-  s.inv = I ? c >= WINV : W ? 1 : B ? c < 2.4 : 0; s.skill = I ? c >= WSKILL : W; s.ready = I ? c >= WREADY : W;
+  s.inv = I ? c >= WINV : W; s.ready = I ? c >= WREADY : W;
   const goIn = t => smooth(t, 2.05, 3.4)*(1-smooth(t, 9, 10.6)), turnIn = t => smooth(t, 1.6, 2.6)*(1-smooth(t, 9.2, 10.6));
   s.go = I ? goIn(c) : B ? goIn(cIn)*(1-smooth(c, 0, .8)) : 0;
   s.turn = I ? turnIn(c) : B ? Math.max(turnIn(cIn)*(1-smooth(c, 0, .5)), .7*smooth(c, .2, .9)*(1-smooth(c, 4.3, 5.3))) : 0;
@@ -1164,8 +1165,8 @@ window.studio = {
     if (!q || q.part === 'quick' || q.part === 'back' && !quick) return; const s = wkAt(q);
     if (quick || q.part === 'back' || q.part === 'in' && q.c < WHOOK) { WK.q0 = {k:s.k, y:s.y, chest:s.chest, lid:s.lid, glow:s.glow, beam:s.beam, card:WORKS.map((_, i) => s.card(i)), go:s.go, turn:s.turn, room:s.room, cut:s.cut}; WK.qs = now; WK.peekTo = 0; }
     else { WK.cb = q.part === 'in' ? q.c : WIN; WK.b0 = now; } },
-  // where See my work is: null when shut; part, c, which folders' tabs are lit (got), and whether the inventory's frame, the skills and the items show
-  wk() { const q = wkNow(); if (!q) return null; const s = wkAt(q); return {part:q.part, c:q.c, got:s.got, inv:!!s.inv, skill:!!s.skill, ready:!!s.ready}; },
+  // where See my work is: null when shut; part, c, which folders have landed on their tabs (got), whether the inventory shows (inv) and whether it is ready (ready)
+  wk() { const q = wkNow(); if (!q) return null; const s = wkAt(q); return {part:q.part, c:q.c, got:s.got, inv:!!s.inv, ready:!!s.ready}; },
   // for tests: the chest's state
   chest() { return wkC && {shown:wkC.g.visible, wires:wkC.wires.filter(l => l.visible).length, of:wkC.wires.length, wire:wkC.wireM.userData.k, cut:WSOLID.constant, base:wkC.g.position.y}; },
   WIN, WBACK,

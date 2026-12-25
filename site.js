@@ -352,24 +352,22 @@
   const unequip = () => { if (!held) return; const was = held; quiet(); held = null; sheetEl.hidden = true; root.classList.remove('holding'); clearTimeout(moveAt); stand(); if (state === 'work') { scene.focus?.(null); scene.face?.(false); } for (const b of slotEls()) b.setAttribute('aria-pressed', false);
     if (was.f === here) slots.querySelector(`[data-i="${was.i}"]`)?.focus({preventScroll:true}); };
   addEventListener('resize', () => { stand(); strip(); });
-  // the long way in (12 s): the scene's treasure chest brings the folders one by one (wkFollow lights their tabs), then the skills fill, then the items show;
-  // without motion it all shows at once. The long way home (6 s, state work-down) puts them back; another part asked for meanwhile ends it at once (wkEnd).
-  const wkClear = () => { root.classList.remove('work', 'work-in', 'wk-inv', 'wk-skill'); for (const b of pouches) b.classList.remove('got'); };
+  // the long way in (12 s): the inventory comes in as it always has once the scene's crate is open (wk-inv), each tab flashes as its folder lands on it (got),
+  // and it can be used once he rests (work-in); without motion it all shows at once. The long way home (6 s, state work-down) takes the inventory away at once,
+  // as it always has, while the crate takes the folders back; another part asked for meanwhile ends it at once (wkEnd).
+  const wkClear = () => { root.classList.remove('work', 'work-in', 'wk-inv'); for (const b of pouches) b.classList.remove('got'); };
   const wkEnd = () => { if (state !== 'work-down') return; scene.work(false, null, true); scene.peek?.(false); sound.hush('chestout', .3); wkClear(); state = 'loop'; };
   const work = () => { if (state.startsWith('pl')) plLeave(); wkEnd(); if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
     state = state === 'still' ? 'work-still' : 'work'; wk.inert = false; seer.setAttribute('aria-expanded', true); history.replaceState(null, '', '#work'); root.classList.add('work'); sound.more(); fillBag();
     if (state === 'work') { requestAnimationFrame(() => { scene.work(true, dirs()); stand(); if (shape !== 'wide') scene.peek?.(true); }); sound.cue('chest'); }
-    else { root.classList.add('wk-inv'); for (const b of pouches) b.classList.add('got'); requestAnimationFrame(() => root.classList.add('work-in')); setTimeout(() => slots.querySelector('.slot')?.focus({preventScroll:true}), 650); } };
+    else { root.classList.add('wk-inv'); requestAnimationFrame(() => root.classList.add('work-in')); setTimeout(() => slots.querySelector('.slot')?.focus({preventScroll:true}), 650); } };
   const shut = quick => { if (state !== 'work' && state !== 'work-still') return; unequip(); wk.inert = true; seer.setAttribute('aria-expanded', false); if (!quick) history.replaceState(null, '', location.pathname+location.search);
     if (state === 'work-still') { wkClear(); state = 'still'; return; }
-    root.classList.remove('work-in', 'wk-skill'); scene.bag?.(null); scene.stand?.(0); scene.work(false, null, quick); sound.hush('chest', .3);
+    root.classList.remove('work-in', 'wk-inv'); for (const b of pouches) b.classList.remove('got'); scene.bag?.(null); scene.stand?.(0); scene.work(false, null, quick); sound.hush('chest', .3);
     if (scene.wk()?.part === 'back') { state = 'work-down'; sound.cue('chestout'); return; } scene.peek?.(false); wkClear(); state = 'loop'; };
-  const skillBox = inv.querySelector('.skills');
   const wkFollow = () => { if (state !== 'work' && state !== 'work-down') return; const q = scene.wk();
-    if (!q) { if (state === 'work-down') { wkClear(); state = 'loop'; } return; }
+    if (!q) { if (state === 'work-down') { wkClear(); state = 'loop'; } return; } if (state !== 'work') return;
     if (q.inv !== root.classList.contains('wk-inv')) root.classList.toggle('wk-inv', q.inv); pouches.forEach((b, j) => { if (!!q.got[j] !== b.classList.contains('got')) b.classList.toggle('got', !!q.got[j]); });
-    if (state !== 'work') return;
-    if (q.skill && !root.classList.contains('wk-skill')) { skillBox.style.top = `${bags.offsetTop+bags.offsetHeight+16}px`; root.classList.add('wk-skill'); }
     if (q.ready && !root.classList.contains('work-in')) { root.classList.add('work-in'); if (!document.activeElement || document.activeElement === document.body || document.activeElement === seer) slots.querySelector('.slot')?.focus({preventScroll:true}); } };
   seer.addEventListener('click', work); seer.addEventListener('pointerenter', () => sound.more());
   btn.addEventListener('click', () => { if (state === 'work' || state === 'work-still') { shut(); seer.focus({preventScroll:true}); } });
