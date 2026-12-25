@@ -143,6 +143,8 @@
       <div class="ih"><h2 id="inv-title">My Work</h2><span class="n"></span></div>
       <div class="bags" role="tablist" aria-label="Bags"></div>
       <div class="slots" id="inv-slots" role="tabpanel" aria-label="Items"></div>
+      <!-- shown while the items are on their way in (see My work's treasure chest in studio/js/scene.js) -->
+      <div class="skills" aria-hidden="true"><h3>Skills unlocked</h3><ul><li><span>AI</span><i></i></li><li><span>GameDev</span><i></i></li><li><span>Backend</span><i></i></li><li><span>DevOps</span><i></i></li><li><span>R&amp;D</span><i></i></li><li><span>Audio</span><i></i></li></ul></div>
       <div class="legend"></div>
     </div>
     <div class="item" role="region" aria-label="Equipped item" aria-live="polite" hidden></div>
@@ -194,7 +196,11 @@
   <div id="intro" aria-hidden="true"><svg viewBox="-50 -40 100 80">
     <!-- the same curl, traced from the first frame of the entrance, and the line along its middle that uncovers it -->
     <defs><path id="hair" d="M16.7 43.3C16.7 43.3 11.6 39.5 8.0 36.5C3.8 33.0 -3.8 26.6 -8.0 22.9C-11.7 19.6 -13.8 17.5 -16.6 14.7C-19.4 11.8 -22.0 9.1 -24.3 6.3C-26.6 3.5 -28.3 1.1 -30.0 -1.8C-31.6 -4.7 -32.9 -7.6 -33.8 -10.5C-34.7 -13.5 -35.2 -16.4 -35.1 -19.0C-35.0 -21.6 -34.7 -23.7 -33.3 -25.8C-31.9 -28.0 -29.6 -30.3 -26.7 -31.5C-23.9 -32.7 -19.8 -33.2 -16.6 -32.7C-13.4 -32.2 -11.1 -30.5 -8.0 -28.5C-4.8 -26.6 1.9 -21.1 1.9 -21.1C1.9 -21.1 7.8 -26.3 10.8 -28.4C13.8 -30.5 16.9 -32.7 19.5 -33.6C22.2 -34.4 23.8 -34.5 26.2 -33.6C28.7 -32.6 32.2 -29.7 34.0 -27.8C35.7 -25.8 36.4 -24.6 36.8 -22.1C37.1 -19.7 36.8 -15.9 36.0 -13.4C35.2 -10.8 34.3 -9.4 32.2 -7.2C29.9 -4.9 22.9 .1 22.9 .1C22.9 .1 30.6 -1.0 34.2 -3.0C37.8 -4.9 41.7 -7.9 43.9 -11.2C46.0 -14.4 47.2 -18.3 46.7 -22.1C46.2 -25.9 43.8 -30.4 41.0 -33.4C38.2 -36.5 34.7 -39.2 30.3 -40.1C26.0 -41.0 19.4 -40.0 15.4 -38.6C11.5 -37.2 9.6 -34.2 7.2 -31.9C4.8 -29.6 1.5 -24.8 1.5 -24.8C1.5 -24.8 -1.4 -29.5 -4.2 -31.9C-7.1 -34.3 -11.1 -37.9 -15.4 -39.1C-19.8 -40.3 -25.3 -40.3 -30.0 -39.0C-34.6 -37.6 -39.8 -34.6 -42.8 -31.1C-45.8 -27.7 -47.2 -22.7 -47.6 -18.6C-48.0 -14.6 -46.6 -10.8 -45.3 -7.2C-43.9 -3.6 -41.8 -.5 -39.5 2.7C-37.1 5.9 -35.2 8.4 -31.4 11.7C-26.9 15.6 -19.5 21.0 -13.1 25.6C-6.7 30.1 1.1 35.4 6.2 38.5C10.4 40.9 16.7 43.3 16.7 43.3Z"/><mask id="ink" maskUnits="userSpaceOnUse" x="-60" y="-55" width="120" height="110"><polyline points="16.7,43.3 5.5,36.2 -5.1,28.2 -17.2,18.5 -27.1,9.6 -36.3,-2.7 -40.2,-21.3 -31.5,-33.1 -14.8,-35.2 -2.2,-26.4 5.9,-27.1 18.3,-35.9 32.8,-33.7 40.9,-17.6 31.1,-4.2 22.9,0.1" pathLength="100"/></mask></defs>
-    <use class="ghost" href="#hair"/><use class="ring" href="#hair"/><use class="ring" href="#hair"/><use href="#hair" mask="url(#ink)"/></svg></div>
+    <use class="ghost" href="#hair"/><use class="ring" href="#hair"/><use class="ring" href="#hair"/><use href="#hair" mask="url(#ink)"/></svg>
+    <!-- before the entrance: a scan line runs down the screen while the heart beats and the count goes up to 100 (site.js, sync) -->
+    <i class="scan"></i><b id="sync"></b></div>
+  <!-- while a long animation plays (the entrance, or the way into or home from a part): jumps to where it ends (site.js) -->
+  <button class="pill" id="skip" type="button">Skip<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="m6 6 7 6-7 6"/><path class="s" d="M17 6v12"/></svg></button>
   <div id="gate"><button class="pill" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="8.1" y="5" width="2.6" height="14" rx="1.3"/><rect x="13.2" y="7.5" width="2.6" height="9" rx="1.3"/><rect x="18.3" y="10" width="2.6" height="4" rx="1.3"/></svg>Enter with sound</button><button id="mute" type="button">Enter without sound</button></div>
 </main>
 <script src="work.js"></script>

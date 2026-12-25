@@ -23,6 +23,8 @@ export const GESTURES = {
   shock: {dur:1.8, fn(P, p, w) { both(P, {down:1.15, fwd:.65, tw:.3, el:1.8, hx:-.4, curl:.3, sh:.12}, w); P['spine.x'] -= .08*w; P['head.x'] -= .08*w; }},
   open: {dur:2.4, fn(P, p, w) { both(P, {down:.18, fwd:-.12, tw:-.5, el:.22, hx:-.2, curl:.15, sh:.05}, w); P['chest.x'] -= .14*w; P['head.x'] -= .1*w; }},
   curl: {dur:1.6, fn(P, p, w) { both(P, {down:1.05, fwd:.95, tw:.35, el:2.05, hx:.2, curl:1.8, sh:.04}, w); P['spine.x'] += .16*w; P['chest.x'] += .1*w; P['head.x'] -= .08*w; }},
+  // a quick salute: the right hand up beside his head (in front of it, so the big head does not hide it), held a moment, then flicked up and out
+  salute: {dur:1.3, fn(P, p, w) { const f = Math.min(1, Math.max(0, (p-.5)/.25)), e = f*f*(3-2*f); arm(P, 'R', {down:-.5-.25*e, fwd:.75-.3*e, tw:-1.2+.35*e, el:1.85-1.1*e, hx:.3-.25*e, hz:-.15, curl:.12}, w); P['head.z'] -= .06*w; P['head.x'] -= .04*w; P['chest.x'] -= .04*w; }},
   point: {dur:3.2, fn(P, p, w, t) { arm(P, 'L', {down:.12, fwd:.35, tw:-.2, el:.12, hx:0, hz:0, curl:.35}, w); P['head.y'] += .32*w; P['spine.y'] += .1*w; P['L.hz'] += Math.sin(t*5)*.06*w; }},
 };
 // both hands around something small in front of the chest

@@ -41,28 +41,31 @@
   // ---------- sound ----------
   // media/sound.mp3 holds the cues one after another, as [start, length] in seconds, and media/ambient.mp3 a loop; both come from studio/sound.py
   const sound = (() => {
-    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1], 'pl-in':[0, 5.2, 2], 'pl-out':[5.5, 1.9, 2], 'pl-go':[7.6, 1.3, 2], 'pl-count':[9.1, .45, 2], 'pl-pulse':[9.7, .5, 2], 'pl-boost':[10.4, 1.7, 2], 'pl-crash':[12.3, 1.7, 2], 'pl-legend':[14.2, 1.3, 2], 'pl-crack':[15.7, .9, 2], 'pl-shot':[16.8, .2, 2], 'pl-pop':[17.2, .55, 2], 'pl-hurt':[18, .9, 2], 'pl-power':[19.1, 1.1, 2], 'pl-boss':[20.4, 2.6, 2], 'pl-win':[23.2, 3.2, 2], 'pl-lose':[26.6, 2.3, 2], 'pl-tick':[29.2, .3, 2], 'pl-miss':[29.7, .4, 2]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, game, gameAt, space, bed, late, loading, on = false, fresh = true, hold = false;
+    const CUES = {draw:[0, 1.6], beat:[2, 2.6], enter:[5, 10.5], words:[16, 4.5], sync:[21, 3.8], fall:[0, 12.5, 1], home:[13, 7.5, 1], pick:[21, .7, 1], fly:[22, 1.4, 1], rise:[24, 13.6, 1], drop:[38, 6.4, 1], hang:[45, 1.9, 1], bye:[47.2, 1, 1], chest:[49, 12.6, 1], chestout:[62, 6.3, 1], 'pl-in':[0, 12.4, 2], 'pl-out':[12.7, 6.2, 2], 'pl-go':[19.2, 1.3, 2], 'pl-count':[20.8, .45, 2], 'pl-pulse':[21.55, .5, 2], 'pl-boost':[22.35, 1.7, 2], 'pl-crash':[24.35, 1.7, 2], 'pl-legend':[26.35, 1.3, 2], 'pl-crack':[27.95, .9, 2], 'pl-shot':[29.15, .2, 2], 'pl-pop':[29.65, .55, 2], 'pl-hurt':[30.5, .9, 2], 'pl-power':[31.7, 1.1, 2], 'pl-boss':[33.1, 2.6, 2], 'pl-win':[36, 3.2, 2], 'pl-lose':[39.5, 2.3, 2], 'pl-tick':[42.1, .3, 2], 'pl-miss':[42.7, .4, 2]}, ROUND = 25.6, LEVEL = .9, BED = .42, btn = $('#sound'), Ctx = window.AudioContext || window.webkitAudioContext, now = {}; let ctx, out, cues, extra, more, game, gameAt, space, bed, late, loading, on = false, fresh = true, hold = false;
     if (!Ctx) { btn.hidden = true; return {load: async () => {}, free: async () => true, cue() {}, hush() {}, rise() {}, more() {}, morePlay() {}, away() {}, reset() {}, duck() {}, mute() {}, audio:() => null, decode:() => Promise.reject()}; }
     const heard = () => on && ctx?.state === 'running' && !!cues, keep = v => { try { localStorage.setItem('krisna-sound', v); } catch {} }, last = () => { try { return localStorage.getItem('krisna-sound'); } catch { return null; } };
     // fresh: the entrance has not been heard yet, so the button offers to play it again
     const show = () => { const l = on && ctx?.state === 'running'; root.classList.toggle('loud', l); btn.setAttribute('aria-pressed', l); btn.lastElementChild.textContent = l ? 'Sound on' : fresh && !calm ? 'Play with sound' : 'Sound off'; };
     const make = () => { if (ctx) return; ctx = new Ctx(); const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -5; cap.knee.value = 4; cap.ratio.value = 12; cap.attack.value = .002; cap.release.value = .16; out = ctx.createGain(); out.gain.value = LEVEL; out.connect(cap).connect(ctx.destination); ctx.onstatechange = show; };
-    const file = async n => { const r = await fetch(`media/${n}.mp3?v=${{about:6, play:2}[n] ?? 4}`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
+    const file = async n => { const r = await fetch(`media/${n}.mp3?v=${{about:7, play:3, sound:5}[n] ?? 4}`); if (!r.ok) throw Error(r.status); return ctx.decodeAudioData(await r.arrayBuffer()); };
     // the cues first; the loop is not needed until he is out, so it may arrive later
     const load = () => loading ??= (async () => { make(); file('ambient').then(f => { space = f; if (!late) return; const [w, sec, at, t0] = late, t = ctx.currentTime; rise(Math.max(0, w-t), sec, at == null ? at : at+t-t0); }, () => {}); cues = await file('sound'); })().catch(() => { btn.hidden = true; });
     const node = (file, vol, dark) => { const s = ctx.createBufferSource(), g = ctx.createGain(), f = dark && ctx.createBiquadFilter(); s.buffer = file; g.gain.value = vol; if (f) { f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .5; s.connect(f).connect(g); } else s.connect(g); g.connect(out); return {s, g, f}; };
     const hush = (name, sec = .25) => { const n = now[name]; if (!n) return; delete now[name]; const t = ctx.currentTime; n.g.gain.setTargetAtTime(0, t, sec/4); n.s.stop(t+sec*1.5); };
     // one cue; past is how far the picture already is
     const cue = (name, past = 0, o) => { if (!heard()) return; if (name === 'enter') fresh = false; const [at, len, own] = CUES[name], buf = own === 2 ? game : own ? extra : cues;
-      // an Arcade cue asked for while its file is still coming plays late, from where it would be by then, if that is within a second
-      if (!buf) { if (own === 2 && gameAt && !o?.late) { const t = performance.now(); gameAt.then(() => { const d = (performance.now()-t)/1000; if (d < 1) cue(name, past+d, {...o, late:true}); }); } return; } hush(name, .05); if (past >= len) return; const n = now[name] = node(buf, o?.gain ?? 1); if (o?.rate) n.s.playbackRate.value = o.rate; n.s.start(0, at+past, len-past); };
+      // a cue of the Arcade or of the about part asked for while its file is still coming plays late, from where it would be by then, if that is within a second
+      if (!buf) { const coming = own === 2 ? gameAt : own ? more : null; if (coming && !o?.late) { const t = performance.now(); coming.then(() => { const d = (performance.now()-t)/1000; if (d < 1) cue(name, past+d, {...o, late:true}); }); } return; } hush(name, .05); if (past >= len) return; const n = now[name] = node(buf, o?.gain ?? 1); if (o?.rate) n.s.playbackRate.value = o.rate; n.s.start(o?.delay ? ctx.currentTime+o.delay : 0, at+past, len-past); };
     // the Arcade's cues, fetched when Play is first wanted; a song or part of one for a game, decoded once
     const morePlay = () => { if (!ctx || gameAt) return; gameAt = file('play').then(f => game = f, () => { gameAt = null; }); };
     const songs = new Map(), decode = url => { if (!ctx) return Promise.reject(Error('no sound')); if (!songs.has(url)) songs.set(url, fetch(url).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).catch(e => { songs.delete(url); throw e; })); return songs.get(url); };
     // the about part's cues, fetched when it is first wanted
     const fetchMore = () => { if (!ctx || more) return; more = file('about').then(f => extra = f, () => { more = null; }); };
     // the loop under the page while he is away: it drops back for the blast and sounds far off in the empty space (fall), and comes back on the way home (home)
-    const away = kind => { if (!bed) return; const t = ctx.currentTime, g = bed.g.gain, f = bed.f.frequency; for (const p of [g, f]) { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
+    // the loop under the page set at once, after a Skip: far off in the space, or home
+    const bedNow = kind => { if (!bed) return; const t = ctx.currentTime, g = bed.g.gain, f = bed.f.frequency; for (const p of [g, f]) p.cancelScheduledValues(t); g.setTargetAtTime(kind === 'space' ? BED*.55 : BED, t, .15); f.setTargetAtTime(kind === 'space' ? 650 : 20000, t, .15); };
+    // (after: seconds from now that it starts, as when he hangs over the portal before the fall)
+    const away = (kind, after = 0) => { if (!bed) return; const t0 = ctx.currentTime, t = t0+after, g = bed.g.gain, f = bed.f.frequency; for (const p of [g, f]) { p.cancelScheduledValues(t0); p.setValueAtTime(p.value, t0); if (after) p.setValueAtTime(p.value, t); }
       if (kind === 'fall') { g.linearRampToValueAtTime(BED*.3, t+.25); g.setTargetAtTime(BED*.55, t+7.4, .8); f.setValueAtTime(f.value, t+7.25); f.exponentialRampToValueAtTime(650, t+7.7); }
       else { f.setValueAtTime(f.value, t+3.5); f.exponentialRampToValueAtTime(20000, t+4.8); g.setValueAtTime(g.value, t+3.5); g.linearRampToValueAtTime(BED, t+5); } };
         // the loop under the page fades in; at, when given, is where the entrance is now (the loop file keeps the entrance's clock), and the loop starts again from there so its beats fall on the entrance's beats
@@ -83,7 +86,7 @@
     const duck = low => { if (!bed) return; const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(hold ? 0 : low ? BED*.1 : BED, t, .2); };
     // in a game of the Arcade the loop under the page is silent (hold), from its card to its result, and comes back when the game closes
     const mute = on => { hold = on; if (!bed) return; const t = ctx.currentTime, g = bed.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(on ? 0 : BED, t, on ? .15 : .5); };
-    show(); return {load, free, start, stop, cue, hush, rise, away, reset, duck, mute, more:() => { make(); fetchMore(); }, morePlay:() => { make(); morePlay(); }, audio:() => heard() ? {ctx, out} : null, decode};
+    show(); return {load, free, start, stop, cue, hush, rise, away, now:bedNow, reset, duck, mute, more:() => { make(); fetchMore(); }, morePlay:() => { make(); morePlay(); }, audio:() => heard() ? {ctx, out} : null, decode};
   })();
 
   // ---------- loading: the curl is drawn in one stroke as the entrance arrives, never faster than a hand would ----------
@@ -112,20 +115,35 @@
   let ready; const bring = () => ready ??= (async () => { if (fx) canvas.dataset.keep = ''; await import('./studio/js/scene.js'); scene = window.studio; await scene.live(...fit(), n => arrived = Math.max(arrived, n*.9)); scene.skin($('#skin')); float(true); })();
   const enter = async () => {
     const line = drawn(), cues = sound.load(); try { await bring(); await Promise.race([cues, wait(4000)]); arrived = 1; } catch { return quit(); }
-    await line; await ask(); if (state !== 'load') return; root.classList.add('whole'); sound.cue('beat'); await wait(420); if (state !== 'load') return;
+    await line; await ask(); if (state !== 'load') return; root.classList.add('whole'); await sync(); if (state !== 'load') return;
+    root.classList.add('beat3'); sound.cue('beat'); await wait(420); if (state !== 'load') return;
     try { scene.draw(); } catch { return quit(); }
-    state = 'intro'; canvas.classList.add('on'); root.classList.add('start'); sound.cue('enter'); sound.rise(2.8, 5, 0); go();
+    state = 'intro'; canvas.classList.add('on'); root.classList.add('start'); sound.cue('enter'); sound.rise(2.8, 5, 0); go(); if (skipAll) { skipAll = false; introSkip(); }
   };
+  // before the entrance (3.6 s, not with reduced motion): the heart beats twice, a scan line runs down the screen and the count goes up to 100, synced;
+  // Skip ends it, and the entrance after it
+  let syncing = null, skipAll = false; const syncOut = $('#sync');
+  const sync = () => new Promise(done => { if (calm) return done(); root.classList.add('sync'); sound.cue('sync'); const t0 = performance.now();
+    syncing = () => { syncing = null; root.classList.remove('sync'); done(); };
+    (function count() { if (!syncing) return; const t = (performance.now()-t0)/1000, k = clamp((t-.3)/3.1); syncOut.textContent = k < 1 ? `SYNCING ${Math.round(k*100)}%` : 'SYNCED'; if (t >= 3.6) return syncing(); requestAnimationFrame(count); })(); });
   // each picture: the entrance's moments, then the portrait loop, and the moments of the about part
-  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO) settle(); } else { follow(); ctFollow(); plFollow(); } };
+  const watch = () => { const u = scene.time+scene.INTRO; if (state === 'intro') { aim(u); if (u >= WORDS) words(); if (u >= scene.INTRO+scene.WAVE) settle(); } else { follow(); ctFollow(); plFollow(); wkFollow(); } longs(); };
   let settle = () => { state = 'loop'; pan = REST; aim(99); words(); };
+  // Skip: shown while a long animation plays (the sync and the entrance, a way in until he rests there, a way home), and jumps to where it ends
+  const skipBtn = $('#skip'), longs = () => { const on = !!syncing || ['intro', 'falling', 'rising', 'ct-up', 'ct-down', 'pl-up', 'pl-down', 'work-down'].includes(state) || state === 'work' && !root.classList.contains('work-in'); if (on !== root.classList.contains('long')) root.classList.toggle('long', on); };
+  skipBtn.addEventListener('click', () => {
+    if (syncing) { skipAll = true; sound.hush('sync', .2); syncing(); return; } if (state === 'intro') return introSkip();
+    const was = scene.skipTo(); if (!was) return; for (const n of ['hang', 'fall', 'home', 'rise', 'drop', 'bye', 'pl-in', 'pl-out', 'chest', 'chestout']) sound.hush(n, .25);
+    sound.now(was === 'me-in' || was === 'ct-in' ? 'space' : 'home'); if (was === 'pl-home') plOut = true; skipBtn.blur(); });
+
   // the whole entrance once more, from the empty screen
-  const replay = () => { shut(true); ctReset(); plReset(); state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
+  const replay = () => { shut(true); ctReset(); plReset(); state = 'load'; run = false; asked = later = false; sound.reset(); gather(null, true); root.classList.add('cut'); root.classList.remove('start', 'open', 'whole', 'beat3', 'sync', 'long', 'me', 'me-in', 'aside'); open(false); canvas.classList.remove('on'); pan = .5; stage.style.setProperty('--pan', '50%'); void stage.offsetWidth; root.classList.remove('cut'); scene.play(); enter(); };
   // the heart in the header: everything again from the loading screen, in the page (a modified click still opens the link)
   $('header .dot').addEventListener('click', e => { if (calm || !scene || state === 'load' || state === 'still' || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); scrollTo(0, 0); replay(); });
-  const skip = e => { if (state !== 'intro' || scene.time+scene.INTRO >= SETTLED || e.target.closest?.('a, button')) return; scene.skip(SETTLED-scene.INTRO-scene.time); sound.hush('enter', .6); sound.rise(0, 3); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
+  const introSkip = () => { const u = scene.time+scene.INTRO; if (u < SETTLED) { scene.skip(SETTLED-u); sound.hush('enter', .6); sound.rise(0, 3); } if (state === 'intro') settle(); };
+  const skip = e => { if (state !== 'intro' || scene.time+scene.INTRO >= SETTLED || e.target.closest?.('a, button')) return; introSkip(); }; addEventListener('pointerdown', skip); addEventListener('keydown', skip);
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { fx?.size(); const k = kind(), turned = k !== shape; shape = k; if (scene) scene.size(...fit()); if (state === 'work') requestAnimationFrame(() => scene.work(true, dirs())); if (!turned) return; if (state === 'me-still') rest.src = file('-about', 'webp'); else if (state === 'ct-still') rest.src = file('-contact', 'webp'); else if (state.startsWith('pl-still')) rest.src = file('-arcade', 'webp'); else if (state === 'still') rest.src = file('', 'webp'); }, 200); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising', 'work', 'ct-up', 'ct', 'ct-down', 'pl-up', 'pl', 'pl-down'].includes(state)) go(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; else if (['intro', 'loop', 'falling', 'away', 'rising', 'work', 'work-down', 'ct-up', 'ct', 'ct-down', 'pl-up', 'pl', 'pl-down'].includes(state)) go(); });
 
   // ---------- about me: the cards burst, he falls on his back, steadies himself, turns into a mesh through a portal, it closes and opens again above him, and he rises whole through it to swim among the windows of his life ----------
   // Seconds into the about part (studio/js/scene.js): the words come in at TEXT, once he is whole again past the portal; on the way back the cards are whole again at HOME.
@@ -133,10 +151,10 @@
   const TEXT = 8.6, HOME = 5, me = $('#me'), btn = $('#about'), opener = $('#me-open'); let asked = location.hash === '#about', later = false;
   const open = on => { btn.setAttribute('aria-expanded', on); opener.setAttribute('aria-expanded', on); me.inert = !on; history.replaceState(null, '', on ? '#about' : location.pathname+location.search); };
   const about = () => {
-    if (state.startsWith('pl')) plLeave();
+    if (state.startsWith('pl')) plLeave(); wkEnd();
     if (!['loop', 'still'].includes(state)) { asked = state === 'load' || state === 'intro'; return; } asked = false; open(true);
     if (state === 'still') { state = 'me-still'; rest.src = file('-about', 'webp'); root.classList.add('me', 'me-in'); $('#me-title').focus({preventScroll:true}); return; }
-    if (!scene.fall()) return; state = 'falling'; later = false; root.classList.add('me', 'aside'); sound.more(); sound.cue('fall'); sound.away('fall');
+    if (!scene.fall()) return; state = 'falling'; later = false; root.classList.add('me', 'aside'); sound.more(); sound.cue('hang'); sound.cue('fall', 0, {delay:scene.PRE}); sound.away('fall', scene.PRE);
   };
   const up = () => { if (!scene.rise()) return; gather(null, true); state = 'rising'; root.classList.remove('aside'); sound.cue('home'); sound.away('home'); };
   const back = () => {
@@ -147,7 +165,7 @@
   const follow = () => {
     const A = scene.about();
     if ((state === 'falling' || state === 'away') && root.classList.contains('me-in')) scene.view(look());
-    if (state === 'falling') { if (A?.k >= TEXT && !later && !root.classList.contains('me-in')) { root.classList.add('me-in'); $('#me-title').focus({preventScroll:true}); } if (A?.part === 'away') { state = 'away'; if (later) up(); } }
+    if (state === 'falling') { if ((A?.k >= TEXT || A?.part === 'away') && !later && !root.classList.contains('me-in')) { root.classList.add('me-in'); $('#me-title').focus({preventScroll:true}); } if (A?.part === 'away') { state = 'away'; if (later) up(); } }
     else if (state === 'rising') { if (A?.part === 'back' && A.k >= HOME) root.classList.remove('me'); if (!A) { state = 'loop'; root.classList.remove('me'); } }
   };
   // About me beside See my work opens it; the home icon in the header or Escape closes it; a link to #about opens it once the entrance is over
@@ -334,13 +352,25 @@
   const unequip = () => { if (!held) return; const was = held; quiet(); held = null; sheetEl.hidden = true; root.classList.remove('holding'); clearTimeout(moveAt); stand(); if (state === 'work') { scene.focus?.(null); scene.face?.(false); } for (const b of slotEls()) b.setAttribute('aria-pressed', false);
     if (was.f === here) slots.querySelector(`[data-i="${was.i}"]`)?.focus({preventScroll:true}); };
   addEventListener('resize', () => { stand(); strip(); });
-  // the inventory comes and goes: the name and the skills leave, the cards fly into the bags, and the inventory comes in as they arrive
-  const work = () => { if (state.startsWith('pl')) plLeave(); if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
+  // the long way in (12 s): the scene's treasure chest brings the folders one by one (wkFollow lights their tabs), then the skills fill, then the items show;
+  // without motion it all shows at once. The long way home (6 s, state work-down) puts them back; another part asked for meanwhile ends it at once (wkEnd).
+  const wkClear = () => { root.classList.remove('work', 'work-in', 'wk-inv', 'wk-skill'); for (const b of pouches) b.classList.remove('got'); };
+  const wkEnd = () => { if (state !== 'work-down') return; scene.work(false, null, true); scene.peek?.(false); sound.hush('chestout', .3); wkClear(); state = 'loop'; };
+  const work = () => { if (state.startsWith('pl')) plLeave(); wkEnd(); if (!['loop', 'still'].includes(state)) { wanted = state === 'load' || state === 'intro'; return; } wanted = false;
     state = state === 'still' ? 'work-still' : 'work'; wk.inert = false; seer.setAttribute('aria-expanded', true); history.replaceState(null, '', '#work'); root.classList.add('work'); sound.more(); fillBag();
-    if (state === 'work') { requestAnimationFrame(() => { scene.work(true, dirs()); stand(); if (shape !== 'wide') scene.peek?.(true); }); sound.cue('fly'); } requestAnimationFrame(() => root.classList.add('work-in'));
-    setTimeout(() => slots.querySelector('.slot')?.focus({preventScroll:true}), 650); };
-  const shut = quick => { if (state !== 'work' && state !== 'work-still') return; unequip(); wk.inert = true; seer.setAttribute('aria-expanded', false); root.classList.remove('work', 'work-in'); if (!quick) history.replaceState(null, '', location.pathname+location.search);
-    if (state === 'work') { scene.work(false); scene.bag?.(null); scene.stand?.(0); scene.peek?.(false); if (!quick) sound.cue('fly'); } state = state === 'work' ? 'loop' : 'still'; };
+    if (state === 'work') { requestAnimationFrame(() => { scene.work(true, dirs()); stand(); if (shape !== 'wide') scene.peek?.(true); }); sound.cue('chest'); }
+    else { root.classList.add('wk-inv'); for (const b of pouches) b.classList.add('got'); requestAnimationFrame(() => root.classList.add('work-in')); setTimeout(() => slots.querySelector('.slot')?.focus({preventScroll:true}), 650); } };
+  const shut = quick => { if (state !== 'work' && state !== 'work-still') return; unequip(); wk.inert = true; seer.setAttribute('aria-expanded', false); if (!quick) history.replaceState(null, '', location.pathname+location.search);
+    if (state === 'work-still') { wkClear(); state = 'still'; return; }
+    root.classList.remove('work-in', 'wk-skill'); scene.bag?.(null); scene.stand?.(0); scene.work(false, null, quick); sound.hush('chest', .3);
+    if (scene.wk()?.part === 'back') { state = 'work-down'; sound.cue('chestout'); return; } scene.peek?.(false); wkClear(); state = 'loop'; };
+  const skillBox = inv.querySelector('.skills');
+  const wkFollow = () => { if (state !== 'work' && state !== 'work-down') return; const q = scene.wk();
+    if (!q) { if (state === 'work-down') { wkClear(); state = 'loop'; } return; }
+    if (q.inv !== root.classList.contains('wk-inv')) root.classList.toggle('wk-inv', q.inv); pouches.forEach((b, j) => { if (!!q.got[j] !== b.classList.contains('got')) b.classList.toggle('got', !!q.got[j]); });
+    if (state !== 'work') return;
+    if (q.skill && !root.classList.contains('wk-skill')) { skillBox.style.top = `${bags.offsetTop+bags.offsetHeight+16}px`; root.classList.add('wk-skill'); }
+    if (q.ready && !root.classList.contains('work-in')) { root.classList.add('work-in'); if (!document.activeElement || document.activeElement === document.body || document.activeElement === seer) slots.querySelector('.slot')?.focus({preventScroll:true}); } };
   seer.addEventListener('click', work); seer.addEventListener('pointerenter', () => sound.more());
   btn.addEventListener('click', () => { if (state === 'work' || state === 'work-still') { shut(); seer.focus({preventScroll:true}); } });
   bags.addEventListener('click', e => openBag(e.target.closest('button')?.dataset.f));
@@ -353,7 +383,7 @@
     const to = {ArrowRight:i+1, ArrowLeft:i-1, ArrowDown:i+cols, ArrowUp:i-cols, Home:0, End:n-1}[e.key]; if (to == null) return; e.preventDefault(); const t = all[Math.max(0, Math.min(n-1, to))]; b.tabIndex = -1; t.tabIndex = 0; t.focus(); });
   bags.addEventListener('keydown', e => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const i = pouches.findIndex(b => b.dataset.f === here); openBag(pouches[(i+d+pouches.length)%pouches.length].dataset.f, true); });
   addEventListener('keydown', e => { if (state !== 'work' && state !== 'work-still') return;
-    if (e.key === 'Escape') { if (held) unequip(); else { shut(); seer.focus({preventScroll:true}); } return; }
+    if (e.key === 'Escape') { if (held) unequip(); else { shut(); seer.focus({preventScroll:true}); } return; } if (!root.classList.contains('work-in')) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return; const d = {q:-1, e:1, '[':-1, ']':1}[e.key.toLowerCase()]; if (!d) return;
     const i = pouches.findIndex(b => b.dataset.f === here); openBag(pouches[(i+d+pouches.length)%pouches.length].dataset.f); slots.querySelector('.slot')?.focus({preventScroll:true}); });
   const before = settle; settle = () => { before(); if (wanted) work(); };
@@ -362,21 +392,21 @@
   // (studio/js/scene.js), whole again there beside the frequencies; he reaches for the one under the pointer, and a message folds into a paper plane that he throws
   // off into the space as the visitor's email app opens with it ----------
   const ct = $('#ct'), ctBtn = $('#contact'), freq = $('#ct .freq'), form = $('#ct .msg'), toast = $('#ct .toast'), plane = $('#ct svg.plane'), writer = $('#ct .write'), MAIL = 'krisnamughni24@gmail.com';
-  let ctAsked = location.hash === '#contact', dropped = false, aimAt = null;
+  let ctAsked = location.hash === '#contact', dropped = false, waved = false, aimAt = null;
   const ctOpen = on => { ctBtn.setAttribute('aria-expanded', on); ct.inert = !on; history.replaceState(null, '', on ? '#contact' : location.pathname+location.search); };
   // the drawing's -1..1 to the stage's CSS pixels and back, and an element's box on the stage
   const css = p => { const v = look(); return [v.ox+(p[0]+1)/2*v.dw, v.oy+(1-p[1])/2*v.dh]; }, toNdc = (x, y) => { const v = look(); return [(x-v.ox)/v.dw*2-1, 1-(y-v.oy)/v.dh*2]; };
   const spot = el => { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return {l:r.left-s.left, t:r.top-s.top, w:r.width, h:r.height}; };
   const page = msg => { freq.hidden = msg; form.hidden = !msg; form.classList.remove('fold'); form.querySelector('.err').textContent = ''; };
   const contact = () => {
-    if (state.startsWith('pl')) plLeave();
+    if (state.startsWith('pl')) plLeave(); wkEnd();
     if (state === 'work' || state === 'work-still') shut(true);
     if (state === 'falling' || state === 'away') { ctAsked = true; return back(); }
     if (state === 'me-still') back();
     if (!['loop', 'still'].includes(state)) { ctAsked ||= ['load', 'intro', 'rising'].includes(state); return; }
     ctAsked = false; page(false); root.classList.remove('ctx');
     if (state === 'still') { state = 'ct-still'; ctOpen(true); rest.src = file('-contact', 'webp'); root.classList.add('ct', 'ct-away', 'ct-in'); $('#ct-title').focus({preventScroll:true}); return; }
-    if (!scene.contact(true)) return; ctOpen(true); state = 'ct-up'; dropped = false; root.classList.add('ct', 'ct-away'); sound.more(); sound.cue('rise'); sound.away('fall');
+    if (!scene.contact(true)) return; ctOpen(true); state = 'ct-up'; dropped = waved = false; root.classList.add('ct', 'ct-away'); sound.more(); sound.cue('rise'); sound.away('fall');
   };
   const ctHome = () => {
     if (state === 'ct-still') { state = 'still'; ctOpen(false); root.classList.remove('ct', 'ct-away', 'ct-in'); rest.src = file('', 'webp'); return; }
@@ -389,9 +419,9 @@
   const ctFollow = () => {
     if (ctAsked && state === 'loop') return contact();
     if (state === 'ct-up') { const q = scene.ct(); if (!q) return;
-      if ((q.part === 'away' || q.part === 'in' && q.c > scene.CIN-.7) && !root.classList.contains('ct-in')) { root.classList.add('ct-in'); $('#ct-title').focus({preventScroll:true}); }
+      if ((q.part === 'away' || q.part === 'in' && q.c > scene.CIN-.3) && !root.classList.contains('ct-in')) { root.classList.add('ct-in'); $('#ct-title').focus({preventScroll:true}); }
       if (q.part === 'away') state = 'ct'; }
-    else if (state === 'ct-down') { const q = scene.ct(); if (q?.part === 'back' && !dropped) { dropped = true; sound.hush('rise', .5); sound.cue('drop'); sound.away('home'); } if (!q || q.part === 'back' && q.c > 3.9) root.classList.remove('ct-away'); if (!q) { state = 'loop'; root.classList.replace('ct', 'ctx'); setTimeout(() => root.classList.remove('ctx'), 2100); } }
+    else if (state === 'ct-down') { const q = scene.ct(); if (q?.bye != null && !waved) { waved = true; sound.cue('bye'); } if (q?.part === 'back' && !dropped) { dropped = true; sound.hush('rise', .5); sound.cue('drop'); sound.away('home'); } if (!q || q.part === 'back' && q.c > 3.9) root.classList.remove('ct-away'); if (!q) { state = 'loop'; root.classList.replace('ct', 'ctx'); setTimeout(() => root.classList.remove('ctx'), 2100); } }
     if (state !== 'ct') return;
   };
   // a frequency under the pointer (or the keys): it lights up, he reaches for it and looks at it
@@ -451,7 +481,7 @@
     const st = $('#stage').getBoundingClientRect(), h = $('#pl .head').getBoundingClientRect(), g = $('#pl .games').getBoundingClientRect(); scene.arcadeBox((h.bottom-st.top)/st.height, (g.top-st.top)/st.height); };
   addEventListener('resize', () => { if (state.startsWith('pl')) plBoxSet(); });
   const arcade = () => {
-    if (state === 'work' || state === 'work-still') shut(true);
+    if (state === 'work' || state === 'work-still') shut(true); wkEnd();
     if (state.startsWith('ct')) { ctHome(); }
     if (state === 'falling' || state === 'away') { plAsked = true; return back(); }
     if (state === 'me-still') back();
@@ -475,7 +505,7 @@
     else if (state === 'pl-down') { const q = scene.pl();
       // the sound of the way home starts with it (it may wait for him to be off the screen, or to arrive), from the point it starts at
       if (q?.part === 'back' && !plOut) { plOut = true; sound.hush('pl-in', .15); sound.cue('pl-out', q.c); }
-      if (!q || q.part === 'back' && q.c > 1.2 || q.part === 'undo' && q.c > .3) root.classList.remove('pl-away'); if (!q) { state = 'loop'; root.classList.remove('pl'); } }
+      if (!q || q.part === 'back' && q.c > 3.6 || q.part === 'undo' && q.c > .3) root.classList.remove('pl-away'); if (!q) { state = 'loop'; root.classList.remove('pl'); } }
   };
 
   // ---------- a game: its card of how to play, a count of three, the run, and its result ----------

@@ -49,6 +49,17 @@ h1::before,.role::before{content:"Krisna\A Mughni" / "";position:absolute;left:0
 #intro{position:absolute;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none;transition:opacity .12s}.start #intro{opacity:0}
 #intro svg{width:var(--heart);height:auto;overflow:visible;fill:#F32D74}#intro polyline{fill:none;stroke:#fff;stroke-width:19;stroke-linejoin:round;stroke-dasharray:0 200}
 #intro .ghost,#intro .ring{fill:none;stroke:#fff;stroke-opacity:.13;stroke-width:.7}#intro .ring{opacity:0}.whole #intro .ring{animation:ring .75s cubic-bezier(.2,.7,.3,1)}.whole #intro .ring+.ring{animation-delay:.1s}@keyframes ring{0%{opacity:1;stroke-opacity:.5}to{opacity:0;transform:scale(1.9)}}.whole #intro svg{animation:beat .42s}@keyframes beat{35%{transform:scale(1.09)}}
+/* the sync before the entrance: the heart beats twice more and a scan line runs down while the count goes up; the third, big beat starts the entrance (beat3) */
+#intro .scan{position:absolute;left:0;right:0;top:8%;height:2px;opacity:0;background:linear-gradient(90deg,transparent,rgba(255,61,127,.9) 22%,#FFE3EC 50%,rgba(255,61,127,.9) 78%,transparent);box-shadow:0 0 18px 3px rgba(255,61,127,.45)}
+#sync{position:absolute;left:0;right:0;top:calc(50% + var(--heart)*.5 + clamp(16px,3vh,28px));text-align:center;font:600 13px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:#FFE3EC;opacity:0;transition:opacity .3s;text-shadow:0 0 10px rgba(255,61,127,.7)}
+.sync #sync{opacity:1}.whole.sync #intro svg{animation:sbeat 1.3s 2}.sync #intro .ring{animation:sring 1.3s 2 cubic-bezier(.2,.7,.3,1)}.sync #intro .scan{animation:scan 3.1s .3s cubic-bezier(.45,0,.55,1) both}
+.beat3 #intro svg{animation:beat3 .42s}.beat3 #intro .ring{animation:ring3 .75s cubic-bezier(.2,.7,.3,1)}.beat3 #intro .ring+.ring{animation-delay:.1s}
+@keyframes sbeat{0%,32%,100%{transform:none}11%{transform:scale(1.07)}}@keyframes sring{0%{opacity:1;stroke-opacity:.4;transform:none}58%,100%{opacity:0;transform:scale(1.7)}}
+@keyframes beat3{35%{transform:scale(1.12)}}@keyframes ring3{0%{opacity:1;stroke-opacity:.55}to{opacity:0;transform:scale(2.1)}}
+@keyframes scan{0%{top:8%;opacity:0}8%{opacity:1}92%{opacity:1}100%{top:92%;opacity:0}}
+/* Skip, while a long animation plays */
+#skip{position:absolute;z-index:6;right:clamp(16px,2.4vw,36px);bottom:max(clamp(16px,3vh,32px),env(safe-area-inset-bottom));height:40px;padding:0 14px 0 18px;gap:6px;color:var(--ink);font-size:14px;font-weight:600;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility 0s .25s}
+#skip svg{width:16px;height:16px}.long #skip{opacity:1;visibility:visible;transform:none;transition:opacity .4s .6s,transform .4s .6s}
 /* the whole heart waits for a touch, because only that lets a page make sound */
 #gate{position:absolute;z-index:5;left:0;right:0;top:min(50% + var(--heart)*.43 + clamp(18px,4.6vh,46px),100% - 112px);display:flex;flex-direction:column;align-items:center;gap:2px;visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility 0s .2s}
 .gate #gate{visibility:visible;opacity:1;transform:none;transition:opacity .6s,transform .7s cubic-bezier(.16,.84,.24,1)}.gate #stage{cursor:pointer}.gate :is(header,article){visibility:hidden}
@@ -183,11 +194,25 @@ header i{font-style:normal}@media(max-width:420px){header i{display:none}}
 /* the inventory */
 .inv{position:absolute;left:var(--x);top:clamp(96px,13vh,124px);bottom:var(--y);width:min(420px,31vw);display:flex;flex-direction:column;padding:22px 22px 20px;border-radius:24px;background:rgba(28,24,34,.62);border:1px solid var(--line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 90px rgba(0,0,0,.45);opacity:0;transform:translateX(-24px);transition:opacity .5s,transform .6s cubic-bezier(.16,.84,.24,1)}
 .work-in .inv{opacity:1;transform:none;transition-delay:.35s}
+/* the long way in: the frame first (wk-inv), each folder's tab as its folder lands (got: a flash in its colour and a +1), the skills filling (wk-skill), then the items (work-in) */
+.wk-inv .inv{opacity:1;transform:none;transition-delay:0s}.wk-inv:not(.work-in) .inv{pointer-events:none}
+.inv :is(.slots,.legend){transition:opacity .45s}.wk-inv:not(.work-in) .inv :is(.slots,.legend){opacity:0}
+.bags button{--c:var(--epic);position:relative}.bags button[data-f=biz]{--c:var(--rare)}.bags button[data-f=game]{--c:var(--gold)}
+.wk-inv:not(.work-in) .bags button{opacity:0;transform:scale(.7)}.wk-inv:not(.work-in) .bags button.got{opacity:1;transform:none;animation:got .9s ease-out}
+.bags button.got::after{content:'+1';position:absolute;top:-8px;right:8px;font-size:12px;font-weight:800;color:var(--c);opacity:0;pointer-events:none}.wk-inv:not(.work-in) .bags button.got::after{animation:plus 1.2s ease-out}
+@keyframes got{0%{border-color:var(--c);box-shadow:0 0 0 0 var(--c),inset 0 0 22px var(--c);color:#fff}100%{box-shadow:0 0 0 16px transparent,inset 0 0 0 transparent}}
+@keyframes plus{0%{opacity:0;transform:translateY(6px)}25%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+.inv .skills{position:absolute;left:22px;right:22px;top:150px;opacity:0;transition:opacity .4s;pointer-events:none}.wk-skill:not(.work-in) .inv .skills{opacity:1}
+.skills h3{margin:4px 0 14px;font-size:13px;font-weight:600;color:var(--soft)}.skills ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.skills li{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:12px;font-size:13.5px;font-weight:600}
+.skills i{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.skills i::after{content:'';position:absolute;inset:0;width:0;border-radius:4px;background:linear-gradient(90deg,var(--pink),#F5B84B);box-shadow:0 0 12px rgba(255,61,127,.6)}
+.wk-skill .skills i::after{width:100%;transition:width .7s cubic-bezier(.3,.7,.2,1)}.wk-skill .skills li:nth-child(2) i::after{transition-delay:.25s}.wk-skill .skills li:nth-child(3) i::after{transition-delay:.5s}.wk-skill .skills li:nth-child(4) i::after{transition-delay:.75s}.wk-skill .skills li:nth-child(5) i::after{transition-delay:1s}.wk-skill .skills li:nth-child(6) i::after{transition-delay:1.25s}
+@media(prefers-reduced-motion:reduce){.wk-inv:not(.work-in) .bags button.got,.wk-inv:not(.work-in) .bags button.got::after{animation:none}.wk-skill .skills i::after{transition:none}}
 .inv .ih{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .inv h2{margin:0;font-size:clamp(22px,1.9vw,28px);font-weight:600;letter-spacing:-.03em}
 .inv .n{font-size:13px;color:var(--soft)}
 .bags{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:16px}
-.bags button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:9px 4px;border-radius:13px;border:1px solid var(--line);background:none;color:var(--soft);font:inherit;font-size:12.5px;font-weight:600;line-height:1.2;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.bags button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:9px 4px;border-radius:13px;border:1px solid var(--line);background:none;color:var(--soft);font:inherit;font-size:12.5px;font-weight:600;line-height:1.2;cursor:pointer;transition:background .2s,border-color .2s,color .2s,opacity .35s,transform .35s}
 .bags button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bags button em{font-style:normal;font-size:11px;font-weight:500;color:rgba(244,244,245,.42)}
 .bags button:hover{background:rgba(255,255,255,.06);color:var(--ink)}

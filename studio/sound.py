@@ -25,9 +25,9 @@ SR = 48000
 rng = np.random.default_rng(150)
 
 # where each cue sits in media/sound.mp3, in seconds: start and length (the same numbers are in site.js)
-CUES = {'draw': (0, 1.6), 'beat': (2, 2.6), 'enter': (5, 10.5), 'words': (16, 4.5)}
+CUES = {'draw': (0, 1.6), 'beat': (2, 2.6), 'enter': (5, 10.5), 'words': (16, 4.5), 'sync': (21, 3.8)}
 # and in media/about.mp3, for the about part: falling in, the way back, a window picked up, and a part of his life gathered (seconds from each start; site.js has them too)
-ABOUT = {'fall': (0, 12.5), 'home': (13, 7.5), 'pick': (21, .7), 'fly': (22, 1.4), 'rise': (24, 13.6), 'drop': (38, 6.4)}
+ABOUT = {'fall': (0, 12.5), 'home': (13, 7.5), 'pick': (21, .7), 'fly': (22, 1.4), 'rise': (24, 13.6), 'drop': (38, 6.4), 'hang': (45, 1.9), 'bye': (47.2, 1.0), 'chest': (49, 12.6), 'chestout': (62, 6.3)}
 BEAT, BAR = .4, 1.6     # 150 beats a minute
 GO = 2.8                # he lets go: the first beat of the battle, in seconds of the entrance
 PULSE = .32             # before that, beats fall on .32 + .4k: his heart
@@ -288,6 +288,19 @@ def beat():
     return b.mix()
 
 
+def sync():
+    """Before the entrance (3.6 s; the big beat that starts it is beat()): the whole heart beats softly twice (0 and 1.3) over a low tremble, and while a scan
+    line runs down the screen (.3 to 3.4) a thin tone climbs with quick ticks as the count goes up, and two bright notes as it reaches 100."""
+    b = Bus(3.8)
+    for at, v in ((0, .5), (1.3, .7)): hit(b, 'taiko', at, v, gain=1.3, loose=0); hit(b, 'bass drum', at, v, gain=1.0, loose=0); hit(b, 'taiko', at+.17, v*.55, gain=1.1, loose=0); play(b, timp(v*.7), at, gain=.6, wet=.3)
+    note(b, 'celli.trem', 'D2', .05, 3.5/BEAT, vel=.3, gain=1.4, attack=.6, release=.2, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 3.4), wet=.35)
+    t = np.arange(round(3.1*SR))/SR; f = 220*(1760/220)**(t/3.1); w = np.sin(2*np.pi*np.cumsum(f)/SR)*smooth(t, 0, .3)*(1-smooth(t, 2.9, 3.1))*.08; play(b, np.stack([w, w]), .3, gain=.5, wet=.35)
+    play(b, air(3.1, 500, 4000, lambda t: smooth(t, 0, 3.1), 77), .3, 3.1, gain=.12, attack=.4, release=.2, wet=.3)
+    tb = np.arange(round(.025*SR))/SR; blip = np.sin(2*np.pi*2400*tb)*np.clip((.025-tb)/.012, 0, 1)*.4
+    for i in range(24): k = i/23; play(b, np.stack([blip, blip]), .3+3.1*k**.8, gain=.06+.05*k, wet=.25, p=(.3 if i % 2 else -.3))
+    note(b, 'glock', 'A6', 3.4, vel=.6, gain=.3, wet=.55, loose=0); note(b, 'glock', 'D7', 3.5, vel=.6, gain=.3, wet=.55, loose=0)
+    return b.mix()
+
 def enter():
     """Seconds of the entrance video: .1 to .8 a line draws his wireframe, he gathers light while his heart beats at 1.12, 1.52, 1.92
     and 2.32, opens his eyes at 2.46, everything holds its breath at 2.76 and he lets go at 2.8; cards fly out and the camera circles
@@ -458,6 +471,85 @@ def home():
 
 KEND = 5.15
 
+def hang():
+    """Before the about part's fall (1.6 s, then fall() takes over): a pink portal opens under his feet with a low swell and sparkles (0 to .45),
+    he looks down, two plucked notes falling, an uh-oh (.25 to .6), then his legs go, a quick scramble on xylophone and plucked strings over a
+    tremble that climbs (.6 to 1.6)."""
+    b = Bus(1.9)
+    play(b, sweep(.8, 48, 96, .5)*.8, 0, gain=.9, wet=.3, attack=.04); play(b, air(.9, 300, 1400, lambda t: smooth(t, 0, .5), 31), 0, .9, gain=.3, attack=.15, release=.4, wet=.3)
+    for i, n in enumerate(('D6', 'F#6', 'A6', 'D7', 'F#7')): note(b, 'glock', n, .04+i*.06, vel=.5, gain=.26, p=-.4+i*.2, wet=.6, loose=0)
+    for at, n in ((.3, 'A4'), (.48, 'F4')): note(b, 'violins.spic', n, at, vel=.8, gain=.9, wet=.3, loose=0); note(b, 'celli.spic', n.replace('4', '3'), at, vel=.7, gain=.6, wet=.3, loose=0)
+    for i in range(14): note(b, 'xylo', ('D5', 'E5', 'F5', 'E5')[i % 4], .62+i*.068, vel=.55+.02*i, gain=.45, p=(.35 if i % 2 else -.35), wet=.3, loose=0)
+    for i in range(7): note(b, 'violas.spic', ('D4', 'A3')[i % 2], .64+i*.136, vel=.6, gain=.5, wet=.25, loose=0)
+    note(b, 'violins.trem', 'D5', .6, 1.05/BEAT, vel=.45, gain=1.1, attack=.15, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1), wet=.3)
+    note(b, 'celli.trem', 'D2', .6, 1.05/BEAT, vel=.5, gain=1.6, attack=.2, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1), wet=.3)
+    return b.mix()
+
+def bye():
+    """The way home from the contact part starts with a salute to the frequencies: a radio chirp, two short beeps up, and a bright note."""
+    b = Bus(1.0); t = np.arange(round(.09*SR))/SR
+    for at, f in ((.05, 1320.), (.17, 1760.)): x = np.sin(2*np.pi*f*t)*np.minimum(1, t/.004)*np.clip((.09-t)/.02, 0, 1)*.5; play(b, np.stack([x, x]), at, gain=.5, wet=.25)
+    note(b, 'glock', 'A6', .32, vel=.55, gain=.3, wet=.55, loose=0); note(b, 'glock', 'D7', .44, vel=.5, gain=.26, wet=.6, loose=0)
+    return b.mix()
+
+def chest():
+    """See my work, the way in (seconds into it; see wkAt in studio/js/scene.js): the camera stands back (to 1.2), the chest falls with a whistle and lands
+    (1.95), he floats over to it, the lid creaks open and golden light swells out (3.5 to 4.25), the cards stream in (4.4 to 5.8), the folders pop out and land on
+    their tabs (rare 6.6, epic 7.35 and 8.1, the legendary GameDev 9.1 with a fanfare), the skills fill one after another (9.1 to 11.2) and the items show (11.9)."""
+    b = Bus(12.6)
+    play(b, air(1.1, 600, 2200, lambda t: smooth(t, 0, 1), 41), 0, 1.1, gain=.3, attack=.2, release=.4, wet=.3)
+    # the fall: a whistle sliding down, then the landing: drums, a wooden knock and a puff of dust
+    t = np.arange(round(.75*SR))/SR; f = 1500*(330/1500)**(t/.75); w = np.sin(2*np.pi*np.cumsum(f)/SR)*smooth(t, 0, .1)*.35; play(b, np.stack([w, w]), 1.2, gain=.35, wet=.35)
+    for kind, g in (('taiko', 1.2), ('bass drum', 1.0), ('tenor', .5), ('sticks', .5)): hit(b, kind, 1.95, .9, gain=g, loose=0, wet=.35)
+    play(b, timp(.7), 1.95, gain=.6, wet=.4); play(b, air(.9, 200, 900, lambda t: 1-smooth(t, 0, .8), 43), 1.95, .9, gain=.4, attack=.005, release=.5, wet=.3)
+    for at in (2.12, 2.24): hit(b, 'sticks', at, .35, gain=.3, loose=0, wet=.3)
+    # he floats over, curious: plucked notes over a soft held chord
+    for i, n in enumerate(('D5', 'F#5', 'A5', 'D6', 'A5')): note(b, 'violins.spic', n, 2.2+i*.26, vel=.6, gain=.55, wet=.35, loose=0)
+    for n, g in (('D3', .5), ('A3', .4)): note(b, 'celli.trem', n, 2.1, 1.5/BEAT, vel=.35, gain=g*2.4, attack=.6, release=.3, loose=0, wet=.45)
+    # the lid: a creak, a click as it gives, the light swelling out, a bright D major and the glockenspiel climbing
+    play(b, air(.6, 900, 300, lambda t: smooth(t, 0, .6), 47), 3.45, .6, gain=.22, attack=.05, release=.2, wet=.25); hit(b, 'sticks', 3.5, .5, gain=.45, loose=0, wet=.3)
+    w2 = read(SWELL_SHORT); top = int(np.argmax(np.convolve(np.abs(w2).max(0), np.ones(2400), 'same')))/SR; play(b, w2[:, max(0, round((top-.6)*SR)):], 4.15-.6, .62, gain=.45, release=.02, wet=.3)
+    for inst, n, g in (('horns', 'D4', .5), ('horns', 'F#4', .42), ('horns', 'A4', .38), ('trombones', 'D3', .4)): note(b, inst, n, 4.15, 1.6/BEAT, vel=.75, gain=g, attack=.02, release=.6, loose=0, shape=lambda t: .4+.6*np.exp(-t/.7), wet=.45)
+    for n in ('A5', 'D6', 'F#6'): note(b, 'violins.trem', n, 4.15, 2.2/BEAT, vel=.4, gain=1.1, attack=.15, release=.9, loose=0, wet=.6)
+    play(b, read(GONG), 4.15, gain=.25, wet=.7)
+    for i, n in enumerate(('D6', 'F#6', 'A6', 'D7', 'F#7', 'A7')): note(b, 'glock', n, 3.95+i*.07, vel=.55, gain=.3, p=-.5+i*.2, wet=.6, loose=0)
+    # the cards stream in: a tick and a little note for each, climbing
+    for i, n in enumerate(('D5', 'E5', 'F#5', 'G5', 'A5', 'B5', 'C#6', 'D6', 'E6')): at = 4.4+i*.08+.62; play(b, glass(.04, 0, 3, 70+i, 1.4)*.5, at, gain=.16, wet=.3, p=np.sin(i)*.5); note(b, 'xylo', n, at, vel=.5, gain=.35, p=np.sin(i*1.3)*.5, wet=.35, loose=0)
+    # each folder pops up out of it (a quick climb) and lands on its tab: rare two notes, epic three with a shimmer, the legendary one a fanfare
+    for at, arr, kind in ((5.6, 6.6, 'rare'), (6.35, 7.35, 'epic'), (7.1, 8.1, 'epic'), (7.95, 9.1, 'gold')):
+        for i, n in enumerate(('A5', 'D6', 'F#6')): note(b, 'xylo', n, at+i*.05, vel=.55, gain=.4, wet=.35, loose=0)
+        play(b, air(.5, 700, 2600, lambda t: smooth(t, 0, .45), 50+int(at*10)), arr-.5, .5, gain=.2, attack=.1, release=.1, wet=.3)
+        if kind == 'rare': [note(b, 'glock', n, arr+i*.09, vel=.6, gain=.34, wet=.55, loose=0) for i, n in enumerate(('E6', 'A6'))]
+        elif kind == 'epic': [note(b, 'glock', n, arr+i*.08, vel=.6, gain=.34, wet=.55, loose=0) for i, n in enumerate(('D6', 'F#6', 'B6'))]; note(b, 'violins.trem', 'B5', arr, .9/BEAT, vel=.35, gain=.9, attack=.05, release=.4, loose=0, wet=.6)
+        else:
+            for kind2, g in (('crash', .55), ('taiko', .8), ('sticks', .5)): hit(b, kind2, arr, .85, gain=g, loose=0, wet=.4)
+            for inst, n, g in (('trumpets.stac', 'D5', .5), ('trumpets.stac', 'A5', .45), ('horns.stac', 'F#4', .5), ('trombones.stac', 'D3', .55)): note(b, inst, n, arr, vel=1, gain=g, loose=0)
+            for inst, n, g in (('trumpets', 'D5', .35), ('horns', 'A4', .4), ('horns', 'F#4', .4), ('tuba', 'D2', .4)): note(b, inst, n, arr+.25, 1.2/BEAT, vel=.8, gain=g, attack=.02, release=.5, loose=0, wet=.45)
+            for i, n in enumerate(('D6', 'F#6', 'A6', 'D7', 'F#7', 'A7', 'D8')): note(b, 'glock', n, arr+.05+i*.06, vel=.6, gain=.3, p=-.6+i*.2, wet=.6, loose=0)
+    # the skills fill: a rising note for each bar as it fills, and a soft chord when the last is full
+    for i, n in enumerate(('D5', 'E5', 'F#5', 'A5', 'B5', 'D6')):
+        at = 9.15+i*.25; note(b, 'glock', n, at+.55, vel=.5, gain=.28, wet=.5, loose=0); t = np.arange(round(.55*SR))/SR; f = 300*(900/300)**(t/.55); w = np.sin(2*np.pi*np.cumsum(f)/SR)*smooth(t, 0, .05)*(1-smooth(t, .45, .55))*.12; play(b, np.stack([w, w]), at, gain=.3, wet=.3)
+    for inst, n, g in (('horns', 'D4', .35), ('horns', 'A4', .3), ('horns', 'F#4', .3)): note(b, inst, n, 11.0, 1.2/BEAT, vel=.6, gain=g, attack=.15, release=.6, loose=0, wet=.5)
+    play(b, glass(.05, 0, 3, 61, 1.3), 11.9, gain=.25, wet=.25); note(b, 'glock', 'A6', 11.905, vel=.5, gain=.3, wet=.5, loose=0)
+    return b.mix()
+
+def chestout():
+    """See my work, the way home: the folders fly back into the chest one after another (.35 to 2.55, each landing with a soft knock), the lid shuts with a
+    click (3.2), the chest vanishes in sparkles (3.5) and the cards rush back out to their places (to 4.9); the camera comes back (5 to 6) on a soft chord."""
+    b = Bus(6.3)
+    for i, at in enumerate((.35, .8, 1.25, 1.7)):
+        for k, n in enumerate(('F#6', 'D6', 'A5')): note(b, 'xylo', n, at+k*.05, vel=.5, gain=.36, wet=.35, loose=0)
+        play(b, air(.6, 2400, 600, lambda t: smooth(t, 0, .55), 60+i), at, .6, gain=.2, attack=.05, release=.15, wet=.3); hit(b, 'tenor', at+.82, .35, gain=.3, loose=0, wet=.35)
+    note(b, 'celli.trem', 'D3', .3, 2.3/BEAT, vel=.35, gain=1.1, attack=.4, release=.4, loose=0, wet=.45)
+    play(b, air(.6, 300, 900, lambda t: smooth(t, 0, .6), 66), 2.6, .6, gain=.2, attack=.1, release=.05, wet=.25)
+    for kind, g in (('sticks', .7), ('taiko', .6)): hit(b, kind, 3.2, .7, gain=g, loose=0, wet=.3)
+    for i, n in enumerate(('D7', 'A6', 'F#7', 'D6', 'A7', 'F#6', 'D7', 'A6')): note(b, 'glock', n, 3.5+i*.04, vel=.55, gain=.26, p=np.sin(i*1.7)*.7, wet=.6, loose=0)
+    play(b, air(1.1, 500, 2600, lambda t: smooth(t, 0, 1), 67), 3.55, 1.1, gain=.3, attack=.1, release=.3, wet=.3)
+    g = glass(.8, 0, 90, 68)[:, ::-1]; play(b, g, 4.85-g.shape[1]/SR, gain=.35, wet=.3, attack=.2)
+    for inst, n, gn in (('horns', 'D4', .4), ('horns', 'F#4', .34), ('horns', 'A4', .3)): note(b, inst, n, 5.2, 1.1/BEAT, vel=.6, gain=gn, attack=.2, release=.5, loose=0, wet=.5)
+    for i, n in enumerate(('A5', 'D6', 'F#6', 'A6')): note(b, 'glock', n, 5.2+i*.1, vel=.45, gain=.24, wet=.6, loose=0)
+    return b.mix()
+
 def pick():
     """A window of the about part is picked up: a glass tick and one high note."""
     b = Bus(.7); play(b, glass(.05, 0, 3, 61, 1.3), 0, gain=.3, wet=.25); note(b, 'glock', 'A6', .005, vel=.5, gain=.36, wet=.5, loose=0); return b.mix()
@@ -597,9 +689,12 @@ def main(only=None):
 
 
 def entrance():
-    sheet = np.zeros((2, round((CUES['words'][0]+CUES['words'][1]+.5)*SR)))
-    for name, make in (('draw', draw), ('beat', beat), ('enter', enter), ('words', words)):
-        at, sec = CUES[name]; x = make(); x[:, -round(.25*SR):] *= np.linspace(1, 0, round(.25*SR)); print(' ', name, 'raw peak', round(float(np.abs(x).max()), 2)); sheet[:, round(at*SR):round(at*SR)+x.shape[1]] += x
+    sheet = np.zeros((2, round((CUES['sync'][0]+CUES['sync'][1]+.5)*SR)))
+    for name, make in (('draw', draw), ('beat', beat), ('enter', enter), ('words', words), ('sync', sync)):
+        # (sync, added later, leaves the random numbers as it found them, so that the ambient loop made after it stays the same)
+        keep, turns = rng.bit_generator.state, dict(TURN); at, sec = CUES[name]; x = make()
+        if name == 'sync': rng.bit_generator.state = keep; TURN.clear(); TURN.update(turns)
+        x[:, -round(.25*SR):] *= np.linspace(1, 0, round(.25*SR)); print(' ', name, 'raw peak', round(float(np.abs(x).max()), 2)); sheet[:, round(at*SR):round(at*SR)+x.shape[1]] += x
     save(finish(sheet, .8, 1.35), 'sound', '192k'); read.cache_clear(); save(finish(ambient(), .5, 1.2), 'ambient', '160k')
 
 
@@ -607,7 +702,7 @@ def about():
     # its own random numbers and takes, so it comes out the same whether or not the entrance was made first
     global rng; rng = np.random.default_rng(151); TURN.clear()
     sheet = np.zeros((2, round((max(at+sec for at, sec in ABOUT.values())+.2)*SR)))
-    for name, make in (('fall', fall), ('home', home), ('pick', pick), ('fly', fly), ('rise', rise), ('drop', drop)):
+    for name, make in (('fall', fall), ('home', home), ('pick', pick), ('fly', fly), ('rise', rise), ('drop', drop), ('hang', hang), ('bye', bye), ('chest', chest), ('chestout', chestout)):
         at, sec = ABOUT[name]; x = make()[:, :round(sec*SR)]; x[:, -round(.3*SR):] *= np.linspace(1, 0, round(.3*SR)); sheet[:, round(at*SR):round(at*SR)+x.shape[1]] += x
     save(finish(sheet, .8, 1.3), 'about', '160k')
 
