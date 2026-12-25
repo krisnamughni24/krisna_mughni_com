@@ -472,16 +472,23 @@ def home():
 KEND = 5.15
 
 def hang():
-    """Before the about part's fall (1.6 s; fall() takes over and bursts the last card at its .18): the eleven cards crack one after another (a tick of glass each,
-    .05 to .65, see abCrack in studio/js/scene.js) over a tremble that climbs, then burst one after another (.8 to 1.68, abBurst): glass, a thump and a high note each."""
+    """Before the about part's fall (1.6 s; fall() takes over and bursts the last card at its .18): the eleven cards crack one after another (a sharp crack of
+    glass each, .05 to .65, see abCrack in studio/js/scene.js) over a tremble that climbs, then burst one after another (.8 to 1.68, abBurst), each a small
+    explosion: war drum, bass drum and timpani, a low boom, glass shattering and a high note, alternately right and left, a cymbal on every other one."""
     b = Bus(1.9)
-    note(b, 'violins.trem', 'D6', 0, 1.7/BEAT, vel=.4, gain=.9, attack=.3, release=.05, loose=0, shape=lambda t: .25+.75*smooth(t, 0, 1.6), wet=.3, p=.1)
-    note(b, 'celli.trem', 'D2', 0, 1.7/BEAT, vel=.45, gain=1.6, attack=.4, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1.6), wet=.3, p=-.1)
-    for r in range(11): play(b, glass(.06, 0, 4, 80+r, 1.25)*.55, .05+r*.06, gain=.14+.012*r, wet=.25, p=(.45 if r % 2 == 0 else -.45))
+    note(b, 'violins.trem', 'D6', 0, 1.7/BEAT, vel=.5, gain=1.2, attack=.25, release=.05, loose=0, shape=lambda t: .3+.7*smooth(t, 0, 1.6), wet=.3, p=.1)
+    note(b, 'celli.trem', 'D2', 0, 1.7/BEAT, vel=.55, gain=2.0, attack=.3, release=.05, loose=0, shape=lambda t: .35+.65*smooth(t, 0, 1.6), wet=.3, p=-.1)
+    for r in range(11):
+        at, side = .05+r*.06, (.5 if r % 2 == 0 else -.5)
+        play(b, glass(.12, 0, 10, 80+r, 1.0), at, gain=.55+.03*r, wet=.25, p=side); hit(b, 'sticks', at, .4, gain=.35, loose=0, wet=.25, p=side)
     for r in range(10):
-        at = 1.78-(10-r)*.098; side = .5 if r % 2 == 0 else -.5
-        play(b, glass(.35, 0, 40, 90+r), at, gain=.32+.02*r, wet=.35, p=side); hit(b, 'taiko', at, .35+.03*r, gain=.5, loose=0, wet=.35, p=side*.6)
-        note(b, 'glock', ('D6', 'F#6', 'A6', 'D7', 'F#7')[r % 5], at+.01, vel=.45, gain=.2, p=side, wet=.5, loose=0)
+        at, side = 1.78-(10-r)*.098, (.6 if r % 2 == 0 else -.6)
+        # (a little under the blast that ends them, in fall())
+        for kind, g in (('taiko', .9), ('bass drum', .7)): hit(b, kind, at, .7+.02*r, gain=g, loose=0, wet=.35, p=side*.5)
+        play(b, timp(.6), at, gain=.45, wet=.35, p=side*.4); play(b, sweep(.5, 95, 34, .22)*.8, at, gain=.55, wet=.2, p=side*.3)
+        play(b, glass(.5, 0, 90, 90+r), at, gain=.6, wet=.35, p=side)
+        if r % 2: hit(b, 'crash', at, .6, gain=.25, loose=0, wet=.4, p=side)
+        note(b, 'glock', ('D6', 'F#6', 'A6', 'D7', 'F#7')[r % 5], at+.01, vel=.55, gain=.26, p=side, wet=.5, loose=0)
     return b.mix()
 
 def bye():
